@@ -71,10 +71,10 @@ function read() {
     <span class="small muted">Lies mit drei Fragen im Kopf: Was wurde gemacht (Design, n, Dosis, Dauer)? Was kam heraus (Endpunkt, Effektgröße)? Was heißt das für deine Arbeit?</span></section>
   <section class="card"><h3>In deinen Worten</h3><span class="small muted">3–5 Sätze: Frage, Design, Hauptergebnis, Grenze, Bezug zu dir. Aus dem Kopf, nicht abschreiben.</span>
     <textarea id="notes" rows="6" placeholder="z. B. 12 Wochen Blaubeerpulver bei 61 Älteren verbessert FMD und senkt 24-h-Blutdruck …">${esc(n)}</textarea>
-    <div class="row" style="gap:8px"><button class="btn" data-act="mic">🎙 Diktieren</button><button class="btn primary grow" data-act="mk">🧠 Karten erstellen</button></div>
-    ${DRAFT && DRAFT.busy ? '<span class="small muted">Erstellt Karten …</span>' : ''}${DRAFT && DRAFT.err ? `<span class="small" style="color:var(--warn,#b45309)">${esc(DRAFT.err)}</span>` : ''}</section>
-  ${DRAFT && DRAFT.cards ? `<section class="card"><h3>Karten prüfen</h3><span class="small muted">Behalten, was du morgen wirklich wissen willst. Text antippen zum Ändern.</span>
-    ${DRAFT.cards.map((c, i) => `<div class="card flat" style="gap:6px"><input data-cq="${i}" value="${esc(c.q)}"><textarea data-ca="${i}" rows="2">${esc(c.a)}</textarea><label class="small row" style="gap:6px"><input type="checkbox" data-ck="${i}" ${c.keep === false ? '' : 'checked'}> behalten</label></div>`).join('')}
+    <div class="row" style="gap:8px"><button class="btn" data-act="mic">🎙 Diktieren</button><button class="btn primary grow" data-act="mk">🧠 Karten ansehen und speichern</button></div>
+    ${DRAFT && DRAFT.busy ? '<span class="small muted">Vorbereitete Karten sind unten; Zusatzkarten aus deinen Notizen kommen gleich …</span>' : ''}${DRAFT && DRAFT.note ? `<span class="small muted">${esc(DRAFT.note)}</span>` : ''}${DRAFT && DRAFT.err ? `<span class="small" style="color:var(--warn,#b45309)">${esc(DRAFT.err)}</span>` : ''}</section>
+  ${DRAFT && DRAFT.cards && DRAFT.cards.length ? `<section class="card"><h3>Karten prüfen</h3><span class="small muted">Behalten, was du morgen wirklich wissen willst. Text antippen zum Ändern.</span>
+    ${DRAFT.cards.map((c, i) => `<div class="card flat" style="gap:6px"><span class="eyebrow">${esc(c.src || '')}</span><input data-cq="${i}" value="${esc(c.q)}"><textarea data-ca="${i}" rows="2">${esc(c.a)}</textarea><label class="small row" style="gap:6px"><input type="checkbox" data-ck="${i}" ${c.keep === false ? '' : 'checked'}> behalten</label></div>`).join('')}
     <button class="btn primary" data-act="keep">Karten speichern, Paper als gelesen markieren</button></section>` : ''}
   <section class="card"><h3>Eigene Karte</h3><input id="mq" placeholder="Frage"><textarea id="ma" rows="2" placeholder="Antwort"></textarea><button class="btn" data-act="own">Hinzufügen</button></section>`;
 }
@@ -100,13 +100,15 @@ app.addEventListener('click', async ev => {
   if (a === 'mic') { dictate('de-DE', t => { const el = document.getElementById('notes'); if (el) el.value = (el.value ? el.value + ' ' : '') + t; keepNotes(); }); return; }
   if (a === 'mk') {
     keepNotes(); const p = PBY[V.pmid], notes = (S.papers[p.pmid] || {}).notes || '', ab = (ABS[p.pmid] || {}).text || '';
-    if (!notes.trim() && !ab) { toast('Erst ein paar Sätze notieren'); return; }
-    if (!hasAI()) { DRAFT = { err: 'Ohne Anthropic-Schlüssel: Karten unten selbst anlegen.' }; render(); return; }
-    DRAFT = { busy: true }; render();
-    try { const arr = parseJSONLoose(await askAI(SYS, [{ role: 'user', content: `Paper: ${p.t} (${p.j} ${p.y})\n\nAbstract:\n${ab || '(nicht geladen)'}\n\nMeine Notizen:\n${notes || '(keine)'}` }], 1200));
-      DRAFT = { cards: arr.filter(x => x && x.q && x.a).slice(0, 8).map(x => ({ q: String(x.q), a: String(x.a) })) };
-    } catch (e) { DRAFT = { err: 'Karten gingen nicht: ' + e.message }; }
-    render(); return;
+    // prepared cards for this paper first (minus those already saved), then optional extra cards from your notes via AI
+    const have = new Set(Object.values(S.cards).filter(c => c.pmid === p.pmid).map(c => c.q));
+    const pre = ((window.KCL_CARDS || {})[p.pmid] || []).filter(c => !have.has(c[0])).map(c => ({ q: c[0], a: c[1], src: 'vorbereitet' }));
+    DRAFT = { cards: pre, busy: hasAI() && !!notes.trim() }; render();
+    if (!DRAFT.busy) { if (!pre.length) DRAFT.err = 'Keine weiteren vorbereiteten Karten. Unten eigene anlegen.'; render(); return; }
+    try { const arr = parseJSONLoose(await askAI(SYS, [{ role: 'user', content: `Paper: ${p.t} (${p.j} ${p.y})\n\nAbstract:\n${ab || '(nicht geladen)'}\n\nMeine Notizen:\n${notes}\n\nDiese Karten gibt es schon, nicht wiederholen:\n${pre.map(c => c.q).join('\n')}` }], 1500));
+      DRAFT.cards = pre.concat((Array.isArray(arr) ? arr : []).filter(x => x && x.q && x.a).slice(0, 4).map(x => ({ q: String(x.q), a: String(x.a), src: 'aus deinen Notizen' })));
+    } catch (e) { DRAFT.note = 'Zusatzkarten aus deinen Notizen gingen nicht (' + e.message + '); die vorbereiteten Karten sind trotzdem da.'; }
+    DRAFT.busy = false; render(); return;
   }
   if (a === 'keep') {
     const p = PBY[V.pmid]; let n = 0;
