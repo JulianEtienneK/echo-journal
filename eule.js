@@ -139,6 +139,14 @@
     // Phone challenge (Echo, 'echo-phone'): ask about yesterday first, if it is still open.
     const BQ = (() => { try { const pd = lsj('echo-phone', null); if (!pd) return null; const td = dk(new Date()), y = new Date(); y.setDate(y.getDate() - 1); const yd = dk(y);
       const c = (pd.list || []).find(x => x.start <= td && td <= x.end); if (!c || yd < c.start) return null; const v = c.days[yd] || {}; return v.box || v.asked ? null : { pd, c, yd }; } catch { return null; } })();
+    const VQ = (() => { try { const v = lsj('echo-vplan', null) || { days: {} }, y = new Date(); y.setDate(y.getDate() - 1); const yd = dk(y);
+      return yd >= '2026-12-01' && yd <= '2026-12-31' && !v.days[yd] ? { v, yd } : null; } catch { return null; } })();
+    function vplanCard() {
+      box.innerHTML = `<span class="eu-muted">🌅 Guten Morgen · 🎬 Dezember</span><h2 style="font-size:19px;line-height:1.35">Gestern Videos nach Plan? (unter 1 Stunde, Extra 3 erlaubt)</h2>
+        <span class="eu-muted">Ehrlich antworten. Ein Nein ist ein Datenpunkt, kein Reset.</span><div class="eu-row"><button class="eu-btn" data-eu="vn">Nein</button><button class="eu-btn p" data-eu="vy">Ja</button></div>`;
+      const fin = ok => { VQ.v.days[VQ.yd] = ok ? 'ok' : 'no'; lsset('echo-vplan', VQ.v); VQ.done = true; draw(); };
+      box.querySelector('[data-eu=vy]').onclick = () => fin(true); box.querySelector('[data-eu=vn]').onclick = () => fin(false);
+    }
     function boxCard() {
       box.innerHTML = `<span class="eu-muted">🌅 Guten Morgen · 📦 Challenge</span><h2 style="font-size:19px;line-height:1.35">Gestern beim Heimkommen: Handy direkt in die Box?</h2>
         <span class="eu-muted">Ehrlich antworten, ein Nein ist ein Datenpunkt, kein Reset.</span><div class="eu-row"><button class="eu-btn" data-eu="bn">Nein</button><button class="eu-btn p" data-eu="by">Ja</button></div>`;
@@ -148,6 +156,7 @@
     }
     function draw() {
       if (BQ && !BQ.done) return boxCard();
+      if (VQ && !VQ.done) return vplanCard();
       if (M.i >= M.q.length) return finish();
       const c = M.q[M.i], it = c.it;
       box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><span class="eu-muted">🌅 Guten Morgen · ${Math.min(M.i + 1, M.q.length)}/${M.q.length}${c.again ? ' · noch einmal' : ''}</span><button class="eu-btn" style="padding:6px 10px" data-eu="later">Später</button></div>
