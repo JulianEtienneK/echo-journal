@@ -1,5 +1,5 @@
 /* Echo · King's College: Paper-Abend zur Vorbereitung der Masterarbeit bei Prof. Ana Rodriguez-Mateos (KCL, (Poly)phenole, kardiometabolische und psychische Gesundheit).
-   Ablauf: 7 Minuten ein Paper lesen (Abstract wird live von PubMed geladen, Volltext über DOI), 3–5 Kernsätze in eigenen Worten,
+   Ablauf: 5 Minuten ein Paper lesen (Abstract wird live von PubMed geladen, Volltext über DOI), 3–5 Kernsätze in eigenen Worten,
    daraus Lernkarten (mit KI aus Abstract + Notizen, sonst selbst). Karten laufen mit wachsenden Abständen und gehen in die Eule-Morgenabfrage.
    Storage 'echo-kcl' = { cur: pmid, papers: { pmid: { st: 'neu'|'gelesen', reads: [day], notes } }, cards: { id: { q, a, pmid, b, due, n, lapses } }, days: { day: sec } }.
    Im Repo stehen nur bibliografische Angaben und eigene Einordnungen; Abstracts werden zur Laufzeit von PubMed geholt, nicht gespeichert. */
@@ -31,7 +31,7 @@ const app = document.getElementById('app');
 let V = { view: 'home' }, ABS = {}, REV = null, DRAFT = null, T0 = null;
 
 // reading time counts while the page is visible
-setInterval(() => { if (document.hidden || V.view !== 'read') return; const d = today(); S.days[d] = (S.days[d] || 0) + 1; if (S.days[d] % 15 === 0) save(); const el = document.getElementById('rt'); if (el && T0) { const s = Math.floor((Date.now() - T0) / 1000), left = 420 - s; el.textContent = left > 0 ? Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0') : '7 Minuten um'; } }, 1000);
+setInterval(() => { if (document.hidden || V.view !== 'read') return; const d = today(); S.days[d] = (S.days[d] || 0) + 1; if (S.days[d] % 15 === 0) save(); const el = document.getElementById('rt'); if (el && T0) { const s = Math.floor((Date.now() - T0) / 1000), left = 300 - s; el.textContent = left > 0 ? Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0') : '5 Minuten um'; } }, 1000);
 
 async function loadAbstract(p) {
   if (ABS[p.pmid]) return;
@@ -50,11 +50,11 @@ function home() {
   const wk = (() => { let s = 0; for (let i = 0; i < 7; i++) s += S.days[addDays(-i)] || 0; return Math.round(s / 60); })();
   return `<div class="topbar"><a class="link" href="index.html">← Echo</a></div>
   <header class="stack" style="gap:4px"><span class="eyebrow">Masterarbeit · King's College London</span><h1>🎓 Paper-Abend</h1>
-    <span class="small muted">7 Minuten lesen, 3–5 Sätze in eigenen Worten, daraus Karten. ${nRead}/${PAPERS.length} gelesen · ${nC} Karten · ${wk} min diese Woche</span></header>
+    <span class="small muted">5 Minuten lesen, 3–5 Sätze in eigenen Worten, daraus Karten. ${nRead}/${PAPERS.length} gelesen · ${nC} Karten · ${wk} min diese Woche</span></header>
   ${d ? `<button class="card" data-act="rev" style="text-align:left;border:2px solid var(--gold)"><div class="row spread"><b>🔁 ${d} Karte${d === 1 ? '' : 'n'} fällig</b><span class="small muted">zuerst, 1–2 Minuten</span></div></button>` : ''}
   <section class="card" style="border:2px solid var(--calm)"><span class="eyebrow">Heute lesen</span><h3 style="line-height:1.3">${esc(p.t)}</h3>
     <span class="small muted">${esc(p.a)} · ${esc(p.j)} ${p.y}</span><span class="small">${esc(p.why)}</span>
-    <button class="btn primary" data-act="read" data-v="${p.pmid}">📖 7 Minuten lesen</button></section>
+    <button class="btn primary" data-act="read" data-v="${p.pmid}">📖 5 Minuten lesen</button></section>
   <h3 style="margin:8px 4px 0">Leseliste</h3>
   ${PAPERS.map((x, i) => { const st = (S.papers[x.pmid] || {}).st, nc = Object.values(S.cards).filter(c => c.pmid === x.pmid).length;
     return `<button class="card" data-act="pick" data-v="${x.pmid}" style="text-align:left;padding:12px 14px;${x.pmid === p.pmid ? 'border:2px solid var(--calm)' : ''}"><div class="row spread" style="gap:10px"><span class="small"><b>${i + 1}.</b> ${esc(x.t)}</span><span class="small muted" style="white-space:nowrap">${st === 'gelesen' ? '✓' : ''}${nc ? ' ' + nc + ' 🃏' : ''}</span></div><span class="small muted">${esc(x.j)} ${x.y}</span></button>`; }).join('')}
@@ -64,7 +64,7 @@ function home() {
 function read() {
   const p = PBY[V.pmid], ab = ABS[p.pmid], n = (S.papers[p.pmid] || {}).notes || '';
   if (!ab) setTimeout(() => loadAbstract(p), 0);
-  return `<div class="topbar"><button class="link" data-act="home">← Paper-Abend</button><span class="mono small" id="rt">7:00</span></div>
+  return `<div class="topbar"><button class="link" data-act="home">← Paper-Abend</button><span class="mono small" id="rt">5:00</span></div>
   <header class="stack" style="gap:4px"><h1 style="font-size:20px;line-height:1.3">${esc(p.t)}</h1><span class="small muted">${esc(p.a)} · ${esc(p.j)} ${p.y}</span>
     <span class="row" style="gap:12px;flex-wrap:wrap"><a class="link small" href="https://doi.org/${p.doi}" target="_blank" rel="noopener">Volltext (DOI)</a>${p.pmc ? `<a class="link small" href="https://pmc.ncbi.nlm.nih.gov/articles/${p.pmc}/" target="_blank" rel="noopener">frei bei PMC</a>` : ''}<a class="link small" href="https://pubmed.ncbi.nlm.nih.gov/${p.pmid}/" target="_blank" rel="noopener">PubMed</a></span></header>
   <section class="card"><span class="eyebrow">Abstract (live von PubMed)</span>${ab && ab.text ? `<div class="small" style="white-space:pre-wrap;line-height:1.55">${esc(ab.text)}</div>` : ab && ab.err ? `<span class="small muted">${esc(ab.err)}</span>` : '<span class="small muted">Lädt …</span>'}

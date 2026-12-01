@@ -1,4 +1,4 @@
-/* Echo · Eule: a short learning window before sleep: the evening round is Spanisch, StB-Pfad and King's College, 7 minutes each (extendable), and a morning recall of everything learned in it.
+/* Echo · Eule: a short learning window before sleep: the evening round is Spanisch, StB-Pfad, King's College and Comedy, 5 minutes each (extendable), and a morning recall of everything learned in it.
    Why: sleep after learning consolidates facts, and relearning the next morning makes it stick with less effort (Mazza et al. 2016).
    Storage 'echo-eule' = { cur: {start, end, items} | null, sessions: [{id, start, end, after, items, done, res}], snooze, updated }.
    Item = { src: 'stb'|'med'|'quiz:<bank>'|'wege'|'frei', q, a, ref, t }. Pages call EULE.push(item); it only records while a window is open.
@@ -14,9 +14,9 @@
   const e = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const dk = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const MIN = 60000;
-  // evening round: three blocks of 7 minutes; the window moves on block by block (Julian, 27.11.2026: 30 minutes in total is too much to keep up)
-  const BLOCK = 7;
-  const ROUND = [['es', 'spanisch.html', '🇪🇸', 'Spanisch', 'Vokabeln oder Grammatik'], ['stb', 'stb-pfad.html#heute', '⚖️', 'Steuerberater', 'StB-Pfad: fällige Karten oder nächste Lektion'], ['kcl', 'kcl.html', '🎓', "King's College", 'Paper von Rodriguez-Mateos lesen, Karten daraus']];
+  // evening round: four blocks of 5 minutes; the window moves on block by block (Julian, 01.12.2026: 4 × 5 min incl. Comedy)
+  const BLOCK = 5;
+  const ROUND = [['es', 'spanisch.html', '🇪🇸', 'Spanisch', 'Vokabeln oder Grammatik'], ['stb', 'stb-pfad.html#heute', '⚖️', 'Steuerberater', 'StB-Pfad: fällige Karten oder nächste Lektion'], ['kcl', 'kcl.html', '🎓', "King's College", 'Paper von Rodriguez-Mateos lesen, Karten daraus'], ['comedy', 'comedy.html', '😂', 'Comedy', 'Momente zerlegen oder eine Challenge schreiben']];
   // review opens at the next 4 am after the window, and at least 3 hours after it ended (a night in between)
   function afterOf(end) { const d = new Date(end); d.setHours(4, 0, 0, 0); if (d.getTime() <= end) d.setDate(d.getDate() + 1); return Math.max(d.getTime(), end + 3 * 60 * MIN); }
   function xp(n) {
@@ -63,7 +63,7 @@
       <span class="eu-muted">Jetzt das Handy auf den Schrank. Schlaf ist der Teil, in dem das Gelernte fest wird.</span><button class="eu-btn p" data-eu="x">Okay</button>`);
     o.querySelector('[data-eu=x]').onclick = () => o.remove();
   }
-  // start one block of the round: fresh 7 minutes, then open its page
+  // start one block of the round: fresh 5 minutes, then open its page
   function go(topic) {
     const E = get(); if (!E.cur) { close(E); E.cur = { start: Date.now(), end: 0, items: [], done: [] }; }
     E.cur.done = E.cur.done || []; if (E.cur.topic && E.cur.topic !== topic && !E.cur.done.includes(E.cur.topic)) E.cur.done.push(E.cur.topic);
@@ -71,18 +71,17 @@
   }
   function nextBlock(r) {
     const E = get(), n = E.cur ? E.cur.items.length : 0;
-    const o = ov(`<h2>🦉 7 Minuten um</h2><span>Weiter mit <b>${r[2]} ${r[3]}</b>? ${r[4]}.</span><span class="eu-muted">${n} ${n === 1 ? 'Sache' : 'Sachen'} bisher gemerkt.</span>
-      <div class="eu-row"><button class="eu-btn" data-eu="night">Gute Nacht</button><a class="eu-btn p" style="text-align:center;text-decoration:none" href="${r[1]}" data-eu="go">Weiter (7 min)</a></div>`);
+    const o = ov(`<h2>🦉 5 Minuten um</h2><span>Weiter mit <b>${r[2]} ${r[3]}</b>? ${r[4]}.</span><span class="eu-muted">${n} ${n === 1 ? 'Sache' : 'Sachen'} bisher gemerkt.</span>
+      <div class="eu-row"><button class="eu-btn" data-eu="night">Gute Nacht</button><a class="eu-btn p" style="text-align:center;text-decoration:none" href="${r[1]}" data-eu="go">Weiter (5 min)</a></div>`);
     o.onclick = null;
     o.querySelector('[data-eu=go]').addEventListener('click', () => { go(r[0]); if (r[1].split('#')[0] === location.pathname.split('/').pop()) setTimeout(() => location.reload(), 30); });
     o.querySelector('[data-eu=night]').onclick = () => { o.remove(); stop(); };
   }
   function choose() {
     const E = get(), done = E.cur ? (E.cur.done || []).concat(E.cur.topic && E.cur.end <= Date.now() ? [E.cur.topic] : []) : [], now = E.cur && E.cur.end > Date.now() ? E.cur.topic : null;
-    const L = [['medizin.html', '🩺', 'Medizin', 'Lernrunde Anatomie, Krankheiten, Stoffwechsel'], ['comedy.html', '😂', 'Comedy', 'Momente zerlegen oder eine Challenge schreiben'],
-      ['spiele.html#quiz-ernmed', '🥗', 'Ernährungsmedizin-Quiz', ''], ['spiele.html#quiz-steuer', '🧾', 'Steuer-Fallquiz', ''], ['wege.html', '🪷', 'Buddhismus und Stoa', '']];
-    const o = ov(`<h2>🦉 Abendrunde · 3 × 7 Minuten</h2><span class="eu-muted">Was du dabei neu lernst oder falsch hast, fragt Echo dich morgen früh ab. Nach 7 Minuten schlägt Eule den nächsten Block vor.</span>
-      ${ROUND.map(r => `<a class="eu-opt hi" href="${r[1]}" data-topic="${r[0]}" style="${done.includes(r[0]) ? 'opacity:.55' : ''}"><span style="font-size:30px">${r[2]}</span><span><b>${r[3]} · 7 min${done.includes(r[0]) ? ' ✓' : now === r[0] ? ' · läuft' : ''}</b><small>${r[4]}</small></span></a>`).join('')}
+    const L = [['medizin.html', '🩺', 'Medizin', 'Lernrunde Anatomie, Krankheiten, Stoffwechsel'],       ['spiele.html#quiz-ernmed', '🥗', 'Ernährungsmedizin-Quiz', ''], ['spiele.html#quiz-steuer', '🧾', 'Steuer-Fallquiz', ''], ['wege.html', '🪷', 'Buddhismus und Stoa', '']];
+    const o = ov(`<h2>🦉 Abendrunde · 4 × 5 Minuten</h2><span class="eu-muted">Was du dabei neu lernst oder falsch hast, fragt Echo dich morgen früh ab. Nach 5 Minuten schlägt Eule den nächsten Block vor.</span>
+      ${ROUND.map(r => `<a class="eu-opt hi" href="${r[1]}" data-topic="${r[0]}" style="${done.includes(r[0]) ? 'opacity:.55' : ''}"><span style="font-size:30px">${r[2]}</span><span><b>${r[3]} · 5 min${done.includes(r[0]) ? ' ✓' : now === r[0] ? ' · läuft' : ''}</b><small>${r[4]}</small></span></a>`).join('')}
       <details><summary class="eu-muted" style="cursor:pointer">Stattdessen etwas anderes</summary><div style="display:grid;gap:8px;margin-top:8px">
       ${L.map(x => `<a class="eu-opt" href="${x[0]}"><span style="font-size:22px">${x[1]}</span><span><b>${x[2]}</b>${x[3] ? `<small>${x[3]}</small>` : ''}</span></a>`).join('')}
       <button class="eu-opt" data-eu="free"><span style="font-size:22px">✍️</span><span><b>Etwas anderes</b><small>Buch, Skript, Video: Frage und Antwort selbst notieren</small></span></button></div></details>`);
