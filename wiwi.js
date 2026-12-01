@@ -33,12 +33,15 @@ function view() {
     const P = LS.get('echo-wiwi-' + m.nr, null), meta = P && P.meta, dt = WIWI.daysTo(m.exam), wkm = Math.round(days.reduce((a, d) => a + WIWI.secMod(m.nr, d), 0) / 60);
     return `<a class="card" href="${m.page}" style="text-decoration:none;color:inherit;border-left:4px solid ${m.col}"><div class="row"><span class="big">${m.em}</span><div class="stack grow" style="gap:0;min-width:0"><h3>${m.nr} ${esc(m.t)}</h3>
       <span class="small muted">${m.kind}${dt != null ? ` · Klausur in ${dt} Tagen` : ''}${wkm ? ` · ${wkm} min diese Woche` : ''}</span>
-      <span class="small muted">${m.viaStb ? 'Vorerst über den ' + esc(m.viaStb) : meta ? `Lektion ${meta.done}/${meta.total} gelernt` : 'Pfad starten'}</span></div></div></a>`;
+      <span class="small muted">${m.viaStb ? 'Vorerst über den ' + esc(m.viaStb) : meta ? `Lektion ${meta.done}/${meta.total} gelernt${meta.mp != null ? ' · Mastery ' + meta.mp + ' %' : ''}${meta.streak ? ' · 🔥 ' + meta.streak : ''}` : 'Pfad starten'}</span></div></div></a>`;
   };
   return `<div class="topbar"><a class="link" href="index.html#games">← Spiele</a></div>
   <header class="stack" style="gap:4px"><span class="eyebrow">FernUni Hagen · WS 2026/27</span><h1>🎓 WiWi</h1></header>
   <section class="card" style="border:2px solid ${wk >= goal ? 'var(--gold)' : 'var(--calm)'}">
     <div class="row spread"><h3>Diese Woche</h3><span class="mono">${hm(wk)} / ${hm(goal)}${wk >= goal ? ' ✓' : ''}</span></div>
+    ${(() => { const mon = d => { const x = new Date(d + 'T12:00'); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x.toISOString().slice(0, 10); }, wkTot = {};
+      for (let i = 7; i < 26 * 7; i++) { const x = new Date(); x.setDate(x.getDate() - i); const d = x.toISOString().slice(0, 10); const m = mon(d); if (m === mon(today())) continue; wkTot[m] = (wkTot[m] || 0) + SRC.reduce((a, s) => a + WIWI.secMod(s.nr, d), 0) / 60; }
+      const best = Math.max(0, ...Object.values(wkTot)); return best >= 10 ? `<span class="small muted">${wk > best ? '🏆 Neue Bestwoche!' : 'Deine Bestwoche: ' + hm(Math.round(best)) + (wk ? ' · noch ' + hm(Math.max(0, Math.round(best - wk) + 1)) + ' bis zum Rekord' : '')}</span>` : ''; })()}
     <div class="bar"><i style="width:${Math.min(100, wk / goal * 100)}%"></i></div>
     <div class="days">${per.map((r, i) => `<div><div class="stackbar" style="height:${Math.max(3, tot[i] / mx * 76)}px;opacity:${days[i] === today() ? 1 : .75}">${r.map((v, j) => v ? `<i style="flex:${v};background:${SRC[j].col}" title="${SRC[j].label}: ${v} min"></i>` : '').join('') || '<i style="flex:1;background:var(--line)"></i>'}</div><span>${dn[i]}${tot[i] ? ' ' + tot[i] : ''}</span></div>`).join('')}</div>
     <div class="legend">${SRC.map((x, j) => wkBy[j] || x.nr !== 'sonst' ? `<span><i style="background:${x.col}"></i>${x.label} ${wkBy[j] ? hm(wkBy[j]) : '–'}</span>` : '').join('')}</div>

@@ -16,7 +16,7 @@ const P = Object.assign({ done: {}, cards: {}, days: {}, boss: {}, notes: {}, ca
 const save = () => {
   const ms = D.ROADMAP.filter(m => (D.LESSONS[m.id] || []).length), cur = ms.find(m => D.LESSONS[m.id].some(l => !P.done[l.id])) || ms[ms.length - 1];
   const ls = D.LESSONS[cur.id], n = ls.filter(l => P.done[l.id]).length;
-  P.meta = { mod: D.ROADMAP.indexOf(cur) + 1, mods: D.ROADMAP.length, name: cur.n, lesson: Math.min(n + 1, ls.length), of: ls.length, done: Object.keys(P.done).length, total: ms.reduce((a, m) => a + D.LESSONS[m.id].length, 0) };
+  P.meta = { mod: D.ROADMAP.indexOf(cur) + 1, mods: D.ROADMAP.length, name: cur.n, lesson: Math.min(n + 1, ls.length), of: ls.length, done: Object.keys(P.done).length, total: ms.reduce((a, m) => a + D.LESSONS[m.id].length, 0), mp: masteryPct(), streak: streak() };
   P.updated = Date.now(); LS.set(CFG.key, P);
 };
 const LADDER = [1, 3, 7, 16, 35, 90, 180];
@@ -38,6 +38,48 @@ function cardDef(id) {
 const lessonCards = l => [...l.cards.map((_, i) => l.id + ':c' + i), ...(CFG.navReview ? (l.nav || []).map((_, i) => l.id + ':n' + i) : [])];
 const dueIds = () => Object.entries(P.cards).filter(([id, c]) => c.due <= today() && cardDef(id)).map(([id]) => id);
 const mastered = () => Object.values(P.cards).filter(c => c.b >= MASTER).length;
+
+/* ---------- motivation: ideas taken from Alpha School/TimeBack, Duolingo and Khan Academy ----------
+   1. XP only for real thinking (TimeBack): a question revealed within 5 s without any typed answer counts as rushed, gets no XP, and lowers today's focus score.
+   2. Combo (Duolingo): every "Gewusst" in a row raises a streak; from 3 on each answer earns bonus XP.
+   3. Mastery levels per lesson (Khan Academy): Gelernt → Vertraut → Sicher → Gemeistert, from card intervals and step ratings.
+   4. Daily goal = time back (TimeBack): reaching the daily minutes with no card due ends the day with a bonus; the rest of the day is free.
+   5. Streak protection (Duolingo): every 7 days in a row earn a ❄️ (max. 2) that saves one missed day. */
+const dayRec = () => P.days[today()] || (P.days[today()] = { sec: 0, rev: 0 });
+let SHOWN = 0, LASTQ = null, COMBO = 0;
+const FOCUS = { rushed: false, run: 0 };
+function revealed(typed) {
+  const t = (Date.now() - SHOWN) / 1000, rushed = !!SHOWN && t < 5 && !(typed && String(typed).trim());
+  FOCUS.rushed = rushed; const d = dayRec(); d.fq = d.fq || [0, 0]; d.fq[rushed ? 1 : 0]++;
+  if (rushed) { FOCUS.run++; if (FOCUS.run === 3) toast('⚡ Dreimal sehr schnell aufgedeckt. Erst eine Antwort denken oder tippen: nur das zählt als Lernen.'); } else FOCUS.run = 0;
+}
+// XP for one rated item: nothing if rushed, combo bonus from the third "Gewusst" in a row
+function scored(r, base) {
+  if (FOCUS.rushed) { COMBO = 0; return 0; }
+  COMBO = r === 2 ? COMBO + 1 : 0;
+  const d = dayRec(); d.combo = Math.max(d.combo || 0, COMBO);
+  const bonus = COMBO >= 3 ? Math.min(COMBO, 10) : 0, xp = base[r] + bonus;
+  if ([5, 10, 20, 30].includes(COMBO)) toast(`🔥 ${COMBO} am Stück gewusst · +${bonus} XP pro Antwort`);
+  if (xp) gainXP(CFG.xp, xp);
+  return xp;
+}
+const focusPct = (d = P.days[today()] || {}) => d.fq && d.fq[0] + d.fq[1] >= 5 ? Math.round(d.fq[0] / (d.fq[0] + d.fq[1]) * 100) : null;
+const rushNote = () => FOCUS.rushed ? '<span class="small" style="color:var(--gold)">⚡ Sehr schnell aufgedeckt: dafür gibt es keine XP. Erst eine Antwort denken oder tippen, dann aufdecken.</span>' : '';
+// mastery level of a lesson: 0 neu · 1 gelernt · 2 vertraut · 3 sicher · 4 gemeistert
+const LV = ['Neu', 'Gelernt', 'Vertraut', 'Sicher', 'Gemeistert'], LVC = ['var(--line)', 'var(--muted)', '#5aa9e6', 'var(--calm)', 'var(--gold)'];
+function level(l) {
+  if (!P.done[l.id]) return 0;
+  const cs = lessonCards(l).map(id => P.cards[id]).filter(Boolean); if (!cs.length) return 1;
+  const minB = Math.min(...cs.map(c => c.b)), avgB = cs.reduce((a, c) => a + c.b, 0) / cs.length;
+  const L = Object.values(P.log || {}).filter(x => x.lid === l.id), n = L.reduce((a, x) => a + x.n, 0), q = n ? L.reduce((a, x) => a + 2 * (x.ok || 0) + (x.part || 0), 0) / (2 * n) : 1;
+  return minB >= MASTER && q >= 0.85 ? 4 : avgB >= 2 && q >= 0.75 ? 3 : avgB >= 1 && q >= 0.6 ? 2 : 1;
+}
+const lvDots = l => { const v = level(l); return `<span title="${LV[v]}" style="letter-spacing:1px">${[1, 2, 3, 4].map(i => `<i style="display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:2px;background:${i <= v ? LVC[v] : 'var(--line)'}"></i>`).join('')}</span>`; };
+function masteryPct() { return LESSONS.length ? Math.round(LESSONS.reduce((a, l) => a + level(l), 0) / (LESSONS.length * 4) * 100) : 0; }
+// streak protection: one freeze per 7 days in a row (max. 2), used automatically for a single missed day
+{ const y = new Date(); y.setDate(y.getDate() - 1); const y1 = y.toISOString().slice(0, 10); y.setDate(y.getDate() - 1); const y2 = y.toISOString().slice(0, 10);
+  const on = k => (P.days[k] || {}).act || (P.days[k] || {}).frz;
+  if (!on(y1) && on(y2) && (P.freeze || 0) > 0) { (P.days[y1] = P.days[y1] || { sec: 0, rev: 0 }).frz = true; P.freeze--; setTimeout(() => toast('❄️ Streak-Schutz hat gestern gerettet'), 600); } }
 // interleave: round-robin over lessons, so two cards of the same topic rarely follow each other
 function interleave(ids) {
   const g = {}; for (const id of shuffle(ids)) (g[id.split(':')[0]] = g[id.split(':')[0]] || []).push(id);
@@ -73,7 +115,7 @@ function stepCard(key, lid, q, a, r) {
   rate(id, r);
 }
 const R3 = (act, extra = '') => `<div class="rate"><button class="btn" data-act="${act}" data-v="0"${extra}>Nicht gewusst</button><button class="btn" data-act="${act}" data-v="1"${extra}>Teilweise</button><button class="btn primary" data-act="${act}" data-v="2"${extra}>Gewusst</button></div>`;
-const whyBtn = () => `<button class="btn why" data-act="why">🤔 Warum so? Tiefer erklärt</button>`;
+const whyBtn = () => rushNote() + `<button class="btn why" data-act="why">🤔 Warum so? Tiefer erklärt</button>`;
 const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
 function knowStats() {
   const L = P.log || {}, by = {}, lessons = {};
@@ -141,8 +183,9 @@ function clock() {
       const idle = Date.now() - lastInput > 180000, hidden = document.visibilityState !== 'visible';
       const shared = CFG.key && CFG.key.startsWith('echo-wiwi-') && (((LS.get('echo-wiwi-free', {}) || {}).run || {}).nr === CFG.short);
       if (!idle && !hidden && !shared) { CLK.sec++; const d = P.days[today()] || (P.days[today()] = { sec: 0, rev: 0 }); d.sec = (d.sec || 0) + 1; if (CLK.sec % 15 === 0) save(); }
-      const tm = minToday();
-      CLK.el.innerHTML = `${idle || hidden ? '⏸' : '⏱'} ${mmss(CLK.sec)} <span style="color:var(--muted);font-weight:500">· heute ${tm}/${CFG.dayMin}</span>`;
+      const tm = minToday(), d = dayRec();
+      if (tm >= CFG.dayMin && !d.goal) { d.goal = true; save(); gainXP(CFG.xp, 30); toast(dueIds().length ? `🎯 ${CFG.dayMin} Minuten geschafft (+30 XP). Noch ${dueIds().length} Karten, dann ist Feierabend.` : `🎉 Tagesziel geschafft (+30 XP). Der Rest des Tages gehört dir.`); }
+      CLK.el.innerHTML = `${idle || hidden ? '⏸' : '⏱'} ${mmss(CLK.sec)} <span style="color:var(--muted);font-weight:500">· heute ${tm}/${CFG.dayMin}${COMBO >= 2 ? ' · 🔥' + COMBO : ''}</span>`;
       CLK.el.style.borderColor = tm >= CFG.dayMin ? 'var(--gold)' : 'var(--calm)';
     }, 1000) };
     CLK.el.innerHTML = `⏱ 0:00 <span style="color:var(--muted);font-weight:500">· heute ${minToday()}/${CFG.dayMin}</span>`;
@@ -151,8 +194,8 @@ function clock() {
     if (s >= 30) toast(`Session: ${mmss(s)} · heute ${minToday()} min`);
   }
 }
-const act = () => { (P.days[today()] || (P.days[today()] = { sec: 0, rev: 0 })).act = true; };
-function streak() { let n = 0, k = today(); if (!(P.days[k] || {}).act) k = addDays(-1); while ((P.days[k] || {}).act) { n++; k = addDays(-1, new Date(k + 'T12:00')); } return n; }
+const act = () => { const d = dayRec(); if (d.act) return; d.act = true; const n = streak(); if (n && n % 7 === 0 && (P.freeze || 0) < 2) { P.freeze = (P.freeze || 0) + 1; setTimeout(() => toast(`❄️ ${n} Tage am Stück: ein Streak-Schutz verdient (${P.freeze}/2)`), 400); } };
+function streak() { const on = k => (P.days[k] || {}).act || (P.days[k] || {}).frz; let n = 0, k = today(); if (!on(k)) k = addDays(-1); while (on(k)) { n++; k = addDays(-1, new Date(k + 'T12:00')); } return n; }
 const minToday = () => Math.round(((P.days[today()] || {}).sec || 0) / 60);
 const hoursTotal = () => Object.values(P.days).reduce((a, d) => a + (d.sec || 0), 0) / 3600;
 const weekMin = () => { let s = 0; for (let i = 0; i < 7; i++) s += ((P.days[addDays(-i)] || {}).sec || 0); return Math.round(s / 60); };
@@ -197,20 +240,25 @@ function viewHome() {
   const h = hoursTotal(), cal = P.cal.n >= 5 ? Math.round(P.cal.hit / P.cal.n * 100) + ' %' : '–';
   const bosses = D.ROADMAP.filter(m => D.BOSS[m.id] && (D.LESSONS[m.id] || []).length && D.LESSONS[m.id].every(l => P.done[l.id])).sort((a, b) => !!P.boss[a.id] - !!P.boss[b.id]);
   const modRow = m => { const ls = D.LESSONS[m.id] || [], n = ls.filter(l => P.done[l.id]).length, cur = m.id === m0.id;
-    return `<div class="mod${ls.length ? '' : ' lock'}"><span class="big">${m.em}</span><div class="stack" style="gap:0;min-width:0"><b>${esc(m.n)}</b><span class="small muted">${m.w ? 'Woche ' + m.w + ' · ' : ''}${esc(m.goal)}</span>${!cur && ls.length ? `<details style="margin-top:4px"><summary class="small muted">${ls.length} Lektionen ansehen</summary><div class="stack" style="gap:2px;margin-top:6px">${ls.map((l, i) => `<a class="small" href="#l-${l.id}" style="color:${P.done[l.id] ? 'var(--ink)' : 'var(--muted)'};text-decoration:none">${P.done[l.id] ? '✓' : '○'} ${i + 1}. ${esc(l.t)}</a>`).join('')}</div></details>` : ''}${cur && ls.length ? `<div class="stack" style="gap:2px;margin-top:6px">${ls.map((l, i) => `<a class="small" href="#l-${l.id}" style="color:${P.done[l.id] ? 'var(--ink)' : 'var(--muted)'};text-decoration:none">${P.done[l.id] ? '✓' : '○'} ${i + 1}. ${esc(l.t)}</a>`).join('')}${D.BOSS[m.id] ? `<span class="small" style="color:${P.boss[m.id] ? 'var(--ink)' : 'var(--muted)'}">${P.boss[m.id] ? '🏆' : '🔒'} Abschlussfall: ${esc(D.BOSS[m.id].t)}</span>` : ''}</div>` : ''}</div><span class="mono small muted">${ls.length ? n + '/' + ls.length : 'bald'}</span></div>`; };
+    return `<div class="mod${ls.length ? '' : ' lock'}"><span class="big">${m.em}</span><div class="stack" style="gap:0;min-width:0"><b>${esc(m.n)}</b><span class="small muted">${m.w ? 'Woche ' + m.w + ' · ' : ''}${esc(m.goal)}</span>${!cur && ls.length ? `<details style="margin-top:4px"><summary class="small muted">${ls.length} Lektionen ansehen</summary><div class="stack" style="gap:2px;margin-top:6px">${ls.map((l, i) => `<a class="small" href="#l-${l.id}" style="color:${P.done[l.id] ? 'var(--ink)' : 'var(--muted)'};text-decoration:none">${P.done[l.id] ? lvDots(l) : '○'} ${i + 1}. ${esc(l.t)}</a>`).join('')}</div></details>` : ''}${cur && ls.length ? `<div class="stack" style="gap:2px;margin-top:6px">${ls.map((l, i) => `<a class="small" href="#l-${l.id}" style="color:${P.done[l.id] ? 'var(--ink)' : 'var(--muted)'};text-decoration:none">${P.done[l.id] ? lvDots(l) : '○'} ${i + 1}. ${esc(l.t)}</a>`).join('')}${D.BOSS[m.id] ? `<span class="small" style="color:${P.boss[m.id] ? 'var(--ink)' : 'var(--muted)'}">${P.boss[m.id] ? '🏆' : '🔒'} Abschlussfall: ${esc(D.BOSS[m.id].t)}</span>` : ''}</div>` : ''}</div><span class="mono small muted">${ls.length ? n + '/' + ls.length : 'bald'}</span></div>`; };
   return `<div class="topbar">${back(CFG.back)}<button class="link" data-act="ask" style="background:none;border:0;cursor:pointer;font:inherit;color:var(--calm)">❓ Frage</button></div>
   <header class="stack" style="gap:4px"><span class="eyebrow">${esc(r.name)}${r.next ? ' · nächster Rang bei ' + r.next[0] + ' sicheren Karten' : ''}</span><h1>${CFG.title}</h1>${CFG.exam ? `<span class="small" style="color:var(--gold)">📅 ${esc(CFG.examLabel)} in ${examDays()} Tagen</span>` : ''}</header>
   <section class="card" style="border:2px solid var(--calm)"><div class="row spread"><h3>Heute</h3><span class="mono" style="font-size:20px;font-weight:600">⏱ ${mmss(sec)}</span></div>
     <span>${plan} · ${todayL}</span>
     <div class="bar"><i style="width:${Math.min(100, Math.round(sec / (CFG.dayMin * 60) * 100))}%"></i></div><div class="row spread"><span class="small muted">${mmss(sec)} von ${CFG.dayMin}:00 heute${sec >= CFG.dayMin * 60 ? ' ✓' : ''}</span>${sec ? `<button class="link small" data-act="resetday" style="background:none;border:0;cursor:pointer;font:inherit;color:var(--muted)">${RESET ? 'Wirklich auf 0:00?' : '↺ Zeit zurücksetzen'}</button>` : ''}</div>
-    <button class="btn primary big" data-act="today">${minToday() ? 'Weitermachen' : 'Starten'}</button></section>
+    ${sec >= CFG.dayMin * 60 && !due ? '<div class="ans" style="text-align:center"><b>🎉 Tagesziel geschafft.</b><br><span class="small">Der Rest des Tages gehört dir. Alles Weitere ist freiwillig.</span></div>' : ''}
+    ${focusPct() != null ? `<span class="small muted">Fokus heute ${focusPct()} %${focusPct() < 80 ? ' · viele Antworten sehr schnell aufgedeckt' : ''}${(dayRec().combo || 0) >= 3 ? ' · beste Serie 🔥' + dayRec().combo : ''}</span>` : ''}
+    <button class="btn ${sec >= CFG.dayMin * 60 && !due ? '' : 'primary big'}" data-act="today">${sec >= CFG.dayMin * 60 && !due ? 'Freiwillig weiter' : minToday() ? 'Weitermachen' : 'Starten'}</button></section>
   <section class="card"><div class="row" style="justify-content:space-around;text-align:center">
-    <div class="stack" style="gap:0"><b style="font-size:24px">🔥 ${st}</b><span class="small muted">Tage am Stück</span></div>
+    <div class="stack" style="gap:0"><b style="font-size:24px">🔥 ${st}</b><span class="small muted">Tage am Stück${P.freeze ? ' · ' + '❄️'.repeat(P.freeze) : ''}</span></div>
     <div class="stack" style="gap:0"><b style="font-size:24px">${mastered()}</b><span class="small muted">Karten sitzen</span></div>
     <div class="stack" style="gap:0"><b style="font-size:24px">${cal}</b><span class="small muted">„Sicher“ und richtig</span></div></div>
     <div class="stack" style="gap:4px"><div class="row spread">${(() => { const pr = CFG.progress ? CFG.progress() : { label: 'Jahresziel', text: h.toFixed(1) + ' / 180 h · ' + weekMin() + ' min diese Woche', pct: h / 180 }; return `<span class="small">${esc(pr.label)}</span><span class="small muted mono">${esc(pr.text)}</span></div><div class="bar gold"><i style="width:${Math.min(100, pr.pct * 100)}%"></i></div>`; })()}</div></section>
   ${dl.length >= 2 ? `<a class="card" href="#fall" style="text-decoration:none;color:inherit"><div class="row"><span class="big">🧩</span><div class="stack grow" style="gap:0"><h3>Fall-Training</h3><span class="small muted">Gemischter Fall: erst erkennen, welches Thema greift, dann selbst lösen</span></div></div></a>` : ''}
   ${bosses.map(m => `<a class="card" href="#boss-${m.id}" style="text-decoration:none;color:inherit;${P.boss[m.id] ? '' : 'border:2px solid var(--gold)'}"><div class="row"><span class="big">${P.boss[m.id] ? '🏆' : '👹'}</span><div class="stack grow" style="gap:0"><h3>Abschlussfall: ${esc(D.BOSS[m.id].t)}</h3><span class="small muted">${esc(m.n)} · ${P.boss[m.id] ? 'bestanden, jederzeit wiederholbar' : 'alle Lektionen des Moduls in einem Fall'}</span></div></div></a>`).join('')}
+  ${doneL().length ? (() => { const cnt = [0, 0, 0, 0, 0]; LESSONS.forEach(l => cnt[level(l)]++); return `<section class="card"><div class="row spread"><h3>🏅 Mastery</h3><span class="mono small">${masteryPct()} %</span></div>
+    <div class="tri" style="height:12px">${[4, 3, 2, 1, 0].map(v => cnt[v] ? `<i style="flex:${cnt[v]};background:${LVC[v]}"></i>` : '').join('')}</div>
+    <span class="small muted">${[4, 3, 2, 1].map(v => `${LV[v]} ${cnt[v]}`).join(' · ')} · offen ${cnt[0]}. Gemeistert heißt: jede Karte hat mindestens eine Woche Abstand überstanden und du lagst in Fällen bei 85 % oder mehr.</span></section>`; })() : ''}
   ${knowCard()}
   ${P.qa.length ? `<a class="card" href="#fragen" style="text-decoration:none;color:inherit"><div class="row"><span class="big">❓</span><div class="stack grow" style="gap:0"><h3>Deine Fragen</h3><span class="small muted">${P.qa.length} gestellt · zuletzt: ${esc(P.qa[P.qa.length - 1].q.slice(0, 70))}</span></div></div></a>` : ''}
   <section class="card"><h3>Der rote Faden</h3>${D.ROADMAP.map(modRow).join('')}</section>
@@ -549,7 +597,7 @@ function viewDrill() {
       : `<button class="btn primary" data-act="drillcheck">Prüfen</button><button class="btn" data-act="drillskip">Lösung zeigen</button>`}</section>`;
 }
 function drillScore(ok) {
-  const st = P.drills || (P.drills = {}), x = st[DR.d.id] || (st[DR.d.id] = { n: 0, ok: 0 }); x.n++; if (ok) { x.ok++; gainXP(CFG.xp, 20); }
+  const st = P.drills || (P.drills = {}), x = st[DR.d.id] || (st[DR.d.id] = { n: 0, ok: 0 }); x.n++; FOCUS.rushed = false; if (ok) { x.ok++; gainXP(CFG.xp, 20); } scored(ok ? 2 : 0, [0, 0, 0]);
   track('drill:' + DR.d.id, ok ? 2 : 0, { t: DR.d.t, k: 'drill' });
   if (!ok) window.EULE && EULE.push({ src: CFG.src, q: DR.task.q, a: (DR.d.fx ? 'Formel: ' + DR.d.fx + '\n' : '') + 'Eingesetzt: ' + DR.task.steps.join('\n') + '\nErgebnis: ' + fmtN(DR.task.a, DR.task.dec ?? 2) + (DR.task.unit ? ' ' + DR.task.unit : '') });
   act(); save();
@@ -625,8 +673,19 @@ setInterval(examTick, 1000);
 function collectExam() { app.querySelectorAll('[data-ex]').forEach(t => { EX.ans[t.dataset.ex] = t.value; }); app.querySelectorAll('[data-tf]').forEach(c => { const [i, j] = c.dataset.tf.split(':'); (EX.tf[i] || (EX.tf[i] = {}))[j] = c.checked; }); }
 
 /* ---------- render and actions ---------- */
+// which question is on screen and still unanswered (for the think-time check)
+function qKey() {
+  if (DR) return DR.res ? null : 'dr' + DR.task.q;
+  if (!SS) return null;
+  if (SS.stage === 'review') return SS.shown ? null : 'rv' + SS.i + '/' + SS.queue.length;
+  if (SS.stage === 'lesson' && SS.k === 2 && !SS.open && SS.L.case.steps[SS.step]) return 'ls' + SS.L.id + SS.step;
+  if (SS.stage === 'lesson' && SS.k === 5 && SS.recall && !SS.recall.shown) return 'rc' + SS.recall.i + '/' + SS.recall.queue.length;
+  if (SS.stage === 'case' && SS.C && !SS.C.shown && SS.C.steps[SS.C.s]) return 'cs' + (SS.C.key || SS.C.mod) + SS.C.s;
+  return null;
+}
 function render() {
   const h = location.hash.replace(/^#/, '');
+  setTimeout(() => { const k = qKey(); if (k && k !== LASTQ) { LASTQ = k; SHOWN = Date.now(); FOCUS.rushed = false; } else if (!k) LASTQ = null; }, 0);
   let html;
   if (h.startsWith('l-') && LBY[h.slice(2)]) html = viewRead(LBY[h.slice(2)]);
   else if (h === 'fragen') html = viewQA();
@@ -691,7 +750,7 @@ app.addEventListener('click', e => {
     SS.typed = val('typed'); SS.conf = a === 'conf' ? v : null;
     const c = cardDef(SS.queue[SS.i].id);
     if (c.type === 'nav') { SS.navRes = checkNorm(SS.typed, c.a); SS.conf = 'sure'; }
-    SS.shown = true; render(); return;
+    revealed(SS.typed); SS.shown = true; render(); return;
   }
   if (a === 'rate') {
     const it = SS.queue[SS.i], r = +v;
@@ -700,9 +759,10 @@ app.addEventListener('click', e => {
     if (SS.conf === 'sure' && !it.retry) { P.cal.n++; if (r === 2) P.cal.hit++; else P.cal.over++; }
     if (r === 0) SS.queue.push({ id: it.id, retry: true }); // successive relearning: back into this session
     if (r < 2 && !it.retry) { const c = cardDef(it.id); window.EULE && EULE.push({ src: CFG.src, q: c.q, a: c.a, ref: it.id }); }
-    if (!it.retry) { const d = P.days[today()] || (P.days[today()] = { sec: 0, rev: 0 }); d.rev = (d.rev || 0) + 1; gainXP(CFG.xp, r === 2 ? 8 : 4); }
+    if (!it.retry) { const d = P.days[today()] || (P.days[today()] = { sec: 0, rev: 0 }); d.rev = (d.rev || 0) + 1; scored(r, [2, 4, 8]); }
     act(); save(); SS.i++; SS.shown = false; SS.typed = ''; SS.conf = null; SS.navRes = null;
-    if (SS.i >= SS.queue.length) afterReviews(); else render(); return;
+    if (r < 2) SS.slip = true;
+    if (SS.i >= SS.queue.length) { if (!SS.slip && SS.queue.length >= 5) { gainXP(CFG.xp, 25); toast('✨ Perfekte Runde: alles gewusst · +25 XP'); } SS.slip = false; afterReviews(); } else render(); return;
   }
   // lesson
   if (a === 'next') {
@@ -710,23 +770,23 @@ app.addEventListener('click', e => {
     if (SS.k === 4) { SS.note = val('note'); const l = SS.L; SS.recall = { queue: shuffle(l.cards.map((_, i) => ({ id: l.id + ':c' + i }))), i: 0, shown: false }; }
     SS.k++; SS.step = 0; SS.guess = ''; SS.open = false; render(); return;
   }
-  if (a === 'reveal') { const g = val('guess'); if (g && g.trim()) (SS.mine || (SS.mine = {}))[SS.step] = g.trim(); SS.guess = ''; SS.open = true; render(); return; }
+  if (a === 'reveal') { const g = val('guess'); revealed(g); if (g && g.trim()) (SS.mine || (SS.mine = {}))[SS.step] = g.trim(); SS.guess = ''; SS.open = true; render(); return; }
   if (a === 'lrate') {
     const l = SS.L, st = l.case.steps[SS.step], key = l.id + ':s' + SS.step, r = +v;
     track(key, r, { t: st[0], lid: l.id, k: 'step' });
     stepCard(key, l.id, 'Fall: ' + l.case.sv.slice(0, 260) + (l.case.sv.length > 260 ? ' …' : '') + '\n→ ' + st[0], st[1], r);
     if (r < 2) window.EULE && EULE.push({ src: CFG.src, q: 'Fall: ' + l.case.sv.slice(0, 220) + '\n→ ' + st[0], a: st[1] });
-    act(); save(); SS.open = false; SS.step++; render(); return;
+    scored(r, [1, 3, 6]); act(); save(); SS.open = false; SS.step++; render(); return;
   }
   if (a === 'calc') { const out = document.getElementById('calcout'), g = val('guess'); if (out) out.innerHTML = calcHTML(g) || '<div class="calcout small muted">Keine Rechnung erkannt. Beispiel: 100.000 · ANF(5 %; 10)</div>'; return; }
   if (a === 'navcheck') { SS.navGiven = val('nav'); SS.navRes = checkNorm(SS.navGiven, SS.L.nav[SS.navI][1]); render(); return; }
   if (a === 'navskip') { SS.k = 4; render(); return; }
   if (a === 'navnext') { SS.navI++; SS.navGiven = ''; SS.navRes = null; if (SS.navI >= SS.L.nav.length) SS.k = 4; render(); return; }
   if (a === 'linkshow') { SS.note = val('note'); SS.linkShown = true; render(); return; }
-  if (a === 'rshow') { SS.recall.shown = true; render(); return; }
+  if (a === 'rshow') { revealed(''); SS.recall.shown = true; render(); return; }
   if (a === 'rrate') {
     const R = SS.recall, it = R.queue[R.i];
-    if (!it.retry) { const cd = cardDef(it.id); track(it.id, +v, { t: cd.q, lid: cd.lid, k: 'card' }); save(); }
+    if (!it.retry) { const cd = cardDef(it.id); track(it.id, +v, { t: cd.q, lid: cd.lid, k: 'card' }); scored(+v, [1, 2, 4]); save(); }
     if (+v === 0) R.queue.push({ id: it.id, retry: true });
     R.i++; R.shown = false;
     if (R.i >= R.queue.length) finishLesson();
@@ -734,14 +794,14 @@ app.addEventListener('click', e => {
   }
   // case training and boss
   if (a === 'pick') { SS.C.pick = v; render(); return; }
-  if (a === 'sreveal') { SS.C.guess = val('guess'); SS.C.shown = true; render(); return; }
+  if (a === 'sreveal') { SS.C.guess = val('guess'); revealed(SS.C.guess); SS.C.shown = true; render(); return; }
   if (a === 'step') {
     const C = SS.C, st = C.steps[C.s], r = +v, lid = st[2] || (C.L && C.L.id), key = (C.boss ? 'boss-' + C.mod : C.key) + ':' + C.s;
     track(key, r, { t: st[0], lid, k: 'step' });
     stepCard(key, lid, 'Fall: ' + C.sv.slice(0, 260) + (C.sv.length > 260 ? ' …' : '') + '\n→ ' + st[0], st[1], r);
     if (r === 0) { C.miss++; refresh(lid); }
     if (r < 2) { C.part = (C.part || 0) + (r === 1); window.EULE && EULE.push({ src: CFG.src, q: 'Fall: ' + C.sv.slice(0, 220) + (C.sv.length > 220 ? ' …' : '') + '\n→ ' + st[0], a: st[1] }); }
-    act(); save(); C.s++; C.shown = false; C.guess = ''; render(); return;
+    scored(r, [1, 3, 6]); act(); save(); C.s++; C.shown = false; C.guess = ''; render(); return;
   }
   if (a === 'casedone') {
     const C = SS.C, xp = C.boss ? (C.miss <= 1 ? 300 : 160) : 50 + (C.pick === (C.L || {}).id ? 20 : 0);
