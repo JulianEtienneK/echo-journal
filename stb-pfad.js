@@ -227,7 +227,7 @@ function afterReviews() {
   SS.stage = 'plan'; render();
 }
 function startLesson(l) {
-  SS = Object.assign(SS || { kind: 'today', xp: 0 }, { stage: 'lesson', L: l, k: 0, pre: '', step: 0, guess: '', mine: {}, navI: 0, navGiven: '', navRes: null, note: P.notes[l.id] || '', linkShown: false, recall: null });
+  SS = Object.assign(SS || { kind: 'today', xp: 0 }, { stage: 'lesson', L: l, k: P.noPre ? 1 : 0, pre: '', step: 0, guess: '', mine: {}, navI: 0, navGiven: '', navRes: null, note: P.notes[l.id] || '', linkShown: false, recall: null });
   location.hash = 'heute'; render();
 }
 
@@ -367,15 +367,17 @@ function mf(raw) {
 function viewLesson() {
   const l = SS.L, k = SS.k, fading = doneL().length >= 3;
   const head = `<div class="topbar"><a class="link" href="#" data-act="home">← ${esc(CFG.short)}</a><button class="link" data-act="ask" style="background:none;border:0;cursor:pointer;font:inherit;color:var(--calm)">❓ Frage</button><span class="small muted">Lektion ${LESSONS.indexOf(l) + 1}</span></div>
-  <header class="stack" style="gap:6px"><h1 style="font-size:26px">${esc(l.t)}</h1><div class="row" style="flex-wrap:wrap;gap:6px">${norms(l)}</div>${phase(6, k)}</header>`;
+  <header class="stack" style="gap:6px"><h1 style="font-size:26px">${esc(k === 0 ? 'Lektion ' + (LESSONS.indexOf(l) + 1) : l.t)}</h1>${k === 0 ? '' : `<div class="row" style="flex-wrap:wrap;gap:6px">${norms(l)}</div>`}${phase(6, k)}</header>`;
   if (k === 0) return `${head}<section class="card"><span class="eyebrow">Vorab-Frage</span><h2 style="line-height:1.35">${mf(l.cards[0][0])}</h2>
-    <span class="small muted">Rate ruhig, bevor du liest. Auch eine falsche Vermutung macht die Antwort danach merkbarer.</span>
-    <textarea id="pre" placeholder="Deine Vermutung">${esc(SS.pre)}</textarea><button class="btn primary" data-act="next">Zur Lektion</button></section>`;
+    <span class="small muted">Zehn Sekunden überlegen reicht. Keine Ahnung ist eine gültige Antwort: Schon die offene Frage im Kopf lenkt beim Lesen die Aufmerksamkeit auf die Stelle.</span>
+    <textarea id="pre" rows="2" placeholder="Vermutung (optional)">${esc(SS.pre)}</textarea>
+    <div class="row" style="gap:8px"><button class="btn grow" data-act="next">Keine Ahnung, weiter</button><button class="btn primary grow" data-act="next">Zur Lektion</button></div>
+    <button class="link small" data-act="nopre" style="justify-self:start;background:none;border:0;cursor:pointer;font:inherit;color:var(--muted)">Vorab-Fragen ausschalten</button></section>`;
   if (k === 1) return `${head}<section class="card"><span class="eyebrow">Roter Faden</span><div class="why">${esc(l.why)}</div></section>
     <section class="card core">${l.core.map(p => `<p>${mf(p)}</p>`).join('')}</section>
     <section class="card"><span class="eyebrow">Prüfschema</span><ol class="schema">${l.schema.map(s => `<li>${mf(s)}</li>`).join('')}</ol></section>
-    <section class="card"><span class="eyebrow">Deine Vorab-Frage</span><span class="small muted">${esc(l.cards[0][0])}</span>${SS.pre ? `<span class="small">Du: ${esc(SS.pre)}</span>` : ''}<div class="ans">${mf(l.cards[0][1])}</div>
-    <button class="btn primary" data-act="next">Zum Fall</button></section>`;
+    <section class="card"><span class="eyebrow">${P.noPre ? 'Kernfrage' : 'Deine Vorab-Frage'}</span><span class="small muted">${esc(l.cards[0][0])}</span>${SS.pre ? `<span class="small">Du: ${esc(SS.pre)}</span>` : ''}<div class="ans">${mf(l.cards[0][1])}</div>
+    <button class="btn primary" data-act="next">Zum Fall</button>${P.noPre ? '<button class="link small" data-act="nopre" style="justify-self:start;background:none;border:0;cursor:pointer;font:inherit;color:var(--muted)">Vorab-Fragen wieder einschalten</button>' : ''}</section>`;
   if (k === 2) {
     const c = l.case, s = SS.step, done = s >= c.steps.length;
     const mine = SS.mine || {}, shown = c.steps.slice(0, s).map(([q, a], k) => `<div class="step open"><b>${mf(q)}</b>${mine[k] ? `<span class="small" style="white-space:pre-wrap">Du: ${esc(mine[k])}</span>${calcHTML(mine[k])}` : ''}<div class="ans">${mf(a)}</div></div>`).join('');
@@ -765,6 +767,7 @@ app.addEventListener('click', e => {
     if (SS.i >= SS.queue.length) { if (!SS.slip && SS.queue.length >= 5) { gainXP(CFG.xp, 25); toast('✨ Perfekte Runde: alles gewusst · +25 XP'); } SS.slip = false; afterReviews(); } else render(); return;
   }
   // lesson
+  if (a === 'nopre') { P.noPre = !P.noPre; save(); toast(P.noPre ? 'Vorab-Fragen aus. Wieder einschalten: unten in der Lektion.' : 'Vorab-Fragen wieder an'); if (P.noPre && SS && SS.k === 0) SS.k = 1; render(); return; }
   if (a === 'next') {
     if (SS.k === 0) SS.pre = val('pre');
     if (SS.k === 4) { SS.note = val('note'); const l = SS.L; SS.recall = { queue: shuffle(l.cards.map((_, i) => ({ id: l.id + ':c' + i }))), i: 0, shown: false }; }
