@@ -1,4 +1,5 @@
 // Wirkstoffe lernen: pro Monat 5 neu zugelassene Wirkstoffe mit Steckbrief (Kern und Hintergrund) und vorbereiteten Karten.
+// kern = Indizes der 4 Kernkarten (gehen beim Lesen in die Wiederholung); die übrigen sind optional („Mehr Karten“).
 // Das Monats-Update des Zulassungs-Radars hängt hier jeden Monat einen neuen Block an (neueste zuerst).
 window.WS_DATA = {
  "monate": [
@@ -75,6 +76,12 @@ window.WS_DATA = {
      "quellen": [
       "https://www.fiercepharma.com/pharma/bayer-brings-factor-xia-us-stroke-prevention-fda-nod-1st-class-asundexian",
       "https://www.biopharmadive.com/news/bayer-sunharbo-asundexian-fda-approve-stroke-factor-xi/872837/"
+     ],
+     "kern": [
+      0,
+      1,
+      2,
+      4
      ]
     },
     {
@@ -152,6 +159,12 @@ window.WS_DATA = {
      ],
      "quellen": [
       "https://www.fiercepharma.com/pharma/revmed-wows-analysts-eye-popping-rasonque-debut-even-management-tempers-expectations"
+     ],
+     "kern": [
+      0,
+      2,
+      4,
+      5
      ]
     },
     {
@@ -226,6 +239,12 @@ window.WS_DATA = {
      "quellen": [
       "https://www.fiercepharma.com/pharma/roche-next-big-breast-cancer-drug-wilserdly-secures-fda-approval-4th-oral-serd",
       "https://www.drugs.com/history/wilserdly.html"
+     ],
+     "kern": [
+      0,
+      1,
+      3,
+      6
      ]
     },
     {
@@ -308,6 +327,12 @@ window.WS_DATA = {
      "quellen": [
       "https://www.fiercepharma.com/pharma/takeda-gains-fda-nod-first-class-narcolepsy-treatment-orzeyful",
       "https://www.managedhealthcareexecutive.com/view/takeda-launches-orzeyful-first-orexin-agonist-narcolepsy-type-1"
+     ],
+     "kern": [
+      0,
+      2,
+      3,
+      5
      ]
     },
     {
@@ -374,6 +399,12 @@ window.WS_DATA = {
      "quellen": [
       "https://www.fiercepharma.com/pharma/fda-approves-otsuka-adhd-drug-simtriyo-teeing-its-next-major-cns-launch",
       "https://www.drugs.com/history/simtriyo.html"
+     ],
+     "kern": [
+      0,
+      1,
+      2,
+      5
      ]
     }
    ]

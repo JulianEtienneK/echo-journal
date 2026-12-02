@@ -41,8 +41,8 @@ function drug() {
   ${w.abschnitte.map(([t, x]) => `<section class="card" style="gap:6px"><h3>${esc(t)}</h3><p class="small" style="line-height:1.55;margin:0">${esc(x)}</p></section>`).join('')}
   ${b && b.kurs ? `<section class="card" style="gap:6px"><h3>Seit der Zulassung</h3><p class="small" style="line-height:1.55;margin:0">${esc(b.firma || '')}</p><span class="small muted">Aktie ${esc(b.kurs.ticker)}: ${sig(b.kurs.seit)} seit ${esc(b.kurs.vorher_datum.split('-').reverse().join('.'))} (Biotech-Index ${sig(b.kurs.xbi_seit)}). Keine Anlageberatung.</span><a class="link small" href="zulassungen.html">Im Radar unter „Bilanz“ →</a></section>` : ''}
   <section class="card" style="border:2px solid var(--calm)">${r
-    ? `<div class="row spread"><b>🃏 ${k.n} Karten in der Wiederholung</b><span class="small muted">${k.sitzt} sitzen</span></div><button class="btn" data-act="cards">Karten ansehen</button>`
-    : `<b>Gelesen?</b><span class="small muted">Dann gehen ${w.karten.length} vorbereitete Karten in die Wiederholung. Die erste Abfrage kommt morgen früh.</span><button class="btn primary" data-act="read">🧠 Gelesen, Karten starten</button>`}</section>
+    ? `<div class="row spread"><b>🃏 ${k.n} Karten in der Wiederholung</b><span class="small muted">${k.sitzt} sitzen</span></div><div class="row" style="gap:8px"><button class="btn grow" data-act="cards">Karten ansehen</button>${w.karten.some((_, i) => !S.cards[w.id + ':' + i]) ? `<button class="btn grow" data-act="more">+ ${w.karten.filter((_, i) => !S.cards[w.id + ':' + i]).length} weitere (optional)</button>` : ''}</div>`
+    : `<b>Gelesen?</b><span class="small muted">Dann gehen die ${(w.kern || [0, 1, 2, 3]).length} wichtigsten Karten in die Wiederholung, erste Abfrage morgen früh. ${w.karten.length - (w.kern || [0, 1, 2, 3]).length} weitere kannst du danach freiwillig dazunehmen.</span><button class="btn primary" data-act="read">🧠 Gelesen, Karten starten</button>`}</section>
   <section class="card"><h3>Rückfrage</h3><span class="small muted">Was ist unklar oder interessiert dich dahinter? Die Antwort endet mit einer Karte, die automatisch in die Wiederholung geht.</span>
     ${asks.map((x, i) => `<div class="card flat" style="gap:6px"><b class="small">${esc(x.q)}</b><div class="small" style="white-space:pre-wrap;line-height:1.55">${esc(x.a)}</div>${x.cid && S.cards[x.cid] ? `<div class="row spread"><span class="small muted">🃏 ${esc(S.cards[x.cid].q)}</span><button class="link small" data-act="unask" data-v="${i}">Karte entfernen</button></div>` : ''}</div>`).join('')}
     ${ASK && ASK.busy ? '<span class="small muted">Antwort kommt …</span>' : ''}${ASK && ASK.err ? `<span class="small" style="color:var(--rec)">${esc(ASK.err)}</span>` : ''}
@@ -86,8 +86,14 @@ app.addEventListener('click', async ev => {
   if (a === 'cards') { V = { view: 'cards', did: V.did }; render(); scrollTo(0, 0); return; }
   if (a === 'read') {
     const w = BY[V.did]; S.read[w.id] = today();
-    w.karten.forEach(([q, an], i) => { const id = w.id + ':' + i; if (!S.cards[id]) S.cards[id] = { q, a: an, did: w.id, src: 'basis', b: 0, due: addDays(1), n: 0, lapses: 0 }; });
-    save(); gainXP('wirkstoffe', 15); toast(w.karten.length + ' Karten in der Wiederholung'); render(); return;
+    const kern = w.kern || w.karten.map((_, i) => i).slice(0, 4);
+    kern.forEach(i => { const [q, an] = w.karten[i], id = w.id + ':' + i; if (!S.cards[id]) S.cards[id] = { q, a: an, did: w.id, src: 'basis', b: 0, due: addDays(1), n: 0, lapses: 0 }; });
+    save(); gainXP('wirkstoffe', 15); toast(kern.length + ' Karten in der Wiederholung'); render(); return;
+  }
+  if (a === 'more') {
+    const w = BY[V.did]; let n = 0;
+    w.karten.forEach(([q, an], i) => { const id = w.id + ':' + i; if (!S.cards[id]) { S.cards[id] = { q, a: an, did: w.id, src: 'basis', b: 0, due: addDays(1), n: 0, lapses: 0 }; n++; } });
+    save(); toast(n + ' weitere Karten'); render(); return;
   }
   if (a === 'del') { delete S.cards[v]; save(); render(); return; }
   if (a === 'unask') { const x = (S.asks[V.did] || [])[+v]; if (x && x.cid) { delete S.cards[x.cid]; x.cid = null; } save(); render(); return; }

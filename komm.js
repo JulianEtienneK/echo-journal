@@ -6,7 +6,8 @@
    Storage 'echo-komm' = { sessions: [{ t, week, skill, aufgabe, versuche: [{ text, sek, m: {worte, wpm, fuell, fuellListe, hedge}, scores, fb }] }], voice, rate } */
 'use strict';
 const KEY = 'echo-komm';
-const SK = window.KOMM || [], FUELL = window.KOMM_FUELL || [], HEDGE = window.KOMM_HEDGE || [];
+const SK = window.KOMM || [], EN = window.KOMM_EN || {};
+const FUELL = { de: window.KOMM_FUELL || [], en: window.KOMM_FUELL_EN || [] }, HEDGE = { de: window.KOMM_HEDGE || [], en: window.KOMM_HEDGE_EN || [] };
 const S = Object.assign({ sessions: [], voice: '', rate: 1 }, LS.get(KEY, {}) || {});
 const save = () => { S.updated = Date.now(); LS.set(KEY, S); };
 const app = document.getElementById('app');
@@ -14,18 +15,21 @@ const isoWeek = (d = new Date()) => { const t = new Date(Date.UTC(d.getFullYear(
 const weekNo = () => +isoWeek().split('-W')[1];
 const skillOfWeek = () => SK[weekNo() % SK.length];
 const doneThisWeek = () => S.sessions.some(s => s.week === isoWeek());
+// Sprache: 'auto' wechselt wöchentlich (gerade KW Deutsch, ungerade Englisch)
+const lang = () => (S.sprache === 'de' || S.sprache === 'en' ? S.sprache : weekNo() % 2 ? 'en' : 'de');
 let V = { view: 'home' }, SES = null, REC = null;
 
 /* ---------- Stimme (kostenlos über den Browser) ---------- */
 let VOICES = [];
-const loadVoices = () => { VOICES = (window.speechSynthesis ? speechSynthesis.getVoices() : []).filter(v => /^de/i.test(v.lang)); };
+const loadVoices = () => { VOICES = (window.speechSynthesis ? speechSynthesis.getVoices() : []).filter(v => /^(de|en)/i.test(v.lang)); };
 if (window.speechSynthesis) { loadVoices(); speechSynthesis.onvoiceschanged = () => { loadVoices(); if (V.view === 'home') render(); }; }
 const rank = v => (/natural|online|neural/i.test(v.name) ? 3 : /google/i.test(v.name) ? 2 : v.localService ? 0 : 1);
-const voice = () => VOICES.find(v => v.name === S.voice) || [...VOICES].sort((a, b) => rank(b) - rank(a))[0];
-function speak(text, onEnd) {
+const voice = (l = 'de') => { const pool = VOICES.filter(v => v.lang.toLowerCase().startsWith(l)); const pref = l === 'en' ? S.voiceEn : S.voice; return pool.find(v => v.name === pref) || [...pool].sort((a, b) => rank(b) - rank(a) || (l === 'en' ? /GB/i.test(b.lang) - /GB/i.test(a.lang) : 0))[0]; };
+function speak(text, onEnd, l) {
+  l = l || (SES ? SES.lang : 'de');
   if (!window.speechSynthesis) { toast('Dieser Browser kann nicht vorlesen'); return; }
-  speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text), v = voice();
-  u.lang = 'de-DE'; if (v) u.voice = v; u.rate = S.rate || 1; if (onEnd) u.onend = onEnd; speechSynthesis.speak(u);
+  speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text), v = voice(l);
+  u.lang = l === 'en' ? 'en-GB' : 'de-DE'; if (v) u.voice = v; u.rate = S.rate || 1; if (onEnd) u.onend = onEnd; speechSynthesis.speak(u);
 }
 
 /* ---------- Aufnehmen: Spracherkennung fortlaufend, dazu Audio zum Nachhören ---------- */
@@ -34,7 +38,7 @@ async function startRec() {
   if (!SR) { toast('Spracherkennung geht in diesem Browser nicht. Text unten eintippen.'); return; }
   if (window.speechSynthesis) speechSynthesis.cancel();
   REC = { fin: [], interim: '', t0: Date.now(), on: true, audio: null, chunks: [] };
-  const r = new SR(); r.lang = 'de-DE'; r.continuous = true; r.interimResults = true;
+  const r = new SR(); r.lang = SES.lang === 'en' ? 'en-GB' : 'de-DE'; r.continuous = true; r.interimResults = true;
   r.onresult = e => { let it = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const x = e.results[i]; if (x.isFinal) REC.fin.push(x[0].transcript.trim()); else it += x[0].transcript; } REC.interim = it; liveText(); };
   r.onerror = e => { if (e.error === 'not-allowed' || e.error === 'audio-capture') { toast('Kein Mikrofon-Zugriff'); stopRec(); } };
   r.onend = () => { if (REC && REC.on) try { r.start(); } catch { /* restarts after silence */ } };
@@ -55,18 +59,18 @@ function stopRec() {
 }
 
 /* ---------- lokale Messwerte ---------- */
-function messen(text, sek) {
+function messen(text, sek, l = 'de') {
   const low = ' ' + text.toLowerCase().replace(/[.,!?;:„“"()]/g, ' ').replace(/\s+/g, ' ') + ' ';
   const worte = text.split(/\s+/).filter(Boolean).length;
   const count = list => list.map(w => [w, (low.match(new RegExp('(?<= )' + w + '(?= )', 'g')) || []).length]).filter(x => x[1]);
-  const f = count(FUELL), h = count(HEDGE), nf = f.reduce((a, x) => a + x[1], 0);
+  const f = count(FUELL[l]), h = count(HEDGE[l]), nf = f.reduce((a, x) => a + x[1], 0);
   return { worte, wpm: Math.round(worte / (sek / 60)), fuell: worte ? Math.round(nf / worte * 1000) / 10 : 0, fuellListe: f.map(x => x[0] + ' ×' + x[1]).join(', '), hedge: h.reduce((a, x) => a + x[1], 0), hedgeListe: h.map(x => x[0]).join(', ') };
 }
 const tempo = w => (w < 110 ? 'eher langsam' : w > 175 ? 'eher schnell' : 'im üblichen Gesprächstempo');
 
 /* ---------- KI-Feedback (ein kurzer Aufruf pro Versuch) ---------- */
 const SYS = sk => `Du bist ein direkter, fachkundiger Kommunikationstrainer. Du bewertest eine gesprochene Antwort (Transkript aus der Spracherkennung, Satzzeichen fehlen, Erkennungsfehler möglich und nicht zu bewerten). Trainiert wird: „${sk.titel}“. Technik: ${sk.technik.join(' ')}
-Sei ehrlich und konkret, gern kritisch, kein Lob ohne Grund, keine Floskeln. Beziehe dich auf wörtliche Stellen. Deutsch, du-Form.
+${SES && SES.lang === 'en' ? 'Die Antwort ist auf ENGLISCH. Bewerte auch, ob es natürlich und idiomatisch klingt, und nenne im Feld "besser" höchstens einen Sprachfehler mit Korrektur, falls es einen gibt. Feedback-Felder auf Deutsch, das Feld "beispiel" auf Englisch.\n' : ''}Sei ehrlich und konkret, gern kritisch, kein Lob ohne Grund, keine Floskeln. Beziehe dich auf wörtliche Stellen. Deutsch, du-Form.
 Antworte NUR mit JSON: {"scores": [${sk.kriterien.map(k => `{"k": "${k}", "s": 1-5}`).join(', ')}], "gut": "ein Satz, was funktioniert hat", "besser": "die wichtigste Schwäche, ein bis zwei Sätze mit Zitat", "beispiel": "so hätte eine starke Antwort klingen können, gleiche Länge, gesprochene Sprache", "fokus": "genau eine Sache für den nächsten Versuch, als Anweisung"}`;
 async function bewerten(v, nr) {
   const sk = SES.skill, s = LS.get('echo-settings', {});
@@ -88,10 +92,12 @@ function home() {
   const sk = skillOfWeek(), done = doneThisWeek(), last = S.sessions.slice(-12);
   const a2 = last.map(s => avg((s.versuche[s.versuche.length - 1] || {}).scores)).filter(x => x != null);
   const fu = last.map(s => (s.versuche[0] || {}).m).filter(Boolean).map(m => m.fuell);
-  const opts = VOICES.map(v => `<option value="${esc(v.name)}" ${voice() && voice().name === v.name ? 'selected' : ''}>${esc(v.name)}</option>`).join('');
+  const opts = l => VOICES.filter(v => v.lang.toLowerCase().startsWith(l)).map(v => `<option value="${esc(v.name)}" ${voice(l) && voice(l).name === v.name ? 'selected' : ''}>${esc(v.name)}</option>`).join('');
   return `<div class="topbar"><a class="link" href="index.html">← Echo</a></div>
   <header class="stack" style="gap:4px"><span class="eyebrow">🗣 Kommunikation · einmal pro Woche</span><h1>${esc(sk.emoji + ' ' + sk.titel)}</h1>
     <span class="small muted">Fertigkeit dieser Woche. Etwa 10 Minuten: Technik, Aufgabe, Feedback, zweiter Versuch.</span></header>
+  <div class="row" style="gap:6px">${[['auto', 'Wöchentlich wechseln'], ['de', '🇩🇪 Deutsch'], ['en', '🇬🇧 English']].map(([k, l]) => `<button class="chip" data-act="lang" data-v="${k}" aria-pressed="${(S.sprache || 'auto') === k}">${l}</button>`).join('')}</div>
+  <span class="small muted" style="padding:0 4px">Diese Runde: ${lang() === 'en' ? 'Englisch' : 'Deutsch'}</span>
   <section class="card" style="border:2px solid var(--calm)">
     ${done ? '<b>✓ Diese Woche geschafft.</b><span class="small muted">Du kannst trotzdem jederzeit weiter üben.</span>' : ''}
     <div class="stack small" style="gap:6px">${sk.technik.map(t => `<span>• ${esc(t)}</span>`).join('')}</div>
@@ -104,7 +110,7 @@ function home() {
   <h3 style="margin:8px 4px 0">Wann immer dir danach ist</h3>
   ${SK.filter(x => x.id !== sk.id).map(x => `<button class="card" data-act="start" data-v="${x.id}" style="text-align:left;padding:12px 14px;gap:2px"><b>${esc(x.emoji + ' ' + x.titel)}</b><span class="small muted">${x.mode === 'dialog' ? 'Gespräch: Echo spricht, du antwortest' : 'Frei sprechen'} · ${x.sek} s</span></button>`).join('')}
   <details class="card"><summary><b>Stimme und Aufnahme</b></summary><div class="stack" style="gap:8px;margin-top:8px">
-    ${VOICES.length ? `<select id="vsel">${opts}</select>` : '<span class="small muted">Keine deutsche Systemstimme gefunden.</span>'}
+    ${VOICES.length ? `<label class="small">Deutsch <select id="vsel">${opts('de')}</select></label><label class="small">English <select id="vsel-en">${opts('en')}</select></label>` : '<span class="small muted">Keine Systemstimme gefunden.</span>'}
     <label class="small row" style="gap:8px">Tempo <input type="range" id="vrate" min="0.8" max="1.2" step="0.05" value="${S.rate || 1}"></label>
     <button class="btn" data-act="vtest">▶ Probe hören</button>
     <label class="small row" style="gap:8px"><input type="checkbox" id="aufn" ${S.aufnahme !== false ? 'checked' : ''}> eigene Stimme zum Nachhören aufnehmen (bleibt nur auf diesem Gerät)</label>
@@ -153,13 +159,13 @@ function fazit() {
 
 function render() { app.innerHTML = V.view === 'ses' ? session() : home(); if (REC) liveText(); }
 function newSession(id) {
-  const sk = SK.find(x => x.id === id) || skillOfWeek(), used = new Set(S.sessions.filter(s => s.skill === sk.id).map(s => s.aufgabe));
-  const pool = sk.aufgaben.filter(a => !used.has(a)); const list = pool.length ? pool : sk.aufgaben;
-  SES = { skill: sk, aufgabe: list[Math.floor(Math.random() * list.length)], versuche: [], cur: null, fb: null };
+  const sk = SK.find(x => x.id === id) || skillOfWeek(), l = lang(), all = l === 'en' && EN[sk.id] ? EN[sk.id] : sk.aufgaben, used = new Set(S.sessions.filter(s => s.skill === sk.id).map(s => s.aufgabe));
+  const pool = all.filter(a => !used.has(a)); const list = pool.length ? pool : all;
+  SES = { skill: sk, lang: all === sk.aufgaben ? 'de' : 'en', aufgabe: list[Math.floor(Math.random() * list.length)], versuche: [], cur: null, fb: null };
   V = { view: 'ses' };
 }
 async function auswerten(text, sek, audio, getippt) {
-  const v = { text, sek, audio, getippt: !!getippt, m: messen(text, sek) }, nr = SES.versuche.length;
+  const v = { text, sek, audio, getippt: !!getippt, m: messen(text, sek, SES.lang) }, nr = SES.versuche.length;
   SES.cur = null;
   if (!hasAI()) { SES.pending = v; SES.fb = { err: 'Kein KI-Schlüssel in den Echo-Einstellungen, daher ohne automatisches Feedback.' }; SES.self = []; render(); return; }
   SES.fb = { busy: true }; SES.pending = v; render();
@@ -176,7 +182,8 @@ app.addEventListener('click', ev => {
   if (a === 'neu') { newSession(SES.skill.id); render(); return; }
   if (a === 'hoer') { SES.gehoert = true; speak(SES.aufgabe); render(); return; }
   if (a === 'txt') { SES.zeig = !SES.zeig; render(); return; }
-  if (a === 'vtest') { speak('Hallo Julian. So klinge ich, wenn ich dir im Training etwas vorlese.'); return; }
+  if (a === 'vtest') { speak('Hallo Julian. So klinge ich, wenn ich dir im Training etwas vorlese.', () => speak('And this is how I sound in English.', null, 'en'), 'de'); return; }
+  if (a === 'lang') { S.sprache = v; save(); render(); return; }
   if (a === 'rec') { startRec(); return; }
   if (a === 'stop') { stopRec(); return; }
   if (a === 'redo') { SES.cur = null; startRec(); return; }
@@ -186,7 +193,7 @@ app.addEventListener('click', ev => {
   if (a === 'self') { const [i, n] = v.split(':').map(Number); (SES.self = SES.self || [])[i] = n; render(); return; }
   if (a === 'selfok') { const p = SES.pending; if (!p) return; p.scores = SES.skill.kriterien.map((k, i) => ({ k, s: (SES.self || [])[i] || 3 })); p.fb = { fokus: SES.skill.technik[SES.versuche.length % SES.skill.technik.length] }; SES.versuche.push(p); SES.pending = null; SES.fb = null; gainXP('komm', 8); render(); return; }
   if (a === 'noch' || a === 'fertig') {
-    S.sessions.push({ t: Date.now(), week: isoWeek(), skill: SES.skill.id, aufgabe: SES.aufgabe, versuche: SES.versuche.map(x => ({ text: x.text, sek: x.sek, getippt: x.getippt, m: x.m, scores: x.scores, fb: x.fb })) });
+    S.sessions.push({ t: Date.now(), week: isoWeek(), skill: SES.skill.id, lang: SES.lang, aufgabe: SES.aufgabe, versuche: SES.versuche.map(x => ({ text: x.text, sek: x.sek, getippt: x.getippt, m: x.m, scores: x.scores, fb: x.fb })) });
     S.sessions = S.sessions.slice(-200); save(); gainXP('komm', 20);
     if (a === 'noch') { newSession(SES.skill.id); toast('Gespeichert, neue Aufgabe'); render(); scrollTo(0, 0); if (SES.skill.mode === 'dialog') setTimeout(() => { SES.gehoert = true; speak(SES.aufgabe); render(); }, 400); }
     else { toast('Gespeichert. Bis nächste Woche!'); V = { view: 'home' }; SES = null; render(); scrollTo(0, 0); }
@@ -194,6 +201,7 @@ app.addEventListener('click', ev => {
 });
 app.addEventListener('change', ev => {
   if (ev.target.id === 'vsel') { S.voice = ev.target.value; save(); }
+  if (ev.target.id === 'vsel-en') { S.voiceEn = ev.target.value; save(); }
   if (ev.target.id === 'vrate') { S.rate = +ev.target.value; save(); }
   if (ev.target.id === 'aufn') { S.aufnahme = ev.target.checked; save(); }
 });

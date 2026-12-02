@@ -155,7 +155,6 @@
       box.querySelector('[data-eu=by]').onclick = () => fin(true); box.querySelector('[data-eu=bn]').onclick = () => fin(false);
     }
     function draw() {
-      if (BQ && !BQ.done) return boxCard();
       if (VQ && !VQ.done) return vplanCard();
       if (M.i >= M.q.length) return finish();
       const c = M.q[M.i], it = c.it;
