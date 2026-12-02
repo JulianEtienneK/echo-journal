@@ -176,10 +176,19 @@
       E2.snooze = 0; put(E2); xp(10 + M.ok * 2);
       box.innerHTML = `<h2>🦉 ${M.ok} von ${M.q.filter(x => !x.again).length} gewusst</h2>
         <span>${missed.length ? `${missed.length} ${missed.length === 1 ? 'Sache kommt' : 'Sachen kommen'} in ${[...new Set(missed.map(x => label(x.src)))].join(', ')} bald wieder dran.` : 'Alles saß. Die normalen Abstände übernehmen ab hier.'}</span>
-        <span class="eu-muted">+${10 + M.ok * 2} XP</span><button class="eu-btn p" data-eu="x">Fertig</button>`;
+        <span class="eu-muted">+${10 + M.ok * 2} XP</span>${wsDue() ? `<a class="eu-btn" href="wirkstoffe.html#review" style="text-align:center;text-decoration:none">💊 Extra: ${wsDue()} Wirkstoff-Karte${wsDue() === 1 ? '' : 'n'} (freiwillig)</a>` : ''}<button class="eu-btn p" data-eu="x">Fertig</button>`;
       box.querySelector('[data-eu=x]').onclick = () => o.remove();
     }
     draw();
+  }
+  // Wirkstoff-Karten (wirkstoffe.html): optionales Morgen-Extra, bewusst nicht Teil der Abendrunde und der Pflichtabfrage
+  function wsDue() { try { const W = lsj('echo-wirkstoffe', null), td = dk(new Date()); return W && W.cards ? Object.values(W.cards).filter(c => c.due <= td).length : 0; } catch { return 0; } }
+  function wsOffer() {
+    const td = dk(new Date()), W = lsj('echo-wirkstoffe', null); if (!W || W.offered === td) return; const n = wsDue(); if (!n) return;
+    W.offered = td; lsset('echo-wirkstoffe', W);
+    const o = ov(`<span class="eu-muted">🌅 Guten Morgen · freiwillig</span><h2 style="font-size:19px;line-height:1.35">💊 ${n} Wirkstoff-Karte${n === 1 ? '' : 'n'} fällig</h2>
+      <span class="eu-muted">Zwei, drei Minuten. Zählt nicht zur Abendrunde.</span><div class="eu-row"><button class="eu-btn" data-eu="wn">Heute nicht</button><a class="eu-btn p" href="wirkstoffe.html#review" style="text-align:center;text-decoration:none">Jetzt</a></div>`);
+    o.querySelector('[data-eu=wn]').onclick = () => o.remove();
   }
   // a missed item goes back into its own plan
   function feedBack(it) {
@@ -198,6 +207,7 @@
     badge();
     const page = location.pathname.split('/').pop() || 'index.html';
     if ((page === 'index.html' || page === '') && ready().length && new Date().getHours() >= 4) setTimeout(() => morning(false), 900);
+    else if ((page === 'index.html' || page === '') && new Date().getHours() >= 4 && new Date().getHours() < 12) setTimeout(wsOffer, 1500);
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

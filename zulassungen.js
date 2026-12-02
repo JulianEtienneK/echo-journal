@@ -34,8 +34,73 @@
   });
   const byId = new Map(K.map((k) => [k.id, k]));
 
-  const S = Object.assign({ view: 'zeitplan', gruppe: '', sort: 'erwartet' }, LS.get('echo-zulassungen', {}));
-  const save = () => LS.set('echo-zulassungen', { view: S.view, gruppe: S.gruppe, sort: S.sort });
+  const S = Object.assign({ view: 'zeitplan', gruppe: '', sort: 'erwartet', erg: '', alt: true }, LS.get('echo-zulassungen', {}));
+  const save = () => LS.set('echo-zulassungen', { view: S.view, gruppe: S.gruppe, sort: S.sort, erg: S.erg, alt: S.alt });
+  // ---------- Bilanz: entschiedene Kandidaten, Prognose gegen Ergebnis, Verlauf und Aktie (zulassungen-bilanz.js) ----------
+  const BIL = window.ZL_BILANZ || { eintraege: [] };
+  const B = BIL.eintraege.map((b) => ({ ...b, t: new Date(b.datum + 'T00:00:00Z') }));
+  const bById = new Map(B.map((b) => [b.id, b]));
+  const ERG = { zugelassen: ['✓ zugelassen', 'ok'], abgelehnt: ['✗ abgelehnt', 'rec'], gescheitert: ['✗ Studie gescheitert', 'rec'], verschoben: ['⏸ verschoben', 'gold'], radarfehler: ['⚠ Radar-Fehler', 'gold'] };
+  const ergTag = (b) => `<span class="tag ${ERG[b.ergebnis][1]}">${ERG[b.ergebnis][0]}</span>`;
+  const outcome = (b) => (b.ergebnis === 'zugelassen' ? 1 : b.ergebnis === 'abgelehnt' || b.ergebnis === 'gescheitert' ? 0 : null);
+  // Treffer: Richtung stimmt (≥ 50 % und zugelassen, < 50 % und abgelehnt); Termin: Entscheidung bis Ende des genannten Zeitfensters
+  const treffer = (b) => { const o = outcome(b); return o == null || !b.prognose ? null : (b.prognose.p >= 50) === (o === 1); };
+  const imFenster = (b) => (b.prognose && b.ergebnis !== 'radarfehler' ? (b.ergebnis === 'verschoben' ? false : b.datum <= b.prognose.termin_bis) : null);
+  const kursTxt = (k) => (k ? `${signed(k.seit)} seit der Entscheidung <span class="muted">(Biotech-Index ${signed(k.xbi_seit)})</span>` : '');
+  const bilanzStats = () => {
+    const ent = B.filter((b) => b.prognose && outcome(b) != null);
+    const brier = ent.reduce((a, b) => a + (b.prognose.p / 100 - outcome(b)) ** 2, 0) / (ent.length || 1);
+    const naiv = ent.reduce((a, b) => a + (b.basis / 100 - outcome(b)) ** 2, 0) / (ent.length || 1);
+    const ter = B.filter((b) => imFenster(b) != null);
+    return { n: ent.length, brier, naiv, skill: naiv ? 1 - brier / naiv : 0, richtig: ent.filter(treffer).length,
+      termin: ter.filter(imFenster).length, terN: ter.length, fehler: B.filter((b) => b.ergebnis === 'radarfehler').length };
+  };
+  const dez = (x, n = 2) => x.toFixed(n).replace('.', ',');
+  const bItem = (b) => {
+    const p = b.prognose, tr = treffer(b), f = imFenster(b);
+    const prog = p ? `Prognose ${p.p} % · ${esc(p.termin)}${tr == null ? '' : tr ? ' → <b class="up">richtig</b>' : ' → <b class="down">daneben</b>'}${f == null ? '' : f ? ' · Termin gehalten' : ' · Termin verfehlt'}` : 'vor dem Radar entschieden, keine Prognose';
+    return `<button class="item" data-bid="${esc(b.id)}"><span class="stripe" style="background:${farbe(b.gruppe)}"></span>
+      <div class="row spread" style="align-items:flex-start"><span class="nm">${esc(b.wirkstoff)}${b.marke ? ` <span class="muted" style="font-weight:500">· ${esc(b.marke)}</span>` : ''}</span>${ergTag(b)}</div>
+      <div class="meta"><span>${esc(b.behoerde)} · ${esc(b.datum_text || datum(b.datum))}</span><span>${esc(b.indikation.length > 80 ? b.indikation.slice(0, 78) + '…' : b.indikation)}</span></div>
+      <div class="meta"><span>${prog}</span>${b.kurs ? `<span>Aktie ${signed(b.kurs.seit)}</span>` : ''}</div></button>`;
+  };
+  const viewBilanz = () => {
+    const st = bilanzStats(), filt = S.erg || '';
+    const list = B.filter((b) => !filt || b.ergebnis === filt || (filt === 'abgelehnt' && b.ergebnis === 'gescheitert')).sort((a, b) => b.datum.localeCompare(a.datum));
+    const chips = [['', 'Alle'], ['zugelassen', 'Zugelassen'], ['abgelehnt', 'Abgelehnt'], ['verschoben', 'Verschoben'], ['radarfehler', 'Radar-Fehler']].map(([k, l]) => {
+      const n = k ? B.filter((b) => b.ergebnis === k || (k === 'abgelehnt' && b.ergebnis === 'gescheitert')).length : B.length;
+      return n ? `<button class="chip" data-erg="${k}" aria-pressed="${filt === k}">${l} <span class="muted">${n}</span></button>` : '';
+    }).join('');
+    return `<div class="card"><div class="row spread"><h3>Wie gut war die Prognose?</h3><span class="tiny muted">Stand ${datum(BIL.stand)}</span></div>
+      <div class="nums"><div>Richtung richtig<b>${st.richtig} von ${st.n}</b></div><div>Brier-Score<b>${dez(st.brier)}</b></div><div>besser als Basisrate<b>${Math.round(st.skill * 100)} %</b></div>
+        <div>Termin gehalten<b>${st.termin} von ${st.terN}</b></div><div>Radar-Fehler<b>${st.fehler}</b></div><div>Prognose vom<b>${datum(BIL.prognose_stand)}</b></div></div>
+      <details><summary class="small muted">So wird gemessen</summary><div class="small" style="display:grid;gap:6px;margin-top:8px;line-height:1.5">
+        <span><b>Brier-Score</b>: für jede Entscheidung (Prognose − Ergebnis)², Ergebnis 1 = zugelassen, 0 = abgelehnt oder gescheitert; Mittelwert. 0 wäre perfekt, 0,25 entspricht Raten mit 50 %.</span>
+        <span><b>Besser als Basisrate</b>: Vergleich mit einer Prognose, die jedem Antrag einfach die historische Erfolgsrate gibt (FDA-Antrag 91 %, CHMP-positiv 99 %, Phase 3 58 %). 0 % hieße: nicht besser als die Statistik.</span>
+        <span><b>Richtung richtig</b>: ≥ 50 % und zugelassen oder < 50 % und abgelehnt.</span>
+        <span><b>Termin gehalten</b>: Die Behörde hat bis Ende des genannten Zeitfensters entschieden. Verschobene zählen als verfehlt.</span>
+        <span><b>Radar-Fehler</b>: Kandidaten, die zum Prognosezeitpunkt schon entschieden waren, das Radar aber noch als offen führte. Sie fließen nicht in den Score ein, zeigen aber, wie aktuell die Daten waren.</span>
+        <span class="muted">Bei ${st.n} Entscheidungen ist das noch wenig aussagekräftig. Mit jedem Monat kommen neue dazu.</span></div></details></div>
+      <div class="chips">${chips}</div>${list.map(bItem).join('') || '<p class="empty">Nichts in diesem Filter.</p>'}
+      <p class="note">${esc(BIL.hinweis)} Keine Anlageberatung.</p>`;
+  };
+  const bsheet = (id) => {
+    const b = bById.get(id); if (!b) return;
+    const blk = (t, x) => (x ? `<div class="blk"><h4>${esc(t)}</h4><p>${esc(x)}</p></div>` : '');
+    const p = b.prognose, tr = treffer(b), f = imFenster(b), k = b.kurs;
+    $('#sheet-panel').innerHTML = `<div class="row spread"><span class="eyebrow"><span class="dot" style="display:inline-block;background:${farbe(b.gruppe)}"></span> ${esc(b.gruppe)}</span><button class="link" data-close>Schließen</button></div>
+      <div style="display:grid;gap:4px"><h2>${esc(b.wirkstoff)}${b.marke ? ` · ${esc(b.marke)}` : ''}</h2><p class="small muted">${esc(b.sponsor)} · ${esc(b.indikation)}</p></div>
+      <div class="row" style="flex-wrap:wrap;gap:6px">${ergTag(b)}<span class="tag">${esc(b.behoerde)} · ${esc(b.datum_text || datum(b.datum))}</span></div>
+      ${b.fehler ? `<p class="note">${esc(b.fehler)}</p>` : ''}
+      <div class="nums"><div>Prognose<b>${p ? p.p + ' %' : '—'}</b></div><div>Zeitfenster<b>${p ? esc(p.termin) : '—'}</b></div><div>Ergebnis<b>${tr == null ? (f === false ? 'Termin verfehlt' : '—') : tr ? 'richtig' : 'daneben'}</b></div></div>
+      ${blk('Für Patienten', b.patient)}${blk('Für das Unternehmen', b.firma)}
+      ${k ? `<div class="blk"><h4>Aktie (${esc(k.ticker)})</h4><p>${kursTxt(k)}</p><p class="small muted">${esc(k.waehrung)} ${dez(k.vorher)} am ${datum(k.vorher_datum)} → ${dez(k.jetzt)} am ${datum(k.jetzt_datum)} · Tag danach ${signed(k.tag1_pct)}${k.notiz ? ' · ' + esc(k.notiz) : ''}</p></div>` : ''}
+      ${b.radar_id && byId.has(b.radar_id) ? `<button class="link" data-id="${esc(b.radar_id)}">Offene Verfahren im Radar ansehen →</button>` : ''}
+      ${(window.WS_DATA ? window.WS_DATA.monate : []).some((m) => m.wirkstoffe.some((w) => w.id === b.id || w.id + '-eu' === b.id)) ? `<a class="link" href="wirkstoffe.html#${esc(b.id)}">🧠 Lernkarten und Rückfragen →</a>` : ''}
+      ${b.quellen && b.quellen.length ? `<div class="blk src"><h4>Quellen</h4>${b.quellen.map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https:\/\/(www\.)?/, '').slice(0, 80))}</a>`).join('')}</div>` : ''}`;
+    $('#sheet').hidden = false; $('#sheet-panel').scrollTop = 0;
+  };
+
   const gefiltert = () => K.filter((k) => !S.gruppe || (S.gruppe === 'Depot' ? !!k.depot_bezug : k.gruppe === S.gruppe));
 
   const pbar = (k) => `<div class="pbar"><i style="width:${Math.max(0, Math.min(100, +k.p_zulassung))}%;background:${farbe(k.gruppe)}"></i></div>`;
@@ -59,8 +124,11 @@
     const ev = DATA.termine.filter((t) => ids.has(t.id)).map((t) => ({ ...t, d: new Date(t.datum + 'T00:00:00Z') })).filter((t) => t.d >= t0 && t.d <= ende).sort((a, b) => a.d - b.d);
     const groups = new Map();
     ev.forEach((e) => { const key = e.datum.slice(0, 7); if (!groups.has(key)) groups.set(key, []); groups.get(key).push(e); });
-    if (!groups.size) return '<p class="empty">Keine Termine für diesen Filter.</p>';
-    return [...groups].map(([key, list]) => {
+    const seit = new Date(t0); seit.setUTCMonth(seit.getUTCMonth() - 4);
+    const alt = B.filter((b) => b.ergebnis !== 'radarfehler' && b.t >= seit && (!S.gruppe || b.gruppe === S.gruppe)).sort((a, b) => b.datum.localeCompare(a.datum));
+    const altHtml = `<div class="row spread" style="margin:2px 4px"><span class="small muted">Zuletzt entschieden (4 Monate): ${alt.length}</span><button class="chip" data-alt aria-pressed="${S.alt}">${S.alt ? 'Ausblenden' : 'Einblenden'}</button></div>${S.alt && alt.length ? `<section class="month"><h3>Zuletzt entschieden</h3>${alt.map(bItem).join('')}</section>` : ''}`;
+    if (!groups.size) return altHtml + '<p class="empty">Keine Termine für diesen Filter.</p>';
+    return altHtml + [...groups].map(([key, list]) => {
       const [y, m] = key.split('-');
       return `<section class="month"><h3>${MON[+m - 1]} ${y} <span class="muted small">· ${list.length}</span></h3>${list.map((e) => {
         const k = byId.get(e.id);
@@ -117,7 +185,7 @@
       <p class="small muted">Läuft automatisch am 1. jedes Monats und aktualisiert diese Seite und das Dashboard.</p></div>
     <div class="card"><h3>Änderungsprotokoll</h3><table class="t"><tbody>${[...DATA.aenderungen].sort((a, b) => b.datum.localeCompare(a.datum) || b.nr - a.nr).map((a) => `<tr><td class="mono tiny" style="white-space:nowrap">${datum(a.datum)}</td><td><b>${esc(a.kandidat)}</b> · <span class="muted">${esc(a.art)}</span><br>${esc(a.notiz)}</td></tr>`).join('')}</tbody></table></div>`;
 
-  const VIEWS = [['zeitplan', 'Zeitplan', viewZeitplan, true], ['rangliste', 'Rangliste', viewRangliste, true], ['psy', 'Psychiatrie', viewPsy, false], ['depot', 'Depot', viewDepot, false], ['methodik', 'Methodik', viewMethodik, false]];
+  const VIEWS = [['zeitplan', 'Zeitplan', viewZeitplan, true], ['bilanz', 'Bilanz', viewBilanz, false], ['rangliste', 'Rangliste', viewRangliste, true], ['psy', 'Psychiatrie', viewPsy, false], ['depot', 'Depot', viewDepot, false], ['methodik', 'Methodik', viewMethodik, false]];
 
   const render = () => {
     const in90 = K.filter((k) => k.tage >= 0 && k.tage <= 90).length;
@@ -125,6 +193,7 @@
     $('#app').innerHTML = `<div class="topbar"><a class="link" href="./#games">← Echo</a><span class="eyebrow">💊 Zulassungs-Radar</span></div>
       <div style="display:grid;gap:4px"><h1>Zulassungs-Radar</h1><p class="small muted">Stand ${datum(DATA.stand.stand)} · nächstes Update ${datum(DATA.stand.naechstes_update)} · FDA, EMA, PMDA bis Ende 2029</p></div>
       <div class="stats"><div class="stat"><span class="tiny muted">In 90 Tagen</span><b>${in90}</b></div><div class="stat"><span class="tiny muted">Psychiatrie</span><b>${K.filter((k) => k.gruppe === 'Psychiatrie').length}</b></div><div class="stat"><span class="tiny muted">Kandidaten</span><b>${K.length}</b></div></div>
+      <a class="card" href="wirkstoffe.html" style="text-decoration:none;color:inherit;padding:12px 14px"><div class="row spread"><span><b>🧠 Wirkstoffe lernen</b> <span class="small muted">· 5 neue pro Monat, Karten und Rückfragen</span></span><span class="small muted">${(() => { try { const W = JSON.parse(localStorage.getItem('echo-wirkstoffe') || '{}'); const td = new Date().toISOString().slice(0, 10); const n = Object.values(W.cards || {}).filter((c) => c.due <= td).length; return n ? n + ' fällig' : '→'; } catch (e) { return '→'; } })()}</span></div></a>
       <div class="seg">${VIEWS.map(([id, label]) => `<button data-view="${id}" aria-pressed="${S.view === id}">${label}</button>`).join('')}</div>
       ${v[3] ? filterChips() : ''}
       ${v[2]()}`;
@@ -171,6 +240,9 @@
     const v = t.closest('[data-view]'); if (v) { S.view = v.dataset.view; save(); render(); window.scrollTo(0, 0); return; }
     const g = t.closest('[data-gruppe]'); if (g) { S.gruppe = g.dataset.gruppe; save(); render(); return; }
     const so = t.closest('[data-sort]'); if (so) { S.sort = so.dataset.sort; save(); render(); return; }
+    const er = t.closest('[data-erg]'); if (er) { S.erg = er.dataset.erg; save(); render(); return; }
+    if (t.closest('[data-alt]')) { S.alt = !S.alt; save(); render(); return; }
+    const bi = t.closest('[data-bid]'); if (bi) { bsheet(bi.dataset.bid); return; }
     const it = t.closest('[data-id]'); if (it) sheet(it.dataset.id);
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('#sheet').hidden = true; });
