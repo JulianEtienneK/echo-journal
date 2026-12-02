@@ -2708,7 +2708,7 @@ function vplanCard(full) {
   return `<section class="card box-hi">
     <div class="row spread"><div class="stack" style="gap:2px"><span class="eyebrow">🎬 Dezember · Videos nach Plan</span><h3>Unter 1 Stunde Video am Tag</h3><span class="small muted">Erlaubt: abends Extra 3.</span></div>
       <div class="ring" style="--p:${Math.round(ok / days.length * 100)}"><span>${ok}</span></div></div>
-    ${td <= VPLAN.end ? `<div class="row" style="gap:8px"><button class="btn grow ${cur === 'no' ? 'primary' : ''}" data-act="vplan" data-v="${td}:no">Heute nicht nach Plan</button><button class="btn grow ${cur === 'ok' ? 'primary' : ''}" data-act="vplan" data-v="${td}:ok">Heute nach Plan ✓</button></div>` : ''}
+    ${td <= VPLAN.end ? `<div class="row" style="gap:8px"><button class="btn grow ${cur === 'no' ? 'primary' : ''}" data-act="vplan" data-v="${td}:no" style="min-width:0">Heute nicht</button><button class="btn grow ${cur === 'ok' ? 'primary' : ''}" data-act="vplan" data-v="${td}:ok" style="min-width:0">Heute nach Plan ✓</button></div>` : ''}
     ${vplanQ(v)}
     <div class="pcal">${cal}</div>
     <span class="small mono muted">${ok} von ${days.length} Tagen nach Plan${no ? ` · ${no} nicht` : ''} · kein Reset, jeder Tag zählt für sich</span>
