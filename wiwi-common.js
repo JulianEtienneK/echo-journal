@@ -7,7 +7,7 @@ window.WIWI = (() => {
     { nr: '31021', t: 'Investition und Finanzierung', em: '💶', page: 'wiwi-31021.html', exam: '2027-03-10', examNote: 'voraussichtlich, Termin in Moodle prüfen', kind: 'Pflicht', col: '#2ec4b6' },
     { nr: '31071', t: 'Wirtschaftsinformatik', em: '💻', page: 'wiwi-31071.html', exam: '2027-03-09', examNote: 'voraussichtlich, Termin in Moodle prüfen', kind: 'Pflicht', col: '#5aa9e6' },
     { nr: '55207', t: 'Steuerrechtliche Grundlagen und Einführung ins Ertragsteuerrecht', em: '⚖️', page: 'wiwi-55207.html', exam: '2027-03-09', examNote: 'Online-Klausur 16–18 Uhr, Anmeldung 06.01.–01.02.2027', kind: 'Wahl III', col: '#e9c46a' },
-    { nr: '31681', t: 'Grundlagen der Unternehmensbesteuerung', em: '🏢', page: 'stb-pfad.html', exam: null, examNote: 'Termin in Moodle prüfen', kind: 'Wahl I', col: '#e76f51', viaStb: 'StB-Pfad Module 1, 3, 4, 6 und ErbSt r1–r3' },
+    { nr: '31681', t: 'Grundlagen der Unternehmensbesteuerung', em: '🏢', page: 'wiwi-31681.html', exam: null, examNote: 'Termin in Moodle prüfen', kind: 'Wahl I', col: '#e76f51' },
   ];
   const WEEK_GOAL_MIN = 120;
   const lsj = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } };

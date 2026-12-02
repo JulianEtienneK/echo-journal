@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Echo 31681 Unternehmensbesteuerung</title>
+<meta name="theme-color" content="#F2F3EF">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=JetBrains+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="tools.css">
+<script src="theme.js"></script>
+<script src="kurator.js"></script>
+<script src="eule.js" defer></script>
+<link rel="stylesheet" href="theme.css">
+<style>
+.phase{display:flex;gap:4px}
+.phase i{flex:1;height:5px;border-radius:9px;background:var(--surface-2)}
+.phase i.on{background:var(--calm)}
+.phase i.cur{background:var(--gold)}
+.sv{background:var(--surface-2);border-radius:12px;padding:12px 14px;line-height:1.55}
+.step{border-left:3px solid var(--line);padding:4px 0 4px 12px;display:grid;gap:6px}
+.step.open{border-color:var(--calm)}
+.ans{background:var(--calm-soft, rgba(27,129,115,.12));border-radius:10px;padding:10px 12px;line-height:1.5}
+.schema{margin:0;padding-left:20px;display:grid;gap:4px;line-height:1.45}
+.core p{margin:0 0 10px;line-height:1.6}
+.norm{font-family:var(--f-mono);font-size:12px;border:1px solid var(--line);border-radius:99px;padding:1px 8px;color:var(--muted);white-space:nowrap}
+#app textarea,#app input[type=text]{width:100%;font:inherit;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+#app textarea{min-height:70px;resize:vertical}
+.rate{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.conf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.mod{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.mod.lock{opacity:.5}
+.why{border-left:3px solid var(--gold);padding-left:12px;line-height:1.55}
+details summary{cursor:pointer;font-weight:600}
+.askov{position:fixed;inset:0;z-index:60;background:rgba(10,14,12,.55);display:flex;align-items:flex-end;justify-content:center;padding:10px;overflow:hidden}
+.askbox{width:min(560px,100%);max-height:calc(100dvh - 20px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;align-content:start;background:var(--bg);border-radius:22px;padding:16px;display:grid;gap:10px}
+.askq{justify-self:end;max-width:88%;background:var(--surface-2);border-radius:14px 14px 4px 14px;padding:9px 12px;line-height:1.45}
+.aska{background:var(--surface);border:1px solid var(--line);border-radius:14px 14px 14px 4px;padding:10px 12px;line-height:1.55}
+.askbox textarea{width:100%;font:inherit;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);resize:vertical}
+.big{font-size:28px}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script src="tools-common.js"></script>
+<script src="wiwi-common.js"></script>
+<script src="stb-pfad-data.js"></script>
+<script src="stb-pfad-cases.js"></script>
+<script src="stb-mod-est2.js"></script>
+<script src="stb-mod-ao.js"></script>
+<script src="stb-mod-ust.js"></script>
+<script src="stb-mod-bil.js"></script>
+<script src="stb-mod-kst.js"></script>
+<script src="stb-mod-pg.js"></script>
+<script src="stb-mod-erb.js"></script>
+<script src="wiwi-31681-data.js"></script>
+<script>
+window.PFAD_CFG = { math: true, key: 'echo-wiwi-31681', title: '🏢 31681 Unternehmensbesteuerung', short: '31681', back: 'wiwi.html', backLabel: 'WiWi',
+  xp: 'wiwi-31681', src: 'pfad:echo-wiwi-31681', dayMin: 20, extraCard: false, askTopic: 'Grundlagen der Unternehmensbesteuerung (FernUni Hagen, Modul 31681, Lehrstuhl Meyering)',
+  sys: 'Du bist Tutor für das Modul 31681 Grundlagen der Unternehmensbesteuerung der FernUniversität in Hagen (Betriebswirtschaftliche Steuerlehre, Prof. Meyering). Studienbrief: Einordnung und Einfluss von Steuern auf Entscheidungen, deutsches Steuersystem (Steuerbegriff, Steuerarten, Hoheiten, Rechtsquellen, Verfahren), Ertragsteuern (ESt, KSt, GewSt, Zuschlagsteuern), Substanzsteuern (ErbSt, Grundsteuer), Verkehrsteuern (Grunderwerbsteuer, USt), Besteuerung von Unternehmen mit Veranlagungssimulationen und Rechtsformvergleich, methodische Grundlagen der Steuerplanung (Steuersätze, Tarife, Modellierung). Die Klausur dauert zwei Stunden und ist stark rechnerisch. Antworte auf Deutsch, knapp, mit Normzitaten; bei Rechnungen Formel, eingesetzte Werte, Ergebnis. Wenn du dir bei aktuellen Beträgen oder dem genauen Stand des Studienbriefs nicht sicher bist, sag es.',
+  exam: WIWI.MODS[3].exam, examLabel: 'Klausur', progress: WIWI.progress,
+  note: 'Gegliedert nach dem Studienbrief (Kapitel 1 bis 7). Die meisten Lektionen teilt sich dieser Pfad mit dem StB-Pfad (gleicher Stoff), Fortschritt und Karten zählen hier aber getrennt. Eigens für 31681: Grenz- und Durchschnittssteuersatz, Rechtsformvergleich GmbH gegen Einzelunternehmen, Grunderwerb- und Grundsteuer, dazu drei Rechentrainer. Die Übungsaufgaben im Studienbrief und die Einsendearbeiten in Moodle bleiben die beste Klausurvorbereitung; Klausurtermin bitte in Moodle prüfen.' };
+</script>
+<script src="stb-pfad.js"></script>
+</body>
+</html>
