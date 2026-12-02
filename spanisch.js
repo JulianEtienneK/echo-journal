@@ -1,6 +1,8 @@
 /* Echo Spanisch-Programm: adaptive vocabulary (Elo-style rating), grammar drills, link to the interview rounds. */
 const ES = Object.assign({ th: null, w: {}, extra: [], gram: {}, gx: {}, days: {}, k: 0, easy: 0, miss: 0 }, LS.get('echo-es', null) || {});
 const saveES = () => { ES.updated = Date.now(); LS.set('echo-es', ES); };
+// 02.12.2026: the old rating rewarded lucky multiple-choice guesses (Julian landed at "C1" while guessing most answers and not producing any word from German). One-time reset to A2, his actual goal level.
+if (!ES.cal2) { if (ES.th != null && ES.th > 2.4) { ES.th = 1.9; ES.k = Math.min(ES.k || 0, 10); ES.recal = true; } ES.cal2 = true; LS.set('echo-es', ES); }
 const app = document.getElementById('app');
 const CEFR = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 const lvlIdx = th => Math.max(0, Math.min(5, Math.floor((th == null ? 2.5 : th) - 0.5)));
@@ -17,9 +19,11 @@ function say(t) { try { const s = window.speechSynthesis; if (!s) return; s.canc
 if (window.speechSynthesis) speechSynthesis.onvoiceschanged = () => { VOICE = null; };
 
 /* ---------- adaptive rating ---------- */
-function rate(b, ok) { // Elo-style: the rating moves toward the difficulty of what you can and cannot do
-  const th = ES.th == null ? 3 : ES.th, p = 1 / (1 + Math.exp(-1.7 * (th - b))), K = (ES.k || 0) < 30 ? 0.35 : 0.14;
-  ES.th = Math.max(0.5, Math.min(6.5, th + (ok ? K * (1 - p) : -K * p))); ES.k = (ES.k || 0) + 1;
+function rate(b, ok, kind = 'mc') { // IRT-style rating. Multiple choice has a 25 % guessing floor (3PL): a lucky guess on a hard word barely moves the rating.
+  // Before 02.12.2026 every correct guess counted like real knowledge, and a few lucky guesses pushed Julian to "C1" with 3/12 right.
+  const th = ES.th == null ? 3 : ES.th, c = kind === 'mc' ? 0.25 : 0, sg = 1 / (1 + Math.exp(-1.7 * (th - b))), p = c + (1 - c) * sg;
+  const K = ((ES.k || 0) < 30 ? 0.35 : 0.14) * (kind === 'mc' ? 1 : 1.3), wgt = c ? (p - c) / ((1 - c) * p) : 1;
+  ES.th = Math.max(0.5, Math.min(6.5, th + K * wgt * ((ok ? 1 : 0) - p))); ES.k = (ES.k || 0) + 1;
   if (ok) { ES.miss = 0; } else { ES.easy = 0; if (++ES.miss >= 3) { ES.th = Math.max(0.5, ES.th - 0.35); ES.miss = 0; S.note = 'Ich mache die nächsten Wörter etwas leichter.'; } }
 }
 function tooEasy() { ES.th = Math.min(6.5, (ES.th == null ? 3 : ES.th) + 0.12); if (++ES.easy >= 3) { ES.th = Math.min(6.5, ES.th + 0.35); ES.easy = 0; S.note = 'Zu leicht? Die nächsten Wörter werden schwerer.'; } }
@@ -62,7 +66,7 @@ function answer(val, easy) {
   let ok, note = '';
   if (easy) { ok = true; tooEasy(); ES.w[it.w.es] = { s: 'known', box: 5, due: Date.now() + 60 * DAY, n: 1, ok: 1, easy: true }; s.newDone = (s.newDone || 0) + 1; }
   else if (it.kind === 'mc') { ok = val === it.w.de; rate(it.w.b, ok); setWord(it.w, ok, 'mc'); s.newDone = (s.newDone || 0) + 1; }
-  else { const r = checkProd(it.w, val); ok = r.ok; note = r.note || ''; setWord(it.w, ok, 'prod'); }
+  else { const r = checkProd(it.w, val); ok = r.ok; note = r.note || ''; setWord(it.w, ok, 'prod'); rate(it.w.b, ok, 'prod'); }
   if (ok) s.ok++; s.ans = { ok, val, note, easy }; s.log.push({ es: it.w.es, ok }); saveES(); render();
   if (!easy && (!ok || it.kind === 'mc') && window.EULE) EULE.push({ src: 'es', q: 'Spanisch: ' + it.w.de, a: it.w.es, ref: it.w.es });
   if (it.kind === 'mc' || !ok) say(it.w.es);
@@ -70,6 +74,8 @@ function answer(val, easy) {
 function nextCard() { const s = S.sess; s.ans = null; s.i++; S.note = ''; if (!curItem()) finishSession(); else render(); setTimeout(() => document.getElementById('vin')?.focus(), 30); }
 function finishSession() {
   const s = S.sess, xp = s.ok * 2 + 5; if (s.place) ES.placed = true;
+  // plausibility: with less than half right the level cannot have gone up
+  const n = s.log.length; if (n >= 6 && s.ok / n < 0.5 && (ES.th || 3) > s.th0) ES.th = Math.max(0.5, s.th0 - 0.15);
   const d = day(); d.vok = (d.vok || 0) + 1; saveES(); gainXP('es_vok', xp); s.done = true; s.xp = xp; render();
 }
 async function aiWords() {
@@ -97,7 +103,7 @@ function viewVocab() {
     return `${head}<div class="card"><span class="eyebrow">${it.w.src === 'interview' ? 'Aus deinem Interview · ' : it.w.src === 'ai' ? 'Neu für dich · ' : ''}Was heißt das?</span>
       <div class="word">${esc(it.w.es)} <button class="link" data-act="say" data-v="${esc(it.w.es)}" aria-label="Vorlesen">🔊</button></div>
       <div class="opts">${op.map(o => `<button class="opt ${a ? (o === it.w.de ? 'ok' : o === a.val ? 'bad' : '') : ''}" data-act="mc" data-v="${esc(o)}" ${a ? 'disabled' : ''}>${esc(o)}</button>`).join('')}</div>
-      ${a ? feedback(it, a) : `<button class="btn ghost" data-act="easy">✓ Kenne ich sicher, zu leicht</button>`}${S.note ? `<p class="small muted">${esc(S.note)}</p>` : ''}</div>`;
+      ${a ? feedback(it, a) : `<div class="row wrap" style="gap:8px"><button class="btn" data-act="idk">🤷 Weiß ich nicht</button><button class="btn ghost" data-act="easy">✓ Kenne ich sicher, zu leicht</button></div><span class="small muted">Lieber „Weiß ich nicht“ als raten: Geratene Treffer verfälschen dein Niveau und das Wort kommt seltener wieder.</span>`}${S.note ? `<p class="small muted">${esc(S.note)}</p>` : ''}</div>`;
   }
   return `${head}<div class="card"><span class="eyebrow">Auf Spanisch?</span><div class="word">${esc(it.w.de)}</div>
     <form id="vform" class="row"><input class="input grow" id="vin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="auf Spanisch …" ${a ? 'disabled' : ''} value="${a ? esc(a.val) : ''}"><button class="btn primary" ${a ? 'disabled' : ''}>Prüfen</button></form>
@@ -187,6 +193,7 @@ function viewHome() {
   return `<div class="topbar"><a class="link" href="werkzeuge.html">← Werkzeuge</a><a class="link" href="./#games">Spiele</a></div>
   <div class="stack"><span class="eyebrow">Echo · Español</span><h1>🇪🇸 Spanisch-Programm</h1><p class="muted">Vokabeln, die sich deinem Niveau anpassen, Grammatik zum Drillen, und die schrägen Interviews, die genau diese Wörter einbauen.</p></div>
   <div class="card"><div class="row spread"><div class="row"><div class="lvlbadge">${th == null ? '?' : CEFR[li]}</div><div class="stack" style="gap:0"><h3>${th == null ? 'Noch nicht eingestuft' : 'Dein Niveau: ' + CEFR[li]}</h3><span class="small muted mono">${th == null ? 'Eine kurze Einstufung, 15 Wörter' : 'Wertung ' + th.toFixed(2) + ' · ' + known + ' sicher · ' + learning + ' im Lernen'}</span></div></div></div>
+    ${ES.recal ? `<p class="small" style="margin:8px 0 0">Neu eingestuft auf A2: Die alte Wertung hat geratene Treffer wie Wissen gezählt. Jetzt zählen geratene Treffer kaum noch, und deine Übersetzungen ins Spanische gehen mit ein. <button class="link small" data-act="recal-ok">Verstanden</button></p>` : ''}
     <div class="lvlrow">${CEFR.map((c, i) => `<i class="${th == null ? '' : i < li ? 'on' : i === li ? 'cur' : ''}" title="${c}"></i>`).join('')}</div>
     ${th == null || !ES.placed ? `<button class="btn primary big" data-act="place">Einstufung starten</button><button class="link" data-act="skip-place" style="justify-self:start">Überspringen und mit B1 anfangen</button>` : ''}</div>
   ${th != null ? `<div class="card"><span class="eyebrow">Heute</span>
@@ -216,6 +223,8 @@ document.addEventListener('click', e => {
   else if (a === 'skip-place') { ES.th = 3; ES.placed = true; saveES(); render(); }
   else if (a === 'vocab') startVocab(false);
   else if (a === 'mc') answer(v);
+  else if (a === 'idk') answer('\u0000idk');
+  else if (a === 'recal-ok') { ES.recal = false; saveES(); render(); }
   else if (a === 'easy') answer(null, true);
   else if (a === 'dunno') answer('');
   else if (a === 'next') nextCard();
