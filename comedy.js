@@ -8,6 +8,24 @@ const app = document.getElementById('app');
 const NEED = 2, XP = { moment: 15, twist: 20, session: 25, challenge: 30 };
 // 5-Minuten-Challenges: eine Technik gezielt üben, Menge vor Qualität. Jede Challenge zieht eine zufällige Vorgabe.
 const CH = [
+  ['szene', '🎬', 'Szene schreiben', 'Schreib zur Szenerie einen Gag oder Mini-Sketch, 3 bis 10 Zeilen: Wer will was, was läuft schief, und am Ende eine Pointe. Dialog ist erlaubt.', 'Szene', [
+    'Weihnachtsmarkt, Glühweinstand, 21 Uhr. Ein Kunde will den Pfand für eine Tasse zurück, die eindeutig nicht von diesem Stand ist.',
+    'Ein Mann ruft beim Finanzamt an, weil er glaubt, seine Katze müsse eine Steuererklärung abgeben.',
+    'Erste Vorlesung im Semester. Der Professor kommt rein und hält einen der Studierenden für den neuen Professor.',
+    'Ein Paar baut gemeinsam ein IKEA-Regal. Übrig bleibt eine Schraube, und beide halten das für ein Zeichen.',
+    'Familienessen an Weihnachten. Die Oma hat beschlossen, dieses Jahr „etwas mit KI“ zu kochen.',
+    'Im Zug. Durchsage: Der Zug fährt heute in umgekehrter Wagenreihung, und zwar emotional.',
+    'Eine Psychiaterin bekommt einen Patienten, der überzeugt ist, er sei ein Placebo.',
+    'Ein Influencer filmt im Fitnessstudio, aber der einzige andere Gast ist ein 80-jähriger Rentner, der alles besser kann.',
+    'WG-Besprechung. Tagesordnungspunkt 1: Wer hat den Joghurt mit „NICHT ESSEN“ gegessen? Tagesordnungspunkt 2: Wer hat das Schild geschrieben?',
+    'Bewerbungsgespräch in einer Steuerkanzlei. Der Bewerber beantwortet jede Frage mit einer Paragrafennummer.',
+    'Ein Navi bekommt ein Update mit Persönlichkeit und hat schlechte Laune.',
+    'Zwei Studierende versuchen in der Bibliothek, so leise wie möglich zu streiten.',
+    'Beim Arzt im Wartezimmer liest jemand laut seine Symptome aus dem Internet vor, und die anderen Patienten beginnen mitzuraten.',
+    'Ein Kolumbien-Rückkehrer versucht seinen Eltern zu erklären, was „ahorita“ bedeutet.',
+    'Ein Bewerber für den Weihnachtsmann-Job beim Kaufhaus hat eine Allergie gegen Rentiere.',
+    'Silvester, 23:59. Jemand merkt, dass er seine Neujahrsvorsätze vom letzten Jahr noch gar nicht angefangen hat.',
+  ]],
   ['sprint', '⚡', 'Pointen-Sprint', 'So viele Pointen wie möglich zu einem Setup. Nicht bewerten, nur schreiben; die guten kommen meist nach der zehnten.', 'Setup', ['Ich habe mir ein Laufband gekauft.', 'Meine Mitbewohnerin hat ein Haustier.', 'Ich war heute beim Arzt.', 'Ich habe angefangen zu meditieren.', 'Mein Vermieter hat mir geschrieben.', 'Ich versuche, weniger am Handy zu sein.', 'Ich habe zum ersten Mal selbst Brot gebacken.', 'Mein Zug hatte heute Verspätung.']],
   ['woertl', '🔤', 'Wörtlich nehmen', 'Nimm die Redewendung beim Wort: Wie sähe die Situation aus, wenn sie buchstäblich passiert? Drei Szenen, je ein Satz.', 'Redewendung', ['Das ist nicht mein Bier.', 'Ich verstehe nur Bahnhof.', 'Da steppt der Bär.', 'Jemandem einen Bären aufbinden.', 'Tomaten auf den Augen haben.', 'Den Faden verlieren.', 'Auf dem Schlauch stehen.', 'Die Kirche im Dorf lassen.']],
   ['zwei', '🔀', 'Zwei Deutungen', 'Finde zwei Bedeutungen des Wortes und bau aus dem Wechsel zwischen ihnen mindestens zwei Witze.', 'Wort', ['Bank', 'Schloss', 'Absatz', 'Leiter', 'Steuer', 'Kater', 'Blatt', 'Zug', 'Strom', 'Gericht']],
@@ -41,19 +59,15 @@ const TECH = [
 ];
 const WHY = [['ueberr', 'Überraschung, die im Nachhinein Sinn ergibt'], ['harmlos', 'Verletzung einer Norm, aber harmlos'], ['wahr', 'Ertappt: es stimmt einfach'], ['span', 'Spannung aufgebaut und gelöst'], ['ueberl', 'Gefühl, schlauer zu sein als jemand'], ['bild', 'Absurdes Bild im Kopf']];
 // Quellen ohne YouTube (Detox). Verfügbarkeit bei Streamingdiensten wechselt; im Zweifel suchen.
-const SRC = [ // nur deutsch und kostenlos, kein YouTube (Detox). Was gerade online ist, wechselt; im Zweifel in der Mediathek suchen.
+const SRC = [ // nur deutsch, kostenlos und ohne Login oder Paywall (Titanic und Spotify-Podcasts am 02.12.2026 raus: Newsletter-Wand bzw. Konto nötig), kein YouTube (Detox).
   ['📺', 'heute-show', 'ZDF-Mediathek', 'Satire mit hohem Pointentempo: gut, um Fehlleitung und Übertreibung zu zählen.'],
   ['📺', 'Die Anstalt', 'ZDF-Mediathek', 'Kabarett mit Rollenspiel: Statuswechsel und Callbacks über die ganze Sendung.'],
   ['📺', 'extra 3', 'ARD-Mediathek', 'Kurze Beiträge mit klaren Pointen, ideal für zwei schnelle Momente.'],
   ['📺', 'ZDF Magazin Royale', 'ZDF-Mediathek', 'Trockene Untertreibung und absurde Logik im Nachrichtenton.'],
   ['📺', 'Die Carolin Kebekus Show', 'ARD-Mediathek', 'Sketche mit Tabubruch, der harmlos bleibt; gut für „warum lustig“.'],
   ['📺', 'Ladies Night', 'ARD-Mediathek (WDR)', 'Stand-up von mehreren Comedians: kurze Nummern, viele Techniken nebeneinander.'],
-  ['🎧', 'Gemischtes Hack', 'Spotify, kostenlos mit Werbung', 'Gesprächscomedy: Pointen entstehen spontan, Callbacks und Beobachtung.'],
-  ['🎧', 'Fest & Flauschig', 'Spotify, kostenlos mit Werbung', 'Zwei, die sich gegenseitig hochschaukeln: Übertreibung in Stufen.'],
-  ['🎧', 'Baywatch Berlin', 'Spotify, kostenlos mit Werbung', 'Selbstironie und Running Gags.'],
   ['📰', 'Der Postillon', 'Text, kostenlos', 'Satire-Schlagzeilen: Die Schlagzeile ist Setup und Pointe in einem.'],
   ['📰', 'Die Tagespresse', 'Text, kostenlos', 'Österreichische Satire: absurde Logik, konsequent zu Ende gedacht.'],
-  ['📰', 'Titanic', 'titanic-magazin.de, teils kostenlos', 'Bissige Wortspiele und Doppeldeutigkeiten.'],
   ['👥', 'Ein Gespräch von heute', 'Alltag', 'Wer hat heute gelacht und warum? Alltagshumor ist das beste Material.'],
 ];
 const C = Object.assign({ days: {}, xp: 0 }, LS.get('echo-comedy', {}));
@@ -75,11 +89,13 @@ function viewHub() {
   return `${topBar()}<div class="stack"><span class="eyebrow">Echo · täglich</span><h1>😂 Comedy-Session</h1><p class="muted">Humor ist Handwerk: Jeder Witz baut eine Erwartung und bricht sie so, dass es im Nachhinein Sinn ergibt. Wer das an fremden Witzen sieht, findet es auch in eigenen Gesprächen.</p></div>
   <section class="card"><div class="row spread"><div class="stack" style="gap:0"><span class="eyebrow">Heute</span><h3>${d.done ? '✓ Session erledigt' : `${(d.moments || []).length} von ${NEED} Momenten`}${(d.challenges || []).length ? ` · ${d.challenges.length} Challenge${d.challenges.length > 1 ? 's' : ''}` : ''}</h3></div><span class="xp">${d.done ? '+' + XP.session : '10 min'}</span></div>
     <div class="bar"><i style="width:${Math.min(100, Math.round(100 * (d.moments || []).length / NEED))}%"></i></div>
-    <div class="note"><b>${s[0]} Quelle des Tages:</b> ${esc(s[1])} <span class="small muted">(${esc(s[2])})</span><br><span class="small">${esc(s[3])}</span></div>
-    <span class="small muted">Alles deutsch und kostenlos, kein YouTube. Andere Quelle? Egal, Hauptsache du schaust oder hörst 5 bis 10 Minuten bewusst zu.</span>
-    <button class="btn" data-act="go" data-v="challenge" style="border-color:var(--gold)">✏️ Challenge schreiben (+${XP.challenge})</button>
-    <span class="small muted">Erledigt mit zwei Momenten oder einer Challenge.</span>
-    <button class="btn primary" data-act="new">${(d.moments || []).length ? 'Nächsten Moment auseinandernehmen' : 'Ersten Moment auseinandernehmen'}</button>
+    <button class="btn primary" data-act="chpick" data-v="szene">🎬 5 Minuten: Gag zu einer Szene schreiben</button>
+    <button class="btn" data-act="go" data-v="challenge">✏️ Andere Schreib-Challenge</button>
+    <span class="small muted">Braucht nichts außer dir. Erledigt mit einer Challenge oder zwei analysierten Momenten.</span>
+    <details><summary class="small muted">Lieber einen fremden Witz auseinandernehmen?</summary><div class="stack" style="gap:8px;margin-top:8px">
+      <div class="note"><b>${s[0]} Vorschlag:</b> ${esc(s[1])} <span class="small muted">(${esc(s[2])})</span><br><span class="small">${esc(s[3])}</span></div>
+      <span class="small muted">Alles ohne Login und Paywall. Am besten: ein Moment aus einem Gespräch heute oder aus Extra 3 am Abend.</span>
+      <button class="btn" data-act="new">${(d.moments || []).length ? 'Nächsten Moment auseinandernehmen' : 'Moment auseinandernehmen'}</button></div></details>
     ${(d.moments || []).length ? `<button class="btn" data-act="go" data-v="twist">Selbst drehen: eigene Pointe (+${XP.twist})</button>` : ''}</section>
   <section class="card"><span class="eyebrow">Der Ablauf</span>
     <div class="note"><b>1 · Erwartung:</b> Was hast du nach dem Setup angenommen? Welches Bild, welche Bedeutung, welcher Fortgang?</div>
@@ -134,7 +150,9 @@ function viewChallenge() {
   <section class="card"><span class="small muted">${esc(c[3])}</span>
     <div class="note"><b>${esc(c[4])}:</b> ${esc(T.prompt)} <button class="link" data-act="chnew" style="margin-left:6px">andere</button></div>
     <textarea class="input" id="cht" rows="9" placeholder="Eine Idee pro Zeile. Vor die beste ein ★ setzen.">${esc(T.text)}</textarea>
-    <button class="btn primary" data-act="chsave">Speichern (+${XP.challenge} XP)</button>
+    ${T.fb ? `<div class="note small" style="white-space:pre-wrap;line-height:1.5"><b>🎭 Kritik</b><br>${esc(T.fb)}</div>` : T.fbBusy ? '<span class="small muted">Kritik kommt …</span>' : ''}
+    <div class="row" style="gap:8px">${hasAI() ? `<button class="btn grow" data-act="chfb" ${T.fbBusy ? 'disabled' : ''}>🎭 Kritik holen</button>` : ''}<button class="btn primary grow" data-act="chsave">Speichern (+${XP.challenge} XP)</button></div>
+    ${hasAI() ? '<span class="small muted">Kritik: ein kurzer Aufruf mit dem schnellen Modell, ehrlich statt nett.</span>' : ''}
   </section>`;
 }
 function chSet(id) { const c = CH.find(x => x[0] === id); clearInterval(T.iv); T = { id, prompt: c[5][Math.floor(Math.random() * c[5].length)], text: '', end: 0, left: MIN5, run: false, iv: null }; }
@@ -155,13 +173,25 @@ app.addEventListener('click', e => {
     list.splice(i, 1); d.done = (d.moments || []).length >= NEED || (d.challenges || []).length > 0; save(); toast('Gelöscht'); render(); return;
   }
   if (a === 'go') { if (v === 'challenge' && !(T.text || '').trim()) T.id = null; return go(v); }
-  if (a === 'chpick' || a === 'chrand') { chSet(a === 'chrand' ? CH[Math.floor(Math.random() * CH.length)][0] : v); render(); return; }
+  if (a === 'chpick' || a === 'chrand') { chSet(a === 'chrand' ? CH[Math.floor(Math.random() * CH.length)][0] : v); if (route() !== 'challenge') go('challenge'); else render(); return; }
   if (a === 'chnew') { const t = T.text; chSet(T.id); T.text = t; render(); return; }
+  if (a === 'chfb') {
+    const text = (T.text || '').trim(); if (!text) { toast('Erst etwas schreiben'); return; }
+    const c = CH.find(x => x[0] === T.id), st = LS.get('echo-settings', {}); T.fbBusy = true; render();
+    askAI(`Du bist ein erfahrener Comedy-Autor und Gag-Writer (deutschsprachig) und gibst einem Anfänger ehrliches, konkretes Feedback. Keine Floskeln, kein Lob ohne Grund. Aufgabe war: ${c[2]} (${c[3]}) zur Vorgabe „${T.prompt}“.
+Antworte auf Deutsch, ohne Markdown, höchstens 120 Wörter, in genau diesem Aufbau:
+Stärkste Stelle: (Zitat und warum sie funktioniert, Technik benennen)
+Schwächste Stelle: (Zitat und warum sie nicht zündet)
+Punch-up: (eine konkret umgeschriebene, bessere Fassung der Pointe)
+Nächstes Mal: (ein Satz)`, [{ role: 'user', content: text.slice(0, 3000) }], 700, st.fastModel || 'claude-haiku-5-5')
+      .then(r => { T.fb = r.trim(); }).catch(e2 => { T.fb = 'Kritik ging nicht: ' + e2.message; }).finally(() => { T.fbBusy = false; if (route() === 'challenge') render(); });
+    return;
+  }
   if (a === 'chsave') {
     const text = (T.text || '').trim(); if (!text) { toast('Mindestens eine Idee, auch eine schlechte'); return; }
     const lines = text.split('\n').map(x => x.trim()).filter(Boolean), best = lines.find(x => x.startsWith('★')) || '';
     { const c = CH.find(x => x[0] === T.id); window.EULE && EULE.push({ src: 'comedy', q: `${c[2]}: ${T.prompt}\nWas war deine beste Idee, und welche Technik steckt drin?`, a: (best ? best.replace(/^★\s*/, '') : lines[0]) + '\n(' + c[2] + ': ' + c[3] + ')' }); }
-    const d = day(); (d.challenges || (d.challenges = [])).push({ id: T.id, prompt: T.prompt, text: text.slice(0, 4000), n: lines.length, best: best.replace(/^★\s*/, ''), at: Date.now() });
+    const d = day(); (d.challenges || (d.challenges = [])).push({ id: T.id, prompt: T.prompt, text: text.slice(0, 4000), n: lines.length, best: best.replace(/^★\s*/, ''), fb: T.fb || '', at: Date.now() });
     let xp = XP.challenge; if (!d.done) { d.done = true; xp += XP.session; }
     C.xp += xp; save(); gainXP('comedy', xp); toast(`${lines.length} Ideen · +${xp} XP`); T = { id: null, prompt: '', text: '', end: 0, left: MIN5, run: false, iv: null }; go(''); return;
   }
