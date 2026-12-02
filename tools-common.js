@@ -34,6 +34,13 @@ async function askAI(system, messages, maxTokens = 900, model) {
   // empty text (e.g. the model used the whole budget for thinking): once more with the fast model and a bigger budget
   if (!out && !askAI._retry) { askAI._retry = true; try { return await askAI(system, messages, Math.max(maxTokens, 2000), 'claude-haiku-5-5'); } finally { askAI._retry = false; } }
   if (!out) throw new Error('leere Antwort (' + (j.stop_reason || '?') + ', Modell ' + (j.model || '?') + ')');
+  // cut off at the token limit (seen 02.12.2026: answer ended mid-word): let the model continue where it stopped, up to twice
+  if (j.stop_reason === 'max_tokens' && (askAI._cont || 0) < 2) {
+    askAI._cont = (askAI._cont || 0) + 1;
+    try { const more = await askAI(system, [...messages, { role: 'assistant', content: out }], maxTokens, j.model || model); return out + (/^[\s.,;:!?)]/.test(more) ? '' : ' ') + more; }
+    catch { return out + ' …'; }
+    finally { askAI._cont = 0; }
+  }
   return out;
 }
 function parseJSONLoose(t) { const m = String(t).match(/[[{][\s\S]*[\]}]/); if (!m) throw new Error('keine JSON-Antwort'); return JSON.parse(m[0]); }
