@@ -129,7 +129,8 @@
     const E = get(), rs = ready(); if (!rs.length) return;
     if (!force && E.snooze && E.snooze > Date.now()) return;
     // interleave sources so two items of the same topic rarely follow each other, newest night first
-    const items = []; for (const s of rs) for (const it of s.items) items.push(Object.assign({ sid: s.id }, it));
+    const items = []; for (const s of rs) for (const it of s.items) if (it.src !== 'comedy') items.push(Object.assign({ sid: s.id }, it)); // comedy: no repetition cards (04.12.2026)
+    if (!items.length) { const E3 = get(); for (const s of E3.sessions) if (rs.some(r => r.id === s.id)) s.done = true; put(E3); return; }
     const by = {}; for (const it of items.sort(() => Math.random() - 0.5)) (by[it.src] = by[it.src] || []).push(it);
     const lists = Object.values(by), q = []; while (lists.some(l => l.length)) for (const l of lists) if (l.length) q.push(l.shift());
     const M = { q: q.slice(0, 25).map(it => ({ it })), i: 0, shown: false, ok: 0, miss: new Set() };
