@@ -732,7 +732,23 @@ const memoXP = m => JX * (10 + 2 * Math.min(10, Math.floor((m.dur || 0) / 60)));
 const isRecapDone = r => !!r && (!!r.text || Object.values(r.reflection || {}).some(v => (v || '').trim().length >= 3));
 const levelFrom = xp => Math.floor((1 + Math.sqrt(1 + 4 * xp / 100)) / 2);
 const levelBase = n => 100 * n * (n - 1);
-const levelName = n => { const L = t('levels'); return L[Math.min(n, L.length) - 1] + (n > L.length ? ' ' + (n - L.length + 1) : ''); };
+// Levels (04.12.2026, redesigned): ten stages of five levels, every level with its own name, told as one journey.
+// A new stage gets its own celebration; past level 50 the last name counts on (Polarstern 2, 3, …).
+const TIERS = [
+  { e: '🌱', de: 'Wurzeln', en: 'Roots', n: [['Samenkorn', 'Seed'], ['Keimling', 'Sprout'], ['Setzling', 'Seedling'], ['Jungpflanze', 'Sapling'], ['Bäumchen', 'Young tree']] },
+  { e: '🔥', de: 'Feuer', en: 'Fire', n: [['Funke', 'Spark'], ['Glut', 'Ember'], ['Flamme', 'Flame'], ['Fackel', 'Torch'], ['Leuchtfeuer', 'Beacon']] },
+  { e: '🧭', de: 'Aufbruch', en: 'Setting out', n: [['Wanderer', 'Wanderer'], ['Pfadfinder', 'Pathfinder'], ['Fährtenleser', 'Tracker'], ['Kartenleser', 'Map reader'], ['Kartograf', 'Cartographer']] },
+  { e: '🏔️', de: 'Gipfel', en: 'Summit', n: [['Bergsteiger', 'Climber'], ['Seilschaft', 'Rope team'], ['Gratwanderer', 'Ridge walker'], ['Gipfelstürmer', 'Summiteer'], ['Gipfelkreuz', 'Summit cross']] },
+  { e: '📚', de: 'Werkstatt', en: 'Workshop', n: [['Lehrling', 'Apprentice'], ['Geselle', 'Journeyman'], ['Handwerker', 'Craftsman'], ['Meister', 'Master'], ['Baumeister', 'Master builder']] },
+  { e: '🦉', de: 'Nacht', en: 'Night', n: [['Nachtschwärmer', 'Night owl'], ['Lauscher', 'Listener'], ['Deuter', 'Interpreter'], ['Ratgeber', 'Counsellor'], ['Eule', 'Owl']] },
+  { e: '🌊', de: 'Weite', en: 'Open sea', n: [['Matrose', 'Sailor'], ['Steuermann', 'Helmsman'], ['Navigator', 'Navigator'], ['Kapitän', 'Captain'], ['Leuchtturm', 'Lighthouse']] },
+  { e: '🌌', de: 'Sterne', en: 'Stars', n: [['Sterngucker', 'Stargazer'], ['Himmelskundler', 'Sky reader'], ['Astronom', 'Astronomer'], ['Sternbild', 'Constellation'], ['Komet', 'Comet']] },
+  { e: '🏛️', de: 'Erbe', en: 'Legacy', n: [['Chronist', 'Chronicler'], ['Erzähler', 'Storyteller'], ['Mentor', 'Mentor'], ['Weiser', 'Sage'], ['Legende', 'Legend']] },
+  { e: '✨', de: 'Licht', en: 'Light', n: [['Morgenrot', 'Dawn'], ['Sonnenwende', 'Solstice'], ['Zenit', 'Zenith'], ['Nordlicht', 'Aurora'], ['Polarstern', 'Pole star']] },
+];
+const tierOf = n => TIERS[Math.min(TIERS.length - 1, Math.floor((Math.max(1, n) - 1) / 5))];
+const levelName = n => { const de = S.set.lang === 'de', k = Math.max(1, n) - 1; if (k < 50) return TIERS[Math.floor(k / 5)].n[k % 5][de ? 0 : 1]; return (de ? 'Polarstern ' : 'Pole star ') + (k - 48); };
+const tierLabel = n => { const T = tierOf(n); return T.e + ' ' + (S.set.lang === 'de' ? T.de : T.en); };
 const played = () => LS.get('echo-played', {});
 
 function streakInfo(daySet) {
@@ -862,7 +878,7 @@ function celebrate() {
   const seen = LS.get('echo-seen', null);
   const now = { level: st.level, badges: BADGES.filter(b => earned(b, st)).map(b => b.id), full: st.quests.memo && st.quests.socratic && st.quests.plan ? today() : (seen && seen.full) || '' };
   if (seen) {
-    if (now.level > seen.level) { toast(t('levelUp', now.level, levelName(now.level)), 'gold'); burst(); }
+    if (now.level > seen.level) { const nt = tierOf(now.level) !== tierOf(seen.level); toast(nt ? (S.set.lang === 'de' ? '🎉 Neue Stufe: ' : '🎉 New stage: ') + tierLabel(now.level) + ' · ' + levelName(now.level) : t('levelUp', now.level, levelName(now.level)), 'gold'); burst(); }
     for (const id of now.badges) if (!seen.badges.includes(id)) { const b = BADGES.find(x => x.id === id); toast(b.em + ' ' + t(b.secret ? 'newSecret' : 'newBadge', badgeName(b)), 'gold'); burst(); if (b.secret) setTimeout(burst, 350); }
     if (now.full === today() && seen.full !== today()) { toast(t('fullRound') + ' · ' + t('fullRoundXP'), 'gold'); burst(); }
   }
@@ -1344,10 +1360,11 @@ function statStrip(st) {
     <div class="stat" title="${esc(t('freezeInfo'))}"><span class="eyebrow">${esc(t('streak'))}</span>
       <b><span class="flame ${s.doneToday ? '' : 'cold'}">${icon('flame')}</span><span class="mono">${s.count}</span></b>
       <span class="small muted">${esc(s.doneToday ? t('streakDone') : t('streakOpen'))}</span></div>
-    <div class="stat"><span class="eyebrow">${esc(t('level'))} ${st.level}</span>
+    <div class="stat" title="${esc(TIERS.map((T, i) => (i * 5 + 1 <= st.level ? '✓ ' : '') + T.e + ' ' + (S.set.lang === 'de' ? T.de : T.en) + ' (' + (i * 5 + 1) + '–' + (i * 5 + 5) + ')').join('\n'))}"><span class="eyebrow">${esc(tierLabel(st.level))} · ${esc(t('level'))} ${st.level}</span>
       <b style="font-size:17px">${esc(levelName(st.level))}</b>
       <div class="bar gold" title="${st.xp} XP"><i style="width:${pct}%"></i></div>
-      <span class="small muted mono">${esc(t('xpTo', st.levelNext - st.xp))}</span></div>
+      <span class="small muted mono">${(st.levelNext - st.xp).toLocaleString(S.set.lang === 'de' ? 'de-DE' : 'en-GB')} XP → ${esc(levelName(st.level + 1))}${tierOf(st.level + 1) !== tierOf(st.level) ? ' ' + tierOf(st.level + 1).e : ''}</span>
+      <span class="small muted" style="letter-spacing:2px">${TIERS.map((T, i) => `<span style="opacity:${i * 5 + 1 <= st.level ? 1 : 0.25}">${T.e}</span>`).join('')}</span></div>
     <div class="stat"><span class="eyebrow">${esc(t('weekMin'))}</span><b class="mono">${st.weekMin}</b>
       <span class="small muted">${esc(t('memosN', S.memos.filter(m => m.day >= weekStart()).length))}</span></div>
   </div>`;
@@ -2412,7 +2429,7 @@ const esSlotDone = () => !!(LS.get('echo-es-slot', {})[today()]);
 function esSlotCard() {
   if (today() > '2027-03-31') return '';
   const r = esToday(), done = esSlotDone(), go = r[4] ? (r[4].endsWith('.html') || r[4].includes('.html#') ? `<a class="btn primary sm" href="${r[4]}" style="text-decoration:none">Start</a>` : `<button class="btn primary sm" data-act="${r[4]}">Start</button>`) : '';
-  return `<section class="card flat"><div class="row spread"><div class="stack" style="gap:2px"><span class="eyebrow">🇪🇸 Spanisch · 10 min · Ziel A2 bis März</span><b>${r[1]} ${esc(r[2])}</b><span class="small muted">${esc(r[3])}</span></div>
+  return `<section class="card flat"><div class="row spread"><div class="stack" style="gap:2px"><span class="eyebrow">🇪🇸 Spanisch · 5 min in der Eule-Abendrunde · Ziel A2 bis März</span><b>${r[1]} ${esc(r[2])}</b><span class="small muted">${esc(r[3])}</span></div>
     <div class="row" style="gap:6px">${done ? '' : go}<button class="quest ${done ? 'done' : ''}" data-act="es-slot" style="width:auto;padding:6px"><span class="qdot">${icon('check')}</span></button></div></div></section>`;
 }
 /* Monthly phone challenge: one rule (come home -> phone in the box), scored per day, no reset. */
@@ -3146,8 +3163,10 @@ if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListen
   // Deleting one in a week keeps it deleted for that week; the next week gets it again.
   {
     const STANDING = [[/StB|Steuerberat/i, '+ ⚖️ StB-Pfad · 30 min täglich'], [/Eule/i, "+ 🦉 Eule-Abendrunde · täglich 4 × 5 min (Spanisch, StB, King's College, Comedy)"], ...(weekStart() >= '2026-11-30' && weekStart() <= '2026-12-28' ? [[/Videos nach Plan/i, '+ 🎬 Videos nach Plan · täglich']] : []),
-      [/\bNM\b|Nutrition/i, '+ 🥗 NM · 30 min täglich'], [/Meditation/i, '+ 🧘 Meditation · täglich'], [/WiWi/i, '+ 🎓 WiWi · 2 h pro Woche'], [/Spanisch/i, '+ 🇪🇸 Spanisch · 10 min täglich']];
+      [/\bNM\b|Nutrition/i, '+ 🥗 NM · 30 min täglich'], [/Meditation/i, '+ 🧘 Meditation · täglich'], [/WiWi/i, '+ 🎓 WiWi · 2 h pro Woche']];
     const wk = weekStart(), sf = 'echo-standing2-' + wk;
+    { const w = S.goals[wk], f4 = 'echo-standing4-' + wk; // 04.12.2026: Spanisch runs as 5 min inside the Eule round, no separate goal
+      if (w && !LS.get(f4, false)) { const n = w.items.length; w.items = w.items.filter(x => !/^\s*(🇪🇸\s*)?Spanisch\s*·/.test(x.text)); if (w.items.length !== n) await DB.put('goals', w); LS.set(f4, true); } }
     { const w = S.goals[wk], f3 = 'echo-standing3-' + wk; // 02.12.2026: replace this week's outdated Eule goal (3 × 7 min, one checkbox) and drop the box challenge goal
       if (w && !LS.get(f3, false)) { const n = w.items.length; w.items = w.items.filter(x => !(/Eule/i.test(x.text) && !/4 × 5/.test(x.text)) && !/Handy-Challenge/i.test(x.text));
         if (w.items.length !== n || !w.items.some(x => /Videos nach Plan/i.test(x.text))) { LS.set(sf, false); if (w.items.length !== n) await DB.put('goals', w); } LS.set(f3, true); } }
