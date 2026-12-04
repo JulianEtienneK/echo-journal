@@ -48,11 +48,8 @@ const mastered = () => Object.values(P.cards).filter(c => c.b >= MASTER).length;
 const dayRec = () => P.days[today()] || (P.days[today()] = { sec: 0, rev: 0 });
 let SHOWN = 0, LASTQ = null, COMBO = 0;
 const FOCUS = { rushed: false, run: 0 };
-function revealed(typed) {
-  const t = (Date.now() - SHOWN) / 1000, rushed = !!SHOWN && t < 5 && !(typed && String(typed).trim());
-  FOCUS.rushed = rushed; const d = dayRec(); d.fq = d.fq || [0, 0]; d.fq[rushed ? 1 : 0]++;
-  if (rushed) { FOCUS.run++; if (FOCUS.run === 3) toast('⚡ Dreimal sehr schnell aufgedeckt. Erst eine Antwort denken oder tippen: nur das zählt als Lernen.'); } else FOCUS.run = 0;
-}
+// 04.12.2026: the 5-second rule (no XP for fast reveals) is gone again at Julian's request; revealed() stays as a hook.
+function revealed() { FOCUS.rushed = false; FOCUS.run = 0; }
 // XP for one rated item: nothing if rushed, combo bonus from the third "Gewusst" in a row
 function scored(r, base) {
   if (FOCUS.rushed) { COMBO = 0; return 0; }

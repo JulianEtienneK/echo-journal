@@ -161,9 +161,12 @@
       box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><span class="eu-muted">🌅 Guten Morgen · ${Math.min(M.i + 1, M.q.length)}/${M.q.length}${c.again ? ' · noch einmal' : ''}</span><button class="eu-btn" style="padding:6px 10px" data-eu="later">Später</button></div>
         <span class="eu-muted">${label(it.src)}</span><h2 style="font-size:19px;line-height:1.35">${e(it.q)}</h2>
         ${M.shown ? `<div class="eu-a">${e(it.a)}</div><div class="eu-row"><button class="eu-btn" data-eu="no">Nicht gewusst</button><button class="eu-btn p" data-eu="yes">Gewusst</button></div>`
-          : `<span class="eu-muted">Erst aus dem Kopf beantworten, am besten halblaut, dann aufdecken.</span><button class="eu-btn p" data-eu="show">Aufdecken</button>`}`;
+          : `<span class="eu-muted">Erst aus dem Kopf beantworten, am besten halblaut, dann aufdecken.</span><button class="eu-btn p" data-eu="show">Aufdecken</button>`}
+        <button data-eu="del" style="align-self:flex-start;background:none;border:0;color:var(--muted,#888);font:inherit;font-size:13px;cursor:pointer;padding:4px 0">🗑 Karte löschen</button>`;
       box.querySelector('[data-eu=later]').onclick = () => { const E2 = get(); E2.snooze = Date.now() + 2 * 60 * MIN; put(E2); o.remove(); };
       const sh = box.querySelector('[data-eu=show]'); if (sh) sh.onclick = () => { M.shown = true; draw(); };
+      // delete: drop the card from this round (and its repeat) without counting or sending it back to its plan
+      box.querySelector('[data-eu=del]').onclick = () => { M.q = M.q.filter((x, j) => j < M.i || x.it !== it); M.miss.delete(it); M.shown = false; const E2 = get(); for (const s of E2.sessions) s.items = (s.items || []).filter(x => !(x.q === it.q && x.a === it.a)); put(E2); draw(); };
       const y = box.querySelector('[data-eu=yes]'), n = box.querySelector('[data-eu=no]');
       if (y) y.onclick = () => { if (!c.again) M.ok++; M.i++; M.shown = false; draw(); };
       if (n) n.onclick = () => { if (!c.again) { M.miss.add(it); M.q.push({ it, again: true }); } M.i++; M.shown = false; draw(); };
@@ -205,8 +208,9 @@
   const boot = () => {
     badge();
     const page = location.pathname.split('/').pop() || 'index.html';
-    if ((page === 'index.html' || page === '') && ready().length && new Date().getHours() >= 4) setTimeout(() => morning(false), 900);
-    else if ((page === 'index.html' || page === '') && new Date().getHours() >= 4 && new Date().getHours() < 12) setTimeout(wsOffer, 1500);
+    // 04.12.2026: no delay any more, the morning round opens right away
+    if ((page === 'index.html' || page === '') && ready().length && new Date().getHours() >= 4) morning(false);
+    else if ((page === 'index.html' || page === '') && new Date().getHours() >= 4 && new Date().getHours() < 12) wsOffer();
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
