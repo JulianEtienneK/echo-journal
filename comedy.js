@@ -92,6 +92,7 @@ function viewHub() {
     <div class="bar"><i style="width:${Math.min(100, Math.round(100 * (d.moments || []).length / NEED))}%"></i></div>
     <button class="btn primary" data-act="chpick" data-v="szene">🎬 5 Minuten: Gag zu einer Szene schreiben</button>
     <button class="btn" data-act="go" data-v="challenge">✏️ Andere Schreib-Challenge</button>
+    ${(() => { const n = Object.values(C.days).reduce((a, x) => a + (x.challenges || []).length, 0); return n ? `<button class="btn ghost" data-act="go" data-v="archiv">📜 Meine Szenen und Kritiken (${n})</button>` : ''; })()}
     <span class="small muted">Braucht nichts außer dir. Erledigt mit einer Challenge oder zwei analysierten Momenten.</span>
     <details><summary class="small muted">Lieber einen fremden Witz auseinandernehmen?</summary><div class="stack" style="gap:8px;margin-top:8px">
       <div class="note"><b>${s[0]} Vorschlag:</b> ${esc(s[1])} <span class="small muted">(${esc(s[2])})</span><br><span class="small">${esc(s[3])}</span></div>
@@ -156,10 +157,32 @@ function viewChallenge() {
     ${hasAI() ? '<span class="small muted">Kritik: ein kurzer Aufruf mit dem schnellen Modell, ehrlich statt nett.</span>' : ''}
   </section>`;
 }
+function critique(id, prompt, text) {
+  const c = CH.find(x => x[0] === id) || ['', '', 'Schreib-Challenge', ''], st = LS.get('echo-settings', {});
+  return askAI(`Du bist ein erfahrener Comedy-Autor und Gag-Writer (deutschsprachig) und gibst einem Anfänger ehrliches, konkretes Feedback. Keine Floskeln, kein Lob ohne Grund. Aufgabe war: ${c[2]} (${c[3]}) zur Vorgabe „${prompt}“.
+Antworte auf Deutsch, ohne Markdown, höchstens 120 Wörter, in genau diesem Aufbau:
+Stärkste Stelle: (Zitat und warum sie funktioniert, Technik benennen)
+Schwächste Stelle: (Zitat und warum sie nicht zündet)
+Punch-up: (eine konkret umgeschriebene, bessere Fassung der Pointe)
+Nächstes Mal: (ein Satz)`, [{ role: 'user', content: String(text).slice(0, 3000) }], 700, st.fastModel || 'claude-haiku-5-5');
+}
+// Archiv (04.12.2026): alle geschriebenen Szenen und Challenges mit Kritik, neueste zuerst
+let ARCH_BUSY = '';
+function viewArchiv() {
+  const all = Object.entries(C.days).flatMap(([k, d]) => (d.challenges || []).map(x => ({ k, x }))).sort((a, b) => b.x.at - a.x.at);
+  const dt = k => new Date(k + 'T12:00').toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' });
+  return `${topBar()}<div class="stack"><span class="eyebrow">Comedy</span><h1>📜 Meine Szenen</h1><span class="small muted">${all.length} geschrieben · neueste zuerst</span></div>
+  ${all.map(({ k, x }) => { const c = CH.find(y => y[0] === x.id) || ['', '✏️', 'Challenge']; const key = k + '|' + x.at;
+    return `<section class="card" style="gap:8px"><div class="row spread"><span class="eyebrow">${esc(c[1] + ' ' + c[2])} · ${esc(dt(k))}</span><button class="link small" data-act="del" data-k="${k}" data-t="challenges" data-at="${x.at}">löschen</button></div>
+      ${x.prompt ? `<span class="small muted">${esc(x.prompt)}</span>` : ''}
+      <div class="small" style="white-space:pre-wrap;line-height:1.5">${esc(x.text)}</div>
+      ${x.fb ? `<details${all.length <= 3 ? ' open' : ''}><summary class="small"><b>🎭 Kritik</b></summary><div class="note small" style="white-space:pre-wrap;line-height:1.5;margin-top:6px">${esc(x.fb)}</div></details>`
+        : ARCH_BUSY === key ? '<span class="small muted">Kritik kommt …</span>' : hasAI() ? `<button class="btn" data-act="archfb" data-k="${k}" data-at="${x.at}">🎭 Kritik holen</button>` : ''}</section>`; }).join('') || '<p class="muted">Noch keine Szene geschrieben.</p>'}`;
+}
 function chSet(id) { const c = CH.find(x => x[0] === id); clearInterval(T.iv); T = { id, prompt: c[5][Math.floor(Math.random() * c[5].length)], text: '', end: 0, left: MIN5, run: false, iv: null }; }
 function render() {
   const r = route();
-  app.innerHTML = r === 'moment' ? viewMoment() : r === 'twist' ? viewTwist() : r === 'challenge' ? viewChallenge() : viewHub();
+  app.innerHTML = r === 'moment' ? viewMoment() : r === 'twist' ? viewTwist() : r === 'challenge' ? viewChallenge() : r === 'archiv' ? viewArchiv() : viewHub();
   const ct = document.getElementById('cht'); if (ct) ct.addEventListener('input', () => { T.text = ct.value; });
   const f = app.querySelector('textarea'); if (f && matchMedia('(pointer:fine)').matches) f.focus();
 }
@@ -175,16 +198,17 @@ app.addEventListener('click', e => {
   }
   if (a === 'go') { if (v === 'challenge' && !(T.text || '').trim()) T.id = null; return go(v); }
   if (a === 'chpick' || a === 'chrand') { chSet(a === 'chrand' ? CH[Math.floor(Math.random() * CH.length)][0] : v); if (route() !== 'challenge') go('challenge'); else render(); return; }
+  if (a === 'archfb') {
+    const d = C.days[el.dataset.k], x = d && (d.challenges || []).find(y => String(y.at) === el.dataset.at); if (!x || ARCH_BUSY) return;
+    ARCH_BUSY = el.dataset.k + '|' + x.at; render();
+    critique(x.id, x.prompt, x.text).then(r => { x.fb = r.trim(); save(); }).catch(e2 => toast('Kritik ging nicht: ' + e2.message)).finally(() => { ARCH_BUSY = ''; if (route() === 'archiv') render(); });
+    return;
+  }
   if (a === 'chnew') { const t = T.text; chSet(T.id); T.text = t; render(); return; }
   if (a === 'chfb') {
     const text = (T.text || '').trim(); if (!text) { toast('Erst etwas schreiben'); return; }
-    const c = CH.find(x => x[0] === T.id), st = LS.get('echo-settings', {}); T.fbBusy = true; render();
-    askAI(`Du bist ein erfahrener Comedy-Autor und Gag-Writer (deutschsprachig) und gibst einem Anfänger ehrliches, konkretes Feedback. Keine Floskeln, kein Lob ohne Grund. Aufgabe war: ${c[2]} (${c[3]}) zur Vorgabe „${T.prompt}“.
-Antworte auf Deutsch, ohne Markdown, höchstens 120 Wörter, in genau diesem Aufbau:
-Stärkste Stelle: (Zitat und warum sie funktioniert, Technik benennen)
-Schwächste Stelle: (Zitat und warum sie nicht zündet)
-Punch-up: (eine konkret umgeschriebene, bessere Fassung der Pointe)
-Nächstes Mal: (ein Satz)`, [{ role: 'user', content: text.slice(0, 3000) }], 700, st.fastModel || 'claude-haiku-5-5')
+    T.fbBusy = true; render();
+    critique(T.id, T.prompt, text)
       .then(r => { T.fb = r.trim(); }).catch(e2 => { T.fb = 'Kritik ging nicht: ' + e2.message; }).finally(() => { T.fbBusy = false; if (route() === 'challenge') render(); });
     return;
   }
