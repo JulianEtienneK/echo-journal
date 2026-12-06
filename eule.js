@@ -92,8 +92,11 @@
   function nextBlock(r) {
     const E = get(), n = E.cur ? E.cur.items.length : 0;
     const o = ov(`<h2>🦉 5 Minuten um</h2><span>Weiter mit <b>${r[2]} ${r[3]}</b>? ${r[4]}.</span><span class="eu-muted">${n} ${n === 1 ? 'Sache' : 'Sachen'} bisher gemerkt.</span>
-      <div class="eu-row"><button class="eu-btn" data-eu="night">Gute Nacht</button><a class="eu-btn p" style="text-align:center;text-decoration:none" href="${r[1]}" data-eu="go">Weiter (5 min)</a></div>`);
+      <div class="eu-row"><button class="eu-btn" data-eu="night">Gute Nacht</button><a class="eu-btn p" style="text-align:center;text-decoration:none" href="${r[1]}" data-eu="go">Weiter (5 min)</a></div>
+      <button class="eu-btn" data-eu="finish">Erst fertig machen (+3 min)</button>`);
     o.onclick = null;
+    // 06.12.2026: finish the current lesson first (e.g. a Spanish round), then Eule asks again
+    o.querySelector('[data-eu=finish]').onclick = () => { const E2 = get(); if (E2.cur) { E2.cur.end = Date.now() + 3 * MIN; E2.cur.asked = false; put(E2); } o.remove(); badge(); };
     o.querySelector('[data-eu=go]').addEventListener('click', () => { go(r[0]); if (r[1].split('#')[0] === location.pathname.split('/').pop()) setTimeout(() => location.reload(), 30); });
     o.querySelector('[data-eu=night]').onclick = () => { o.remove(); stop(); };
   }
