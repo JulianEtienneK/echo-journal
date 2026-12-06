@@ -283,7 +283,7 @@ function viewReview() {
       ${c.type === 'nav' ? `<button class="btn primary" data-act="check">Prüfen</button>` : `<span class="small muted">Wie sicher bist du?</span><div class="conf"><button class="btn" data-act="conf" data-v="unsure">Unsicher</button><button class="btn" data-act="conf" data-v="sure">Sicher</button></div>`}</section>`;
   }
   const res = c.type === 'nav' ? ['❌ Nicht ganz', '🟡 Richtige Norm, Absatz oder Satz fehlt oder weicht ab', '✅ Genau'][SS.navRes] : '';
-  return `${head}<section class="card"><span class="small muted">${esc(c.q)}</span>${SS.typed ? `<span class="small">Du: ${esc(SS.typed)}</span>` : ''}${res ? `<b>${res}</b>` : ''}
+  return `${head}<section class="card"><span class="small muted">${mf(c.q)}</span>${SS.typed ? `<span class="small">Du: ${esc(SS.typed)}</span>` : ''}${res ? `<b>${res}</b>` : ''}
     <div class="ans">${mf(c.a)}</div>${whyBtn()}${rateBtns()}</section>`;
 }
 
@@ -346,12 +346,17 @@ const calcHTML = text => { const r = calcLines(text); return r.length ? `<div cl
   document.head.appendChild(st); })();
 function mf(raw) {
   let h = esc(raw == null ? '' : String(raw));
+  const par = (s, i) => { if (s[i] !== '(') return null; let d = 0; for (let j = i; j < s.length; j++) { if (s[j] === '(') d++; else if (s[j] === ')' && --d === 0) return [s.slice(i + 1, j), j + 1]; } return null; };
   const grp = (s, i) => { if (s[i] !== '{') return null; let d = 0; for (let j = i; j < s.length; j++) { if (s[j] === '{') d++; else if (s[j] === '}' && --d === 0) return [s.slice(i + 1, j), j + 1]; } return null; };
   const walk = s => {
     let out = '', i = 0;
     while (i < s.length) {
       if (s.startsWith('\\frac', i)) { const a = grp(s, i + 5), b = a && grp(s, a[1]); if (a && b) { out += `<span class="mfrac"><span>${walk(a[0])}</span><span>${walk(b[0])}</span></span>`; i = b[1]; continue; } }
       if (s.startsWith('\\sqrt', i)) { const a = grp(s, i + 5); if (a) { out += `√<span class="msqrt">${walk(a[0])}</span>`; i = a[1]; continue; } }
+      // ASCII forms written before 06.12.2026: √(…), x^(…), (A) / (B)
+      if (s[i] === '√' && s[i + 1] === '(') { const a = par(s, i + 1); if (a) { out += `√<span class="msqrt">${walk(a[0])}</span>`; i = a[1]; continue; } }
+      if (s[i] === '^' && s[i + 1] === '(' && i > 0) { const a = par(s, i + 1); if (a) { out += `<sup>${walk(a[0])}</sup>`; i = a[1]; continue; } }
+      if (s[i] === '(') { const a = par(s, i), m = a && s.slice(a[1]).match(/^\s?\/\s?\(/); if (m) { const b = par(s, a[1] + m[0].length - 1); if (b) { out += `<span class="mfrac"><span>${walk(a[0])}</span><span>${walk(b[0])}</span></span>`; i = b[1]; continue; } } }
       if ((s[i] === '^' || (s[i] === '_' && CFG.math)) && i > 0) { const tag = s[i] === '^' ? 'sup' : 'sub', a = grp(s, i + 1);
         if (a) { out += `<${tag}>${walk(a[0])}</${tag}>`; i = a[1]; continue; }
         const m = s.slice(i + 1).match(/^[−-]?[0-9A-Za-zα-ωµ*]+(?:[,.][0-9]+)?/); if (m) { out += `<${tag}>${m[0]}</${tag}>`; i += 1 + m[0].length; continue; } }
@@ -403,8 +408,8 @@ function viewLesson() {
   }
   if (k === 5) {
     const R = SS.recall, it = R.queue[R.i], c = cardDef(it.id);
-    return `${head}<section class="card"><span class="eyebrow">Sofort-Abruf ${Math.min(R.i + 1, R.queue.length)}/${R.queue.length}${it.retry ? ' · noch einmal' : ''}</span><h2 style="line-height:1.35">${esc(c.q)}</h2>
-      ${R.shown ? `<div class="ans">${esc(c.a)}</div>${whyBtn()}${R3('rrate')}`
+    return `${head}<section class="card"><span class="eyebrow">Sofort-Abruf ${Math.min(R.i + 1, R.queue.length)}/${R.queue.length}${it.retry ? ' · noch einmal' : ''}</span><h2 style="line-height:1.35">${mf(c.q)}</h2>
+      ${R.shown ? `<div class="ans">${mf(c.a)}</div>${whyBtn()}${R3('rrate')}`
         : `<span class="small muted">Nicht zurückblättern: aus dem Kopf.</span><button class="btn primary" data-act="rshow">Aufdecken</button>`}</section>`;
   }
   return `${head}<section class="card" style="text-align:center"><span style="font-size:44px">✅</span><h2>Lektion geschafft</h2>
@@ -453,10 +458,10 @@ function viewRead(l) {
   return `<div class="topbar"><a class="link" href="#">← ${esc(CFG.short)}</a><button class="link" data-act="ask" style="background:none;border:0;cursor:pointer;font:inherit;color:var(--calm)">❓ Frage</button></div>
   <header class="stack" style="gap:6px"><h1 style="font-size:26px">${esc(l.t)}</h1><div class="row" style="flex-wrap:wrap;gap:6px">${norms(l)}</div></header>
   ${P.done[l.id] ? '' : '<section class="card"><span class="small muted">Diese Lektion kommt noch. Lies ruhig vor, aber am meisten bringt sie, wenn du sie mit Vorab-Frage und Fall im Tagesablauf lernst.</span></section>'}
-  <section class="card"><span class="eyebrow">Roter Faden</span><div class="why">${esc(l.why)}</div></section>
-  <section class="card core">${l.core.map(p => `<p>${esc(p)}</p>`).join('')}</section>
-  <section class="card"><span class="eyebrow">Prüfschema</span><ol class="schema">${l.schema.map(s => `<li>${esc(s)}</li>`).join('')}</ol></section>
-  <details class="card"><summary>Fall mit Lösung</summary><div class="sv" style="margin-top:8px">${mf(l.case.sv)}</div>${l.case.steps.map(([q, a]) => `<div class="step open"><b>${esc(q)}</b><div class="ans">${esc(a)}</div></div>`).join('')}<div class="ans"><b>Ergebnis:</b> ${mf(l.case.res)}</div></details>
+  <section class="card"><span class="eyebrow">Roter Faden</span><div class="why">${mf(l.why)}</div></section>
+  <section class="card core">${l.core.map(p => `<p>${mf(p)}</p>`).join('')}</section>
+  <section class="card"><span class="eyebrow">Prüfschema</span><ol class="schema">${l.schema.map(s => `<li>${mf(s)}</li>`).join('')}</ol></section>
+  <details class="card"><summary>Fall mit Lösung</summary><div class="sv" style="margin-top:8px">${mf(l.case.sv)}</div>${l.case.steps.map(([q, a]) => `<div class="step open"><b>${mf(q)}</b><div class="ans">${mf(a)}</div></div>`).join('')}<div class="ans"><b>Ergebnis:</b> ${mf(l.case.res)}</div></details>
   ${qaList(l.id)}
   ${P.notes[l.id] ? `<section class="card"><span class="eyebrow">Deine eigenen Worte</span><span>${esc(P.notes[l.id])}</span></section>` : ''}`;
 }

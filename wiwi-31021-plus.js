@@ -115,7 +115,7 @@
       ['Bei einer Normalinvestition steigt die Kapitalwertfunktion mit dem Zins.', 0, 'Sie fällt.'],
       ['Aus r*(D) > r*(C) > i folgt eindeutig, dass D den höheren Kapitalwert hat.', 0, 'Projektgröße und Laufzeit unterscheiden sich; nur der Kapitalwert entscheidet.'],
       ['Für ein einzelnes Normalinvestitionsprojekt gilt: r* > i genau dann, wenn K > 0.', 1, 'Isolierte Vorteilhaftigkeit.'],
-      ['Bei ewiger Rente Z und Anfangsauszahlung A_{0} gilt r* = Z / A_{0}.', 1, 'Kapitalwert −A_{0} + Z/r = 0.']],
+      ['Bei ewiger Rente Z und Anfangsauszahlung A_{0} gilt r* = \\frac{Z}{A_{0}}.', 1, 'Kapitalwert −A_{0} + Z/r = 0.']],
     i9: [['Am unvollkommenen Kapitalmarkt fallen Soll- und Habenzins auseinander.', 1, 'Kernmerkmal.'],
       ['Welcher Zins in einer Periode gilt, hängt davon ab, ob das Konto zu Periodenbeginn im Haben oder im Soll steht.', 1, 'Kontokorrent-Logik.'],
       ['Am unvollkommenen Kapitalmarkt gibt es einen eindeutigen Kalkulationszins für alle Projekte.', 0, 'Der relevante Zins hängt vom Konto und damit vom Projekt ab.'],

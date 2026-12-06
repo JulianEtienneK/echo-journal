@@ -12,6 +12,25 @@
   const lsj = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } };
   const lsset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* blocked */ } };
   const e = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // formulas in cards from the learning paths (same notation as stb-pfad.js mf): \frac{a}{b}, \sqrt{x}, x^{…}, x_{…}, and the older ASCII forms √(…), x^(…), (A) / (B)
+  const fm = raw => {
+    const h = e(raw);
+    const grp = (s, i, o = '{', c = '}') => { if (s[i] !== o) return null; let d = 0; for (let j = i; j < s.length; j++) { if (s[j] === o) d++; else if (s[j] === c && --d === 0) return [s.slice(i + 1, j), j + 1]; } return null; };
+    const par = (s, i) => grp(s, i, '(', ')');
+    const walk = s => { let out = '', i = 0;
+      while (i < s.length) {
+        if (s.startsWith('\\frac', i)) { const a = grp(s, i + 5), b = a && grp(s, a[1]); if (a && b) { out += `<span class="mfrac"><span>${walk(a[0])}</span><span>${walk(b[0])}</span></span>`; i = b[1]; continue; } }
+        if (s.startsWith('\\sqrt', i)) { const a = grp(s, i + 5); if (a) { out += `√<span class="msqrt">${walk(a[0])}</span>`; i = a[1]; continue; } }
+        if (s[i] === '√' && s[i + 1] === '(') { const a = par(s, i + 1); if (a) { out += `√<span class="msqrt">${walk(a[0])}</span>`; i = a[1]; continue; } }
+        if (s[i] === '^' && s[i + 1] === '(' && i > 0) { const a = par(s, i + 1); if (a) { out += `<sup>${walk(a[0])}</sup>`; i = a[1]; continue; } }
+        if (s[i] === '(') { const a = par(s, i), m = a && s.slice(a[1]).match(/^\s?\/\s?\(/); if (m) { const b = par(s, a[1] + m[0].length - 1); if (b) { out += `<span class="mfrac"><span>${walk(a[0])}</span><span>${walk(b[0])}</span></span>`; i = b[1]; continue; } } }
+        if ((s[i] === '^' || s[i] === '_') && i > 0) { const tag = s[i] === '^' ? 'sup' : 'sub', a = grp(s, i + 1);
+          if (a) { out += `<${tag}>${walk(a[0])}</${tag}>`; i = a[1]; continue; }
+          const m = s.slice(i + 1).match(/^[−-]?[0-9A-Za-zα-ωµ*]+(?:[,.][0-9]+)?/); if (m) { out += `<${tag}>${m[0]}</${tag}>`; i += 1 + m[0].length; continue; } }
+        out += s[i]; i++; }
+      return out; };
+    return walk(h);
+  };
   const dk = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const MIN = 60000;
   // evening round: four blocks of 5 minutes; the window moves on block by block (Julian, 01.12.2026: 4 × 5 min incl. Comedy)
@@ -46,6 +65,7 @@
   .eu-btn{font:600 15px var(--f-body,system-ui);border:1px solid var(--line,#ddd);background:var(--surface,#fff);color:inherit;border-radius:14px;padding:12px;cursor:pointer}
   .eu-btn.p{background:var(--calm,#1B8173);color:#fff;border-color:transparent}
   .eu-a{background:rgba(27,129,115,.12);border-radius:12px;padding:10px 12px;line-height:1.5;white-space:pre-wrap}
+  .mfrac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 .15em;line-height:1.15}.mfrac>span:first-child{border-bottom:1px solid currentColor;padding:0 .2em .1em}.mfrac>span:last-child{padding:.1em .2em 0}.msqrt{border-top:1px solid currentColor;padding:0 .1em}
   .eu-box textarea,.eu-box input{width:100%;box-sizing:border-box;font:inherit;padding:10px 12px;border-radius:12px;border:1px solid var(--line,#ddd);background:var(--surface,#fff);color:inherit}
   .eu-muted{color:var(--muted,#666);font-size:13px;line-height:1.45}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
@@ -160,8 +180,8 @@
       if (M.i >= M.q.length) return finish();
       const c = M.q[M.i], it = c.it;
       box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><span class="eu-muted">🌅 Guten Morgen · ${Math.min(M.i + 1, M.q.length)}/${M.q.length}${c.again ? ' · noch einmal' : ''}</span><button class="eu-btn" style="padding:6px 10px" data-eu="later">Später</button></div>
-        <span class="eu-muted">${label(it.src)}</span><h2 style="font-size:19px;line-height:1.35">${e(it.q)}</h2>
-        ${M.shown ? `<div class="eu-a">${e(it.a)}</div><div class="eu-row"><button class="eu-btn" data-eu="no">Nicht gewusst</button><button class="eu-btn p" data-eu="yes">Gewusst</button></div>`
+        <span class="eu-muted">${label(it.src)}</span><h2 style="font-size:19px;line-height:1.35">${fm(it.q)}</h2>
+        ${M.shown ? `<div class="eu-a">${fm(it.a)}</div><div class="eu-row"><button class="eu-btn" data-eu="no">Nicht gewusst</button><button class="eu-btn p" data-eu="yes">Gewusst</button></div>`
           : `<span class="eu-muted">Erst aus dem Kopf beantworten, am besten halblaut, dann aufdecken.</span><button class="eu-btn p" data-eu="show">Aufdecken</button>`}
         <button data-eu="del" style="align-self:flex-start;background:none;border:0;color:var(--muted,#888);font:inherit;font-size:13px;cursor:pointer;padding:4px 0">🗑 Karte löschen</button>`;
       box.querySelector('[data-eu=later]').onclick = () => { const E2 = get(); E2.snooze = Date.now() + 2 * 60 * MIN; put(E2); o.remove(); };
