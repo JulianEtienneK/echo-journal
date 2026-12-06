@@ -23,6 +23,34 @@ function stopRun() {
 }
 const dayKeyOf = ts => { const d = new Date(ts); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 
+// Plan vs. actual (06.12.2026): the plan rises linearly from the start of exam prep to 100 % of the lessons on the exam date.
+// Actual = lessons learned / lessons in the path. Totals as fallback until a path has been opened once.
+const PLAN_START = '2026-12-01', TOTALS = { 31021: 21, 31071: 23, 55207: 30, 31681: 37 };
+function planOf(m) {
+  const P = LS.get('echo-wiwi-' + m.nr, null), meta = P && P.meta, total = (meta && meta.total) || TOTALS[m.nr] || 0, done = (meta && meta.done) || 0;
+  const d = s => new Date(s + 'T12:00').getTime(), now = d(today());
+  const soll = m.exam ? Math.max(0, Math.min(1, (now - d(PLAN_START)) / (d(m.exam) - d(PLAN_START)))) : null;
+  const weeks = m.exam ? Math.max(0.1, (d(m.exam) - now) / (7 * 864e5)) : null;
+  return { total, done, ist: total ? done / total : 0, soll, sollN: soll != null ? soll * total : null, perWeek: weeks ? Math.max(0, total - done) / weeks : null };
+}
+function planBar(ist, soll, col, h = 10) {
+  return `<div style="position:relative;height:${h}px;border-radius:${h}px;background:var(--line);overflow:visible">
+    <i style="position:absolute;left:0;top:0;bottom:0;width:${Math.min(100, ist * 100)}%;background:${col};border-radius:${h}px"></i>
+    ${soll != null ? `<i title="Soll heute" style="position:absolute;top:-4px;bottom:-4px;left:calc(${Math.min(100, soll * 100)}% - 1px);width:2px;background:var(--ink,#fff);border-radius:2px"></i>` : ''}</div>`;
+}
+const diffTxt = (done, sollN) => { if (sollN == null) return 'Klausurtermin fehlt, nur Ist'; const x = done - sollN; return Math.abs(x) < 0.5 ? 'genau im Plan' : x > 0 ? `${Math.round(x)} Lektion${Math.round(x) === 1 ? '' : 'en'} voraus` : `${Math.round(-x)} Lektion${Math.round(-x) === 1 ? '' : 'en'} im Rückstand`; };
+function planCard() {
+  const rows = WIWI.MODS.map(m => ({ m, p: planOf(m) }));
+  const withExam = rows.filter(r => r.p.soll != null), T = withExam.reduce((a, r) => a + r.p.total, 0), D = withExam.reduce((a, r) => a + r.p.done, 0), SN = withExam.reduce((a, r) => a + r.p.sollN, 0);
+  const pw = withExam.reduce((a, r) => a + r.p.perWeek, 0);
+  return `<section class="card"><div class="row spread"><h3>Fortschritt nach Plan</h3><span class="small muted">Soll: 100 % zur Klausur</span></div>
+    <div class="stack" style="gap:6px"><div class="row spread"><b>Alle Module mit Termin</b><span class="mono small">${D}/${T} · Ist ${Math.round(D / Math.max(1, T) * 100)} % · Soll ${Math.round(SN / Math.max(1, T) * 100)} %</span></div>
+      ${planBar(D / Math.max(1, T), SN / Math.max(1, T), 'var(--calm)', 12)}
+      <span class="small ${D >= SN - 0.5 ? '' : 'muted'}">${D - SN >= -0.5 ? '✓ ' : ''}${diffTxt(D, SN)} · nötig ab jetzt: ${pw.toFixed(1).replace('.', ',')} Lektionen pro Woche</span></div>
+    ${rows.map(({ m, p }) => `<div class="stack" style="gap:4px;margin-top:6px"><div class="row spread"><span class="small"><i class="dot" style="background:${m.col}"></i> ${m.nr}</span><span class="mono small muted">${p.done}/${p.total}${p.soll != null ? ` · Soll ${Math.round(p.sollN)}` : ''}</span></div>
+      ${planBar(p.ist, p.soll, m.col, 8)}<span class="small muted">${diffTxt(p.done, p.sollN)}${p.perWeek != null && p.done < p.total ? ` · ${p.perWeek.toFixed(1).replace('.', ',')}/Woche nötig` : ''}</span></div>`).join('')}
+    <span class="small muted">Farbiger Balken = gelernte Lektionen, weißer Strich = wo du heute laut Plan wärst (linear vom ${PLAN_START.split('-').reverse().join('.')} bis zum Klausurtag). Probeklausuren und Wiederholung kommen obendrauf; wer früher fertig ist, hat mehr Zeit dafür.</span></section>`;
+}
 function view() {
   const wk = WIWI.weekMin(), goal = WIWI.WEEK_GOAL_MIN, days = WIWI.weekDays(), dn = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
   const SRC = [...WIWI.MODS.map(m => ({ nr: m.nr, col: m.col, label: m.nr })), { nr: 'sonst', col: '#8a948f', label: 'Sonstiges' }];
@@ -53,6 +81,7 @@ function view() {
       <details><summary class="small muted">Zeit nachtragen</summary><div class="row" style="gap:8px;margin-top:8px"><select id="nr">${SRC.map(x => `<option value="${x.nr}" ${x.nr === sel ? 'selected' : ''}>${x.label}</option>`).join('')}</select><input type="number" id="addmin" min="1" max="600" placeholder="Min." style="max-width:90px"><button class="btn" data-act="add">Eintragen</button></div></details>
     </div>
     <span class="small muted">Zählt Pfade und Timer zusammen. Der StB-Pfad zählt nicht dazu.</span></section>
+  ${planCard()}
   <h3 style="margin:8px 4px 0">Module</h3>
   ${WIWI.MODS.map(modCard).join('')}
   <details class="card"><summary>So lernst du hier</summary><div class="stack small" style="gap:6px;line-height:1.5;margin-top:8px">
