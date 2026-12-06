@@ -1,6 +1,6 @@
 /* Echo · Comedy-Session: Humor trainieren, indem man Witze auseinandernimmt.
    Pro Moment: Was war es? → Welche Erwartung hat das Setup gebaut? → Wie wurde sie gebrochen (Technik)? → Warum ist es lustig?
-   Danach optional: eine eigene Pointe zu einem Setup drehen. Zwei analysierte Momente oder eine Challenge = Session erledigt; läuft als Teil der Eule-Abendrunde. Seit 04.12.2026 keine Wiederholungskarten mehr in der Eule-Morgenrunde (Julians Wunsch).
+   Danach optional: eine eigene Pointe zu einem Setup drehen. Zwei analysierte Momente oder eine Challenge = Session erledigt; seit 06.12.2026 nicht mehr Teil der Eule-Abendrunde, eigenständig im Spiele-Tab. Seit 04.12.2026 keine Wiederholungskarten mehr in der Eule-Morgenrunde (Julians Wunsch).
    Keine Wiederholungskarten mehr in Eules Morgenrunde (Julian, 04.12.2026).
    Grundlage: Inkongruenz-Auflösung (Setup baut eine Annahme, die Pointe enthüllt eine zweite Deutung) und Benign Violation (eine Verletzung, die zugleich harmlos ist).
    Storage: 'echo-comedy' (in Echos Sicherung). Needs tools-common.js. */
@@ -144,7 +144,7 @@ function viewTwist() {
 
 const mmss = n => Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0');
 function viewChallenge() {
-  if (!T.id) return `${topBar(true)}<div class="stack"><span class="eyebrow">Zählt zur Eule</span><h1>✏️ Challenge</h1><p class="muted">Eine Technik, so viele Ideen wie möglich. Bewertet wird nicht; danach markierst du nur die beste. Menge schlägt Qualität, denn gute Pointen kommen fast immer erst nach den naheliegenden.</p></div>
+  if (!T.id) return `${topBar(true)}<div class="stack"><span class="eyebrow">Comedy</span><h1>✏️ Challenge</h1><p class="muted">Eine Technik, so viele Ideen wie möglich. Bewertet wird nicht; danach markierst du nur die beste. Menge schlägt Qualität, denn gute Pointen kommen fast immer erst nach den naheliegenden.</p></div>
     <button class="btn primary" data-act="chrand">🎲 Zufällige Challenge</button>
     <div class="stack">${CH.map(c => `<button class="card hub" data-act="chpick" data-v="${c[0]}" style="text-align:left"><div class="row"><span class="em">${c[1]}</span><div class="stack" style="gap:0"><h3>${esc(c[2])}</h3><span class="small muted">${esc(c[3])}</span></div></div></button>`).join('')}</div>`;
   const c = CH.find(x => x[0] === T.id);

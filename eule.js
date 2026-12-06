@@ -1,4 +1,4 @@
-/* Echo · Eule: a short learning window before sleep: the evening round is Spanisch, StB-Pfad, King's College and Comedy, 5 minutes each (extendable), and a morning recall of everything learned in it.
+/* Echo · Eule: a short learning window before sleep: the evening round is Spanisch, StB-Pfad and King's College, 5 minutes each (Comedy taken out again on 06.12.2026: too heady before sleep) (extendable), and a morning recall of everything learned in it.
    Why: sleep after learning consolidates facts, and relearning the next morning makes it stick with less effort (Mazza et al. 2016).
    Storage 'echo-eule' = { cur: {start, end, items} | null, sessions: [{id, start, end, after, items, done, res}], snooze, updated }.
    Item = { src: 'stb'|'med'|'quiz:<bank>'|'wege'|'frei', q, a, ref, t }. Pages call EULE.push(item); it only records while a window is open.
@@ -33,9 +33,9 @@
   };
   const dk = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const MIN = 60000;
-  // evening round: four blocks of 5 minutes; the window moves on block by block (Julian, 01.12.2026: 4 × 5 min incl. Comedy)
+  // evening round: three blocks of 5 minutes; the window moves on block by block (Julian, 01.12.2026: 4 × 5 incl. Comedy; 06.12.2026: Comedy out, 3 × 5)
   const BLOCK = 5;
-  const ROUND = [['es', 'spanisch.html', '🇪🇸', 'Spanisch', 'Vokabeln oder Grammatik'], ['stb', 'stb-pfad.html#heute', '⚖️', 'Steuerberater', 'StB-Pfad: fällige Karten oder nächste Lektion'], ['kcl', 'kcl.html', '🎓', "King's College", 'Paper von Rodriguez-Mateos lesen, Karten daraus'], ['comedy', 'comedy.html', '😂', 'Comedy', 'Momente zerlegen oder eine Challenge schreiben']];
+  const ROUND = [['es', 'spanisch.html', '🇪🇸', 'Spanisch', 'Vokabeln oder Grammatik'], ['stb', 'stb-pfad.html#heute', '⚖️', 'Steuerberater', 'StB-Pfad: fällige Karten oder nächste Lektion'], ['kcl', 'kcl.html', '🎓', "King's College", 'Paper von Rodriguez-Mateos lesen, Karten daraus']];
   // review opens at the next 4 am after the window, and at least 3 hours after it ended (a night in between)
   function afterOf(end) { const d = new Date(end); d.setHours(4, 0, 0, 0); if (d.getTime() <= end) d.setDate(d.getDate() + 1); return Math.max(d.getTime(), end + 3 * 60 * MIN); }
   function xp(n) {
@@ -103,7 +103,7 @@
   function choose() {
     const E = get(), done = E.cur ? (E.cur.done || []).concat(E.cur.topic && E.cur.end <= Date.now() ? [E.cur.topic] : []) : [], now = E.cur && E.cur.end > Date.now() ? E.cur.topic : null;
     const L = [['medizin.html', '🩺', 'Medizin', 'Lernrunde Anatomie, Krankheiten, Stoffwechsel'],       ['spiele.html#quiz-ernmed', '🥗', 'Ernährungsmedizin-Quiz', ''], ['spiele.html#quiz-steuer', '🧾', 'Steuer-Fallquiz', ''], ['wege.html', '🪷', 'Buddhismus und Stoa', '']];
-    const o = ov(`<h2>🦉 Abendrunde · 4 × 5 Minuten</h2><span class="eu-muted">Was du dabei neu lernst oder falsch hast, fragt Echo dich morgen früh ab. Nach 5 Minuten schlägt Eule den nächsten Block vor.</span>
+    const o = ov(`<h2>🦉 Abendrunde · 3 × 5 Minuten</h2><span class="eu-muted">Was du dabei neu lernst oder falsch hast, fragt Echo dich morgen früh ab. Nach 5 Minuten schlägt Eule den nächsten Block vor.</span>
       ${ROUND.map(r => `<a class="eu-opt hi" href="${r[1]}" data-topic="${r[0]}" style="${done.includes(r[0]) ? 'opacity:.55' : ''}"><span style="font-size:30px">${r[2]}</span><span><b>${r[3]} · 5 min${done.includes(r[0]) ? ' ✓' : now === r[0] ? ' · läuft' : ''}</b><small>${r[4]}</small></span></a>`).join('')}
       <details><summary class="eu-muted" style="cursor:pointer">Stattdessen etwas anderes</summary><div style="display:grid;gap:8px;margin-top:8px">
       ${L.map(x => `<a class="eu-opt" href="${x[0]}"><span style="font-size:22px">${x[1]}</span><span><b>${x[2]}</b>${x[3] ? `<small>${x[3]}</small>` : ''}</span></a>`).join('')}
