@@ -27,6 +27,8 @@ const doneL = () => LESSONS.filter(l => P.done[l.id]);
 for (const l of LESSONS) if (P.done[l.id]) for (const id of l.cards.map((_, i) => l.id + ':c' + i)) if (!P.cards[id]) P.cards[id] = { b: 0, due: new Date().toISOString().slice(0, 10), n: 0, lapses: 0 };
 
 /* ---------- cards ---------- */
+// context line for Eule cards (07.12.2026: "Was hemmt den Ablauf?" alone was ambiguous): path, lesson title, norms
+function ctxOf(lid) { const l = LBY[lid]; return [l ? l.t : '', l && l.norms && l.norms.length ? l.norms.slice(0, 2).join(', ') : ''].filter(Boolean).join(' · '); }
 function cardDef(id) {
   const [lid, k] = id.split(':'), l = LBY[lid]; if (!l) return null;
   const i = +k.slice(1);
@@ -540,7 +542,7 @@ async function askSend(text) {
     ASK.msgs.push({ role: 'assistant', content: ans, shown });
     if (m) { ASK.card = [m[1].trim(), m[2].trim()]; ASK.saved = false; }
     P.qa.push({ d: today(), lid: ASK.lid, q: text, a: shown }); save(); gainXP(CFG.xp + '-frage', 10);
-    window.EULE && EULE.push({ src: CFG.src, q: m ? ASK.card[0] : text, a: m ? ASK.card[1] : shown.slice(0, 600) });
+    window.EULE && EULE.push({ src: CFG.src, q: m ? ASK.card[0] : text, a: m ? ASK.card[1] : shown.slice(0, 600), ctx: ASK.lid ? ctxOf(ASK.lid) : '' });
   } catch (e) { ASK.err = 'Keine Antwort: ' + e.message; ASK.msgs.pop(); ASK.retry = text; }
   ASK.busy = false; askDraw();
 }
@@ -603,7 +605,7 @@ function viewDrill() {
 function drillScore(ok) {
   const st = P.drills || (P.drills = {}), x = st[DR.d.id] || (st[DR.d.id] = { n: 0, ok: 0 }); x.n++; FOCUS.rushed = false; if (ok) { x.ok++; gainXP(CFG.xp, 20); } scored(ok ? 2 : 0, [0, 0, 0]);
   track('drill:' + DR.d.id, ok ? 2 : 0, { t: DR.d.t, k: 'drill' });
-  if (!ok) window.EULE && EULE.push({ src: CFG.src, q: DR.task.q, a: (DR.d.fx ? 'Formel: ' + DR.d.fx + '\n' : '') + 'Eingesetzt: ' + DR.task.steps.join('\n') + '\nErgebnis: ' + fmtN(DR.task.a, DR.task.dec ?? 2) + (DR.task.unit ? ' ' + DR.task.unit : '') });
+  if (!ok) window.EULE && EULE.push({ src: CFG.src, ctx: ['Rechentrainer', DR.d.t].filter(Boolean).join(' · '), q: DR.task.q, a: (DR.d.fx ? 'Formel: ' + DR.d.fx + '\n' : '') + 'Eingesetzt: ' + DR.task.steps.join('\n') + '\nErgebnis: ' + fmtN(DR.task.a, DR.task.dec ?? 2) + (DR.task.unit ? ' ' + DR.task.unit : '') });
   act(); save();
 }
 
@@ -712,7 +714,7 @@ const val = id => { const el = document.getElementById(id); return el ? el.value
 function finishLesson() {
   const l = SS.L; P.done[l.id] = today(); if (SS.note) P.notes[l.id] = SS.note;
   for (const id of lessonCards(l)) if (!P.cards[id]) P.cards[id] = { b: 0, due: addDays(1), n: 1, lapses: 0, last: today() };
-  for (const id of lessonCards(l)) { const c = cardDef(id); if (c) window.EULE && EULE.push({ src: CFG.src, q: c.q, a: c.a, ref: id }); }
+  for (const id of lessonCards(l)) { const c = cardDef(id); if (c) window.EULE && EULE.push({ src: CFG.src, q: c.q, a: c.a, ref: id, ctx: ctxOf(c.lid) }); }
   act(); save(); gainXP(CFG.xp, 120); SS.xp += 120; SS.k = 6;
 }
 app.addEventListener('click', e => {
@@ -762,7 +764,7 @@ app.addEventListener('click', e => {
     if (!it.retry) { const cd = cardDef(it.id); track(it.id, r, { t: cd.q, lid: cd.lid, k: 'card' }); }
     if (SS.conf === 'sure' && !it.retry) { P.cal.n++; if (r === 2) P.cal.hit++; else P.cal.over++; }
     if (r === 0) SS.queue.push({ id: it.id, retry: true }); // successive relearning: back into this session
-    if (r < 2 && !it.retry) { const c = cardDef(it.id); window.EULE && EULE.push({ src: CFG.src, q: c.q, a: c.a, ref: it.id }); }
+    if (r < 2 && !it.retry) { const c = cardDef(it.id); window.EULE && EULE.push({ src: CFG.src, q: c.q, a: c.a, ref: it.id, ctx: ctxOf(c.lid) }); }
     if (!it.retry) { const d = P.days[today()] || (P.days[today()] = { sec: 0, rev: 0 }); d.rev = (d.rev || 0) + 1; scored(r, [2, 4, 8]); }
     act(); save(); SS.i++; SS.shown = false; SS.typed = ''; SS.conf = null; SS.navRes = null;
     if (r < 2) SS.slip = true;
@@ -780,7 +782,7 @@ app.addEventListener('click', e => {
     const l = SS.L, st = l.case.steps[SS.step], key = l.id + ':s' + SS.step, r = +v;
     track(key, r, { t: st[0], lid: l.id, k: 'step' });
     stepCard(key, l.id, 'Fall: ' + l.case.sv.slice(0, 260) + (l.case.sv.length > 260 ? ' …' : '') + '\n→ ' + st[0], st[1], r);
-    if (r < 2) window.EULE && EULE.push({ src: CFG.src, q: 'Fall: ' + l.case.sv.slice(0, 220) + '\n→ ' + st[0], a: st[1] });
+    if (r < 2) window.EULE && EULE.push({ src: CFG.src, ctx: ctxOf(l.id), q: 'Fall: ' + l.case.sv.slice(0, 220) + '\n→ ' + st[0], a: st[1] });
     scored(r, [1, 3, 6]); act(); save(); SS.open = false; SS.step++; render(); return;
   }
   if (a === 'calc') { const out = document.getElementById('calcout'), g = val('guess'); if (out) out.innerHTML = calcHTML(g) || '<div class="calcout small muted">Keine Rechnung erkannt. Beispiel: 100.000 · ANF(5 %; 10)</div>'; return; }
