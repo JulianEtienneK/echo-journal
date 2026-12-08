@@ -51,6 +51,7 @@ function home() {
   return `<div class="topbar"><a class="link" href="index.html">← Echo</a></div>
   <header class="stack" style="gap:4px"><span class="eyebrow">Masterarbeit · King's College London</span><h1>🎓 Paper-Abend</h1>
     <span class="small muted">5 Minuten lesen, 3–5 Sätze in eigenen Worten, daraus Karten. ${nRead}/${PAPERS.length} gelesen · ${nC} Karten · ${wk} min diese Woche</span></header>
+  ${prepCard()}
   ${d ? `<button class="card" data-act="rev" style="text-align:left;border:2px solid var(--gold)"><div class="row spread"><b>🔁 ${d} Karte${d === 1 ? '' : 'n'} fällig</b><span class="small muted">zuerst, 1–2 Minuten</span></div></button>` : ''}
   <section class="card" style="border:2px solid var(--calm)"><span class="eyebrow">Heute lesen</span><h3 style="line-height:1.3">${esc(p.t)}</h3>
     <span class="small muted">${esc(p.a)} · ${esc(p.j)} ${p.y}</span><span class="small">${esc(p.why)}</span>
@@ -87,7 +88,43 @@ function review() {
     ${REV.shown ? `<div class="ans" style="white-space:pre-wrap">${esc(c.a)}</div><div class="row" style="gap:8px"><button class="btn grow" data-act="r0">Nicht gewusst</button><button class="btn primary grow" data-act="r1">Gewusst</button></div>` : `<span class="small muted">Erst aus dem Kopf, dann aufdecken.</span><button class="btn primary" data-act="show">Aufdecken</button>`}</section>`;
 }
 
-function render() { app.innerHTML = V.view === 'read' ? read() : V.view === 'rev' ? review() : home(); }
+/* ---------- Gesprächsvorbereitung (kcl-prep.js): Tagesplan, Forschung kompakt, Pitch, Fragen, Orga ---------- */
+const PREP = window.KCL_PREP || null;
+const prepOn = () => PREP && today() <= PREP.bis;
+const prepDay = () => (PREP.tage.find(t => t[0] === today()) || PREP.tage.find(t => t[0] > today()) || PREP.tage[PREP.tage.length - 1]);
+const pst = () => (S.prep = S.prep || { done: {}, pitch: '', ideen: '', notes: '', star: {} });
+function prepCard() {
+  if (!prepOn()) return '';
+  const d = prepDay(), P2 = pst(), done = d[4].filter(t => P2.done[d[0] + ':' + t[0]]).length;
+  return `<button class="card" data-act="prep" style="text-align:left;border:2px solid var(--gold)"><div class="row spread"><b>🗓 ${esc(PREP.titel)}</b><span class="small muted">${esc(PREP.wann)}</span></div>
+    <span class="small">Heute (${esc(d[1])}): ${esc(d[2])} · ${done}/${d[4].length} erledigt</span></button>`;
+}
+function prep() {
+  const P2 = pst(), td = today(), pl = pid => { const p = PBY[pid]; return p ? `<button class="link small" data-act="read" data-v="${pid}">${esc(p.t.length > 60 ? p.t.slice(0, 58) + '…' : p.t)}</button>` : ''; };
+  const day = t => { const isT = t[0] === td, past = t[0] < td, n = t[4].filter(x => P2.done[t[0] + ':' + x[0]]).length;
+    return `<details class="card" ${isT ? 'open' : ''} style="gap:8px;${isT ? 'border:2px solid var(--calm)' : past ? 'opacity:.7' : ''}"><summary><b>${esc(t[1])}</b> <span class="small muted">· ${esc(t[2])} · ${n}/${t[4].length}</span></summary>
+      <div class="stack" style="gap:8px;margin-top:8px">${t[3] ? `<span class="small">🗣 ${esc(t[3])}. Schreib mir morgens einfach „Interview“.</span>` : ''}
+      ${t[4].map(x => `<label class="row small" style="gap:10px;align-items:flex-start"><input type="checkbox" data-act="ptask" data-v="${t[0]}:${x[0]}" ${P2.done[t[0] + ':' + x[0]] ? 'checked' : ''}><span>${esc(x[1])} <span class="muted">· ${x[2]} min</span></span></label>`).join('')}</div></details>`; };
+  return `<div class="topbar"><button class="link" data-act="home">← Paper-Abend</button><span class="small muted">${esc(PREP.wann)}</span></div>
+  <header class="stack" style="gap:4px"><span class="eyebrow">Vorbereitung · 30 min pro Tag</span><h1>🗓 ${esc(PREP.titel)}</h1>
+    <span class="small muted">Ziele: ${PREP.ziele.map(esc).join(' · ')}</span></header>
+  ${PREP.tage.map(day).join('')}
+  <details class="card"><summary><b>🔬 Ihre Forschung kompakt</b></summary><div class="stack" style="gap:12px;margin-top:8px">
+    ${PREP.kompakt.map(([t, x, ps]) => `<div class="stack" style="gap:4px"><b class="small">${esc(t)}</b><span class="small" style="line-height:1.55">${esc(x)}</span>${ps.map(pl).join('')}</div>`).join('')}
+    <div class="stack" style="gap:4px"><b class="small">Methoden-Werkzeugkasten</b>${PREP.methoden.map(m => `<span class="small">• ${esc(m)}</span>`).join('')}</div></div></details>
+  <details class="card"><summary><b>🎤 Dein Pitch (Englisch, ca. 60 Sekunden)</b></summary><div class="stack" style="gap:8px;margin-top:8px">
+    ${PREP.pitch_hilfe.map(h => `<span class="small muted">• ${esc(h)}</span>`).join('')}
+    <textarea id="pitch" rows="7" placeholder="Hi Ana, I'm Julian …">${esc(P2.pitch || '')}</textarea>
+    <span class="small muted mono">${(P2.pitch || '').split(/\s+/).filter(Boolean).length} Wörter · 60 Sekunden ≈ 130–150 Wörter</span>
+    <div class="row" style="gap:8px"><button class="btn grow" data-act="pspeak">🔊 Vorlesen</button>${hasAI() ? `<button class="btn grow" data-act="ppolish">✨ Feedback</button>` : ''}</div>
+    ${P2.pfb ? `<div class="small" style="white-space:pre-wrap;line-height:1.5;background:var(--line);padding:10px;border-radius:10px">${esc(P2.pfb)}</div>` : ''}</div></details>
+  <details class="card"><summary><b>💡 Deine Themenideen</b></summary><textarea id="ideen" rows="5" style="margin-top:8px" placeholder="1. … (Frage, Design, Endpunkt)">${esc(P2.ideen || '')}</textarea></details>
+  <details class="card"><summary><b>❓ Fragen an sie</b> <span class="small muted">· ⭐ = Top 5</span></summary><div class="stack" style="gap:10px;margin-top:8px">
+    ${PREP.fragen.map(([g, qs], gi) => `<div class="stack" style="gap:4px"><b class="small">${esc(g)}</b>${qs.map((q, qi) => { const k = gi + '.' + qi; return `<button class="small" data-act="pstar" data-v="${k}" style="text-align:left;background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:2px 0">${P2.star[k] ? '⭐' : '☆'} ${esc(q)}</button>`; }).join('')}</div>`).join('')}</div></details>
+  <details class="card"><summary><b>📋 Organisatorisches</b></summary><div class="stack" style="gap:6px;margin-top:8px">${PREP.orga.map((o, i) => `<label class="row small" style="gap:10px"><input type="checkbox" data-act="porga" data-v="${i}" ${(P2.orga || {})[i] ? 'checked' : ''}><span>${esc(o)}</span></label>`).join('')}</div></details>
+  <details class="card" ${td >= PREP.datum ? 'open' : ''}><summary><b>📝 Nach dem Gespräch</b></summary><textarea id="pnotes" rows="5" style="margin-top:8px" placeholder="Ergebnis in drei Sätzen, nächste Schritte, Termine">${esc(P2.notes || '')}</textarea></details>`;
+}
+function render() { app.innerHTML = V.view === 'read' ? read() : V.view === 'rev' ? review() : V.view === 'prep' ? prep() : home(); }
 
 const SYS = 'Du erstellst Lernkarten (Spaced Repetition) auf Deutsch für einen Masterstudenten der Ernährungsmedizin, der seine Masterarbeit bei Prof. Ana Rodriguez-Mateos am King\'s College London vorbereitet ((Poly)phenole, Gefäßfunktion, kardiometabolische und psychische Gesundheit). Grundlage sind das Abstract und seine eigenen Notizen. Erstelle 4 bis 6 Karten: Design und Stichprobe, Intervention und Dosis, Hauptergebnis mit Zahl, Mechanismus oder Biomarker, Limitation, Bedeutung für seine Arbeit. Fragen eindeutig, Antworten kurz (höchstens 2 Sätze), nur was im Abstract oder in den Notizen steht, nichts erfinden. Englische Fachbegriffe beibehalten (FMD, metabolites). Antworte NUR mit einem JSON-Array [{"q": "...", "a": "..."}].';
 
@@ -95,6 +132,18 @@ app.addEventListener('click', async ev => {
   const b = ev.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act, v = b.dataset.v;
   const keepNotes = () => { const t = document.getElementById('notes'); if (t && V.pmid) { (S.papers[V.pmid] = S.papers[V.pmid] || {}).notes = t.value; save(); } };
   if (a === 'home') { keepNotes(); V = { view: 'home' }; DRAFT = null; render(); return; }
+  if (a === 'prep') { V = { view: 'prep' }; render(); scrollTo(0, 0); return; }
+  if (a === 'ptask') { const P2 = pst(); P2.done[v] = b.checked; save(); if (b.checked) gainXP('kcl', 5); render(); return; }
+  if (a === 'porga') { const P2 = pst(); (P2.orga = P2.orga || {})[v] = b.checked; save(); return; }
+  if (a === 'pstar') { const P2 = pst(); P2.star[v] = !P2.star[v]; save(); render(); return; }
+  if (a === 'pspeak') { const t = (pst().pitch || '').trim(); if (!t || !window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'en-GB'; const vv = speechSynthesis.getVoices().filter(x => /^en/i.test(x.lang)).sort((x, y) => /natural|online|google/i.test(y.name) - /natural|online|google/i.test(x.name))[0]; if (vv) u.voice = vv; speechSynthesis.speak(u); return; }
+  if (a === 'ppolish') {
+    const P2 = pst(), t = (P2.pitch || '').trim(); if (!t) { toast('Erst einen Entwurf schreiben'); return; }
+    P2.pfb = 'Feedback kommt …'; render(); const st = LS.get('echo-settings', {});
+    try { P2.pfb = (await askAI('You coach a German master student preparing a first call with Prof. Ana Rodriguez-Mateos (King\'s College London, (poly)phenols, vascular, cognitive and mental health). Give honest, specific feedback on his 60-second spoken self-introduction: what works, what to cut, unclear or unidiomatic English (quote and correct up to three phrases). Then give an improved version of the same length that still sounds like him, natural spoken English, no buzzwords. Answer in German for the feedback, English for the improved version. No markdown.', [{ role: 'user', content: t.slice(0, 3000) }], 1200, st.fastModel || 'claude-haiku-5-5')).trim(); }
+    catch (e2) { P2.pfb = 'Feedback ging nicht: ' + e2.message; }
+    save(); render(); return;
+  }
   if (a === 'pick') { S.cur = v; save(); render(); scrollTo(0, 0); return; }
   if (a === 'read') { S.cur = v; V = { view: 'read', pmid: v }; T0 = Date.now(); DRAFT = null; save(); render(); scrollTo(0, 0); return; }
   if (a === 'mic') { dictate('de-DE', t => { const el = document.getElementById('notes'); if (el) el.value = (el.value ? el.value + ' ' : '') + t; keepNotes(); }); return; }
@@ -133,5 +182,6 @@ app.addEventListener('click', async ev => {
     save(); gainXP('kcl', ok ? 3 : 1); REV.i++; REV.shown = false; render(); return;
   }
 });
-app.addEventListener('input', ev => { if (ev.target.id === 'notes' && V.pmid) { (S.papers[V.pmid] = S.papers[V.pmid] || {}).notes = ev.target.value; save(); } });
+app.addEventListener('input', ev => { const pk = { pitch: 'pitch', ideen: 'ideen', pnotes: 'notes' }[ev.target.id]; if (pk) { pst()[pk] = ev.target.value; save(); return; }
+ if (ev.target.id === 'notes' && V.pmid) { (S.papers[V.pmid] = S.papers[V.pmid] || {}).notes = ev.target.value; save(); } });
 render();

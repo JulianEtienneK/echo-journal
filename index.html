@@ -2774,10 +2774,11 @@ async function autoGoals() {
     const E = LS.get('echo-eule', null) || {}, t0 = parseDay(td).getTime();
     const euleMin = [...(E.sessions || []), ...(E.cur ? [E.cur] : [])].filter(s => s.start >= t0).reduce((a, s) => a + Math.max(0, Math.min(s.end, Date.now()) - s.start), 0) / 60000;
     const vp = vplanData().days[td] === 'ok';
+    const kp = ((LS.get('echo-kcl', null) || {}).prep || {}).done || {}, kpN = Object.keys(kp).filter(k => k.startsWith(td + ':') && kp[k]).length; // KCL prep: two tasks of today's plan done
     let ch = false;
     for (const it of g.items) {
       if (it.kind !== 'days' || it.days[ti]) continue;
-      const hit = (/StB/i.test(it.text) && (stb.sec || 0) >= min(it) * 60) || (/Eule/i.test(it.text) && euleMin >= 15) || (/Videos nach Plan/i.test(it.text) && vp);
+      const hit = (/StB/i.test(it.text) && (stb.sec || 0) >= min(it) * 60) || (/Eule/i.test(it.text) && euleMin >= 15) || (/Videos nach Plan/i.test(it.text) && vp) || (/Vorbereitung Gespräch KCL/i.test(it.text) && kpN >= 2);
       if (hit) { it.days[ti] = true; ch = true; }
     }
     if (ch) { await DB.put('goals', g); render(); }
