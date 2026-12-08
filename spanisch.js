@@ -69,7 +69,7 @@ function answer(val, easy) {
   else { const r = checkProd(it.w, val); ok = r.ok; note = r.note || ''; setWord(it.w, ok, 'prod'); rate(it.w.b, ok, 'prod'); }
   if (ok) s.ok++; s.ans = { ok, val, note, easy }; s.log.push({ es: it.w.es, ok }); saveES(); render();
   if (!easy && (!ok || it.kind === 'mc') && window.EULE) EULE.push({ src: 'es', q: 'Spanisch: ' + it.w.de, a: it.w.es, ref: it.w.es });
-  if (it.kind === 'mc' || !ok) say(it.w.es);
+  say(it.w.es); // always, also when the answer was right (08.12.2026)
 }
 function nextCard() { const s = S.sess; s.ans = null; s.i++; S.note = ''; if (!curItem()) finishSession(); else render(); setTimeout(() => document.getElementById('vin')?.focus(), 30); }
 function finishSession() {
