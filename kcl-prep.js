@@ -97,6 +97,13 @@ window.KCL_PREP = {
    ]
   ],
   [
+   "Nebenbei: PhD",
+   [
+    "Out of curiosity: how do PhD positions usually come about in your group – advertised studentships, or students who already did their master’s project with you?",
+    "When would someone typically start applying, and is funding usually through a doctoral training programme or through a project grant?"
+   ]
+  ],
+  [
    "Nächster Schritt",
    [
     "Could we agree on a rough topic and a next step, for example a one-page proposal by mid-January?"
