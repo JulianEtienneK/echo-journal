@@ -2798,12 +2798,12 @@ async function autoGoals() {
     const stb = ((LS.get('echo-stbpfad', null) || {}).days || {})[td] || {};
     const E = LS.get('echo-eule', null) || {}, t0 = parseDay(td).getTime();
     const euleMin = [...(E.sessions || []), ...(E.cur ? [E.cur] : [])].filter(s => s.start >= t0).reduce((a, s) => a + Math.max(0, Math.min(s.end, Date.now()) - s.start), 0) / 60000;
-    const vp = vplanData().days[td] === 'ok';
+    const vp = vplanData().days[td] === 'ok', wa = !!(((LS.get('echo-kompass', null) || {}).intent || {})[td]);
     const kp = ((LS.get('echo-kcl', null) || {}).prep || {}).done || {}, kpN = Object.keys(kp).filter(k => k.startsWith(td + ':') && kp[k]).length; // KCL prep: two tasks of today's plan done
     let ch = false;
     for (const it of g.items) {
       if (it.kind !== 'days' || it.days[ti]) continue;
-      const hit = (/StB/i.test(it.text) && (stb.sec || 0) >= min(it) * 60) || (/Eule/i.test(it.text) && euleMin >= 15) || (/Videos nach Plan/i.test(it.text) && vp) || (/Vorbereitung Gespräch KCL/i.test(it.text) && kpN >= 2);
+      const hit = (/StB/i.test(it.text) && (stb.sec || 0) >= min(it) * 60) || (/Eule/i.test(it.text) && euleMin >= 15) || (/Videos nach Plan/i.test(it.text) && vp) || (/Vorbereitung Gespräch KCL/i.test(it.text) && kpN >= 2) || (/Wertearbeit/i.test(it.text) && wa);
       if (hit) { it.days[ti] = true; ch = true; }
     }
     if (ch) { await DB.put('goals', g); render(); }
@@ -3044,7 +3044,7 @@ document.addEventListener('click', async e => {
       const K = LS.get('echo-kompass', null) || {}; K.intent = K.intent || {};
       for (const k of Object.keys(K.intent)) if (k < dayKey(addDays(new Date(), -60))) delete K.intent[k];
       K.intent[today()] = { area: $('#waArea').value, text: text.slice(0, 300), urge: ($('#waUrge').value || '').trim().slice(0, 300), at: Date.now() };
-      K.updated = Date.now(); LS.set('echo-kompass', K); WA_DRAFT = null; toast('🧭 Festgelegt', 'ok'); afterChange(); break; }
+      K.updated = Date.now(); LS.set('echo-kompass', K); WA_DRAFT = null; toast('🧭 Festgelegt', 'ok'); afterChange(); autoGoals().catch(() => {}); break; }
     case 'wa-edit': { const K = LS.get('echo-kompass', null) || {}; WA_DRAFT = (K.intent || {})[today()] || null; if (K.intent) delete K.intent[today()]; K.updated = Date.now(); LS.set('echo-kompass', K); render(); break; }
     case 'wa-done': { const K = LS.get('echo-kompass', null) || {}, it = (K.intent || {})[today()]; if (!it) break;
       K.steps = K.steps || []; K.steps.push({ id: uid(), date: today(), area: it.area, text: it.text, edge: false, fromIntent: true }); K.updated = Date.now(); LS.set('echo-kompass', K);
@@ -3200,8 +3200,10 @@ if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListen
   // Deleting one in a week keeps it deleted for that week; the next week gets it again.
   {
     const STANDING = [[/StB|Steuerberat/i, '+ ⚖️ StB-Pfad · 30 min täglich'], [/Eule/i, "+ 🦉 Eule-Abendrunde · täglich 3 × 5 min (Spanisch, StB, King's College)"], ...(weekStart() >= '2026-11-30' && weekStart() <= '2026-12-28' ? [[/Videos nach Plan/i, '+ 🎬 Videos nach Plan · täglich']] : []),
-      [/\bNM\b|Nutrition/i, '+ 🥗 NM · 30 min täglich'], [/Meditation/i, '+ 🧘 Meditation · täglich'], [/WiWi/i, '+ 🎓 WiWi · 2 h pro Woche']];
+      [/\bNM\b|Nutrition/i, '+ 🥗 NM · 30 min täglich'], [/Meditation/i, '+ 🧘 Meditation oder 🧭 Wertearbeit · täglich'], [/WiWi/i, '+ 🎓 WiWi · 2 h pro Woche']];
     const wk = weekStart(), sf = 'echo-standing2-' + wk;
+    { const w = S.goals[wk], f6 = 'echo-standing6-' + wk; // 11.12.2026: Wertearbeit counts instead of (or next to) meditation; rename in place, ticks stay
+      if (w && !LS.get(f6, false)) { let ch = false; for (const x of w.items) if (/Meditation/i.test(x.text) && !/Wertearbeit/i.test(x.text)) { x.text = '🧘 Meditation oder 🧭 Wertearbeit · täglich'; ch = true; } if (ch) await DB.put('goals', w); LS.set(f6, true); } }
     { const w = S.goals[wk], f5 = 'echo-standing5-' + wk; // 06.12.2026: Eule without Comedy (3 × 5): replace this week's old Eule goal text in place, ticks stay
       if (w && !LS.get(f5, false)) { let ch = false; for (const x of w.items) if (/Eule/i.test(x.text) && /4 × 5/.test(x.text)) { x.text = "🦉 Eule-Abendrunde · täglich 3 × 5 min (Spanisch, StB, King's College)"; ch = true; } if (ch) await DB.put('goals', w); LS.set(f5, true); } }
     { const w = S.goals[wk], f4 = 'echo-standing4-' + wk; // 04.12.2026: Spanisch runs as 5 min inside the Eule round, no separate goal
