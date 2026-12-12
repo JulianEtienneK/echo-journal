@@ -1390,6 +1390,7 @@ function viewToday() {
   ${statStrip(st)}
   ${vplanCard(false)}
   ${kommCard()}
+  ${briefingCard()}
   ${witzCard()}
   <section class="hero">
     <canvas id="heroWave" aria-hidden="true"></canvas>
@@ -1399,7 +1400,7 @@ function viewToday() {
     <div class="micwrap"><button class="micbtn" data-act="record" aria-label="${esc(t('record'))}">${icon('mic')}</button></div>
     <p class="small muted" style="position:relative;max-width:34ch">${esc(t('recordHint'))}</p>
   </section>
-  ${(() => { const hh = new Date().getHours(), rd = window.EULE ? EULE.ready() : 0, on = window.EULE && EULE.active(); if (rd) return `<button class="card" onclick="EULE.morning(true)" style="text-align:left;border:2px solid var(--gold)"><div class="row"><span style="font-size:28px">🌅</span><div class="stack grow" style="gap:0"><h3>${S.set.lang === 'de' ? 'Von gestern Abend' : 'From last night'}</h3><span class="small muted">${rd} ${S.set.lang === 'de' ? 'Sachen aus dem Kopf abrufen, 2–4 Minuten' : 'things to recall, 2–4 minutes'}</span></div></div></button>`; if (!on && (hh >= 18 || hh < 4)) return `<button class="card" onclick="EULE.start(5)" style="text-align:left"><div class="row"><span style="font-size:28px">🦉</span><div class="stack grow" style="gap:0"><h3>${S.set.lang === 'de' ? 'Eule: Abendrunde 3 × 5 Minuten' : 'Owl: evening round 3 × 5 minutes'}</h3><span class="small muted">${S.set.lang === 'de' ? "🇪🇸 Spanisch · ⚖️ StB · 🎓 King's · morgen früh wird abgefragt" : "Spanish · tax · King's · recalled tomorrow morning"}</span></div></div></button>`; return ''; })()}
+  ${(() => { const hh = new Date().getHours(), rd = window.EULE ? EULE.ready() : 0, on = window.EULE && EULE.active(); if (rd) return `<button class="card" onclick="EULE.morning(true)" style="text-align:left;border:2px solid var(--gold)"><div class="row"><span style="font-size:28px">🌅</span><div class="stack grow" style="gap:0"><h3>${S.set.lang === 'de' ? 'Von gestern Abend' : 'From last night'}</h3><span class="small muted">${rd} ${S.set.lang === 'de' ? 'Sachen aus dem Kopf abrufen, 2–4 Minuten' : 'things to recall, 2–4 minutes'}</span></div></div></button>`; if (!on && (hh >= 18 || hh < 4)) return `<button class="card" onclick="EULE.start(5)" style="text-align:left"><div class="row"><span style="font-size:28px">🦉</span><div class="stack grow" style="gap:0"><h3>${S.set.lang === 'de' ? 'Eule: Abendrunde 3 × 5 Minuten' : 'Owl: evening round 3 × 5 minutes'}</h3><span class="small muted">${S.set.lang === 'de' ? "🇪🇸 Spanisch · ⚖️ StB · 🎓 King's · 🎭 zum Abschluss" : "Spanish · tax · King's · recalled tomorrow morning"}</span></div></div></button>`; return ''; })()}
   <section class="card">
     <div class="row spread"><div class="stack" style="gap:2px"><span class="eyebrow">${esc(t('questsTitle'))}</span><h3>${done === 3 ? esc(t('fullRound')) : done + ' / 3'}</h3></div>
       <div class="ring" style="--p:${Math.round(done / 3 * 100)}"><span>${done}/3</span></div></div>
@@ -2494,6 +2495,13 @@ function werteCard() {
     <textarea class="input" id="waUrge" rows="2" placeholder="Wenn der Drang kommt oder ich mich einsam fühle: Was würde dieser Mensch tun?">${esc(d.urge || '')}</textarea>
     <button class="btn primary" data-act="wa-save">Festlegen</button></section>`;
 }
+const BRIEFING_URL = 'https://claude.ai/artifact/MQwBGaUtWUKgYYYhE2MnRX'; // private page, refreshed every Saturday morning by a scheduled task
+function briefingCard() { // Saturday to Monday, until opened once that weekend
+  const d = new Date(), wd = d.getDay(); if (![6, 0, 1].includes(wd)) return '';
+  const sat = new Date(d); sat.setDate(d.getDate() - ((wd + 1) % 7)); const key = dayKey(sat);
+  if (LS.get('echo-briefing-seen', '') === key) return '';
+  return `<a class="card" href="${BRIEFING_URL}" target="_blank" rel="noopener" data-act="briefing-seen" data-v="${key}" style="text-align:left;text-decoration:none;color:inherit;padding:14px 16px"><div class="row spread"><span><b>📈 Aktienbriefing</b> <span class="small muted">· neu seit Samstag, statt Trade Republic</span></span><span class="small muted">lesen →</span></div></a>`;
+}
 function witzCard() { // evenings: 5 minutes speaking & humour (witz.html), hidden once done today
   if (new Date().getHours() < 17) return '';
   const W = LS.get('echo-witz', null) || {}; if ((W.days || {})[today()]) return '';
@@ -3046,6 +3054,7 @@ document.addEventListener('click', async e => {
       toast(v.surf <= SURF_MAX ? t('phSurfed', SURF_XP) : t('phSurfed', 0), 'ok'); afterChange(); break; }
     case 'phone-reward': openPhoneReward(); break;
     case 'vplan': { const [k, val] = b.dataset.v.split(':'), v = vplanData(); v.days[k] = val; saveVplan(v); await goalFromVplan(k, val === 'ok'); if (val === 'ok') toast('✓ nach Plan · nächstes Ziel: morgen', 'ok'); afterChange(); break; }
+    case 'briefing-seen': LS.set('echo-briefing-seen', v); setTimeout(render, 300); break;
     case 'wa-save': { const text = ($('#waText').value || '').trim(); if (!text) { toast('Ein kleiner Schritt reicht'); break; }
       const K = LS.get('echo-kompass', null) || {}; K.intent = K.intent || {};
       for (const k of Object.keys(K.intent)) if (k < dayKey(addDays(new Date(), -60))) delete K.intent[k];

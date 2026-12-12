@@ -35,7 +35,9 @@
   const MIN = 60000;
   // evening round: three blocks of 5 minutes; the window moves on block by block (Julian, 01.12.2026: 4 × 5 incl. Comedy; 06.12.2026: Comedy out, 3 × 5)
   const BLOCK = 5;
-  const ROUND = [['es', 'spanisch.html', '🇪🇸', 'Spanisch', 'Vokabeln oder Grammatik'], ['stb', 'stb-pfad.html#heute', '⚖️', 'Steuerberater', 'StB-Pfad: fällige Karten oder nächste Lektion'], ['kcl', 'kcl.html', '🎓', "King's College", 'Paper von Rodriguez-Mateos lesen, Karten daraus']];
+  const ROUND = [['es', 'spanisch.html', '🇪🇸', 'Spanisch', 'Vokabeln oder Grammatik'], ['stb', 'stb-pfad.html#heute', '⚖️', 'Steuerberater', 'StB-Pfad: fällige Karten oder nächste Lektion'], ['kcl', 'kcl.html', '🎓', "King's College", 'Paper von Rodriguez-Mateos lesen, Karten daraus'],
+    // 12.12.2026: optional closing block, spoken and playful; deliberately NO cards and no morning recall (that version was dropped on 06.12.)
+    ['witz', 'witz.html', '🎭', 'Sprechen & Witz', 'Zum Abschluss, freiwillig: eine Übung laut, keine Karten']];
   // review opens at the next 4 am after the window, and at least 3 hours after it ended (a night in between)
   function afterOf(end) { const d = new Date(end); d.setHours(4, 0, 0, 0); if (d.getTime() <= end) d.setDate(d.getDate() + 1); return Math.max(d.getTime(), end + 3 * 60 * MIN); }
   function xp(n) {
@@ -91,7 +93,7 @@
   }
   function nextBlock(r) {
     const E = get(), n = E.cur ? E.cur.items.length : 0;
-    const o = ov(`<h2>🦉 5 Minuten um</h2><span>Weiter mit <b>${r[2]} ${r[3]}</b>? ${r[4]}.</span><span class="eu-muted">${n} ${n === 1 ? 'Sache' : 'Sachen'} bisher gemerkt.</span>
+    const o = ov(`<h2>🦉 5 Minuten um</h2><span>${r[0] === 'witz' ? `Die drei Lernblöcke sind durch. Zum Abschluss noch <b>🎭 Sprechen & Witz</b>? Eine kurze Übung laut, spielen statt lernen.` : `Weiter mit <b>${r[2]} ${r[3]}</b>? ${r[4]}.`}</span><span class="eu-muted">${n} ${n === 1 ? 'Sache' : 'Sachen'} bisher gemerkt.</span>
       <div class="eu-row"><button class="eu-btn" data-eu="night">Gute Nacht</button><a class="eu-btn p" style="text-align:center;text-decoration:none" href="${r[1]}" data-eu="go">Weiter (5 min)</a></div>
       <button class="eu-btn" data-eu="finish">Erst fertig machen (+3 min)</button>`);
     o.onclick = null;
@@ -103,8 +105,8 @@
   function choose() {
     const E = get(), done = E.cur ? (E.cur.done || []).concat(E.cur.topic && E.cur.end <= Date.now() ? [E.cur.topic] : []) : [], now = E.cur && E.cur.end > Date.now() ? E.cur.topic : null;
     const L = [['medizin.html', '🩺', 'Medizin', 'Lernrunde Anatomie, Krankheiten, Stoffwechsel'],       ['spiele.html#quiz-ernmed', '🥗', 'Ernährungsmedizin-Quiz', ''], ['spiele.html#quiz-steuer', '🧾', 'Steuer-Fallquiz', ''], ['wege.html', '🪷', 'Buddhismus und Stoa', '']];
-    const o = ov(`<h2>🦉 Abendrunde · 3 × 5 Minuten</h2><span class="eu-muted">Was du dabei neu lernst oder falsch hast, fragt Echo dich morgen früh ab. Nach 5 Minuten schlägt Eule den nächsten Block vor.</span>
-      ${ROUND.map(r => `<a class="eu-opt hi" href="${r[1]}" data-topic="${r[0]}" style="${done.includes(r[0]) ? 'opacity:.55' : ''}"><span style="font-size:30px">${r[2]}</span><span><b>${r[3]} · 5 min${done.includes(r[0]) ? ' ✓' : now === r[0] ? ' · läuft' : ''}</b><small>${r[4]}</small></span></a>`).join('')}
+    const o = ov(`<h2>🦉 Abendrunde · 3 × 5 Minuten</h2><span class="eu-muted">Was du dabei neu lernst oder falsch hast, fragt Echo dich morgen früh ab. Nach 5 Minuten schlägt Eule den nächsten Block vor. 🎭 zum Abschluss ist freiwillig und landet nicht in der Abfrage.</span>
+      ${ROUND.map(r => `<a class="eu-opt hi" href="${r[1]}" data-topic="${r[0]}" style="${done.includes(r[0]) ? 'opacity:.55' : ''}"><span style="font-size:30px">${r[2]}</span><span><b>${r[3]} · 5 min${r[0] === 'witz' ? ' · freiwillig' : ''}${done.includes(r[0]) ? ' ✓' : now === r[0] ? ' · läuft' : ''}</b><small>${r[4]}</small></span></a>`).join('')}
       <details><summary class="eu-muted" style="cursor:pointer">Stattdessen etwas anderes</summary><div style="display:grid;gap:8px;margin-top:8px">
       ${L.map(x => `<a class="eu-opt" href="${x[0]}"><span style="font-size:22px">${x[1]}</span><span><b>${x[2]}</b>${x[3] ? `<small>${x[3]}</small>` : ''}</span></a>`).join('')}
       <button class="eu-opt" data-eu="free"><span style="font-size:22px">✍️</span><span><b>Etwas anderes</b><small>Buch, Skript, Video: Frage und Antwort selbst notieren</small></span></button></div></details>`);
