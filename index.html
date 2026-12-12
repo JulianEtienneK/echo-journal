@@ -3229,6 +3229,7 @@ if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListen
   const open = S.dialogs.filter(d => !d.completed && d.day === today() && d.messages.some(m => m.role === 'assistant')).sort((a, b) => b.createdAt - a.createdAt)[0];
   if (open) S.activeDialog = open.id;
   { const tv = LS.get('echo-tabs', []); if (!tv.includes('today')) LS.set('echo-tabs', [...tv, 'today']); }
+  if (location.hash === '#journal') { S.tab = 'today'; setTimeout(() => openRecorder(), 700); try { history.replaceState(null, '', location.pathname); } catch { /* ignore */ } } // from the Eule good-night card: 2 minutes of journaling
   if (location.hash === '#path') { S.tab = 'path'; try { history.replaceState(null, '', location.pathname); } catch { /* ignore */ } }
   if (location.hash === '#tracking') { S.tab = 'tracking'; try { history.replaceState(null, '', location.pathname); } catch { /* ignore */ } }
   if (location.hash === '#games') { S.tab = 'games'; try { history.replaceState(null, '', location.pathname); } catch { /* ignore */ } }

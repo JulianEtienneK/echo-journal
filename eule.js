@@ -82,8 +82,12 @@
   function stop() { const E = get(), n = E.cur ? E.cur.items.length : 0; put(close(E)); badge(); goodnight(n); }
   function goodnight(n) {
     const o = ov(`<h2>🦉 Gute Nacht</h2><span>${n ? `${n} ${n === 1 ? 'Sache' : 'Sachen'} gemerkt. Morgen früh fragt Echo sie dich ab, bevor du nachschaust.` : 'Diesmal wurde nichts aufgezeichnet. Für Gelerntes außerhalb von Echo gibt es den ✍️-Knopf.'}</span>
-      <span class="eu-muted">Jetzt das Handy auf den Schrank. Schlaf ist der Teil, in dem das Gelernte fest wird.</span><button class="eu-btn p" data-eu="x">Okay</button>`);
+      <div style="border-top:1px solid rgba(127,127,127,.25);padding-top:10px;display:grid;gap:8px"><b>📓 Freiwillig: 2 Minuten Journaling</b><span class="eu-muted">Was war heute das Wichtigste, das du gehört oder erlebt hast, aus einer Doku, einem Podcast oder einem Gespräch? Kurz erzählen. Als Frage notiert, fragt Echo es dich morgen früh ab.</span>
+      <div class="eu-row"><a class="eu-btn" href="index.html#journal" style="text-align:center;text-decoration:none">🎙 Ins Journal sprechen</a><button class="eu-btn" data-eu="note">✍️ Als Frage notieren</button></div></div>
+      <span class="eu-muted">Danach das Handy auf den Schrank. Schlaf ist der Teil, in dem das Gelernte fest wird.</span><button class="eu-btn p" data-eu="x">Gute Nacht</button>`);
     o.querySelector('[data-eu=x]').onclick = () => o.remove();
+    o.querySelector('[data-eu=note]').onclick = free;
+    o.querySelector('a[href="index.html#journal"]').addEventListener('click', () => { if ((location.pathname.split('/').pop() || 'index.html') === 'index.html') setTimeout(() => location.reload(), 30); });
   }
   // start one block of the round: fresh 5 minutes, then open its page
   function go(topic) {
@@ -123,11 +127,14 @@
     setTimeout(() => o.querySelector('#eu-q').focus(), 50);
   }
   function push(it) {
-    const E = get(); if (!E.cur || (E.cur.end < Date.now() && !it.force)) return false;
+    const E = get(); if ((!E.cur || E.cur.end < Date.now()) && !it.force) return false;
+    // a note after the round is over (journaling on the good-night card) goes into tonight's session for the morning recall
+    let tgt = E.cur;
+    if (!tgt) { const now = Date.now(); tgt = E.sessions.filter(x => !x.done && x.end > now - 3 * 60 * MIN).pop(); if (!tgt) { tgt = { id: 's' + now, start: now, end: now, after: afterOf(now), items: [], done: false }; E.sessions.push(tgt); } }
     const key = it.src + '|' + (it.ref || it.q);
-    if (E.cur.items.some(x => x.src + '|' + (x.ref || x.q) === key)) return false;
-    E.cur.items.push({ src: it.src, q: String(it.q).slice(0, 400), a: String(it.a).slice(0, 900), ref: it.ref || null, ctx: it.ctx ? String(it.ctx).slice(0, 160) : null, t: Date.now() }); put(E);
-    const n = document.getElementById('eu-n'); if (n) n.textContent = E.cur.items.length;
+    if (tgt.items.some(x => x.src + '|' + (x.ref || x.q) === key)) return false;
+    tgt.items.push({ src: it.src, q: String(it.q).slice(0, 400), a: String(it.a).slice(0, 900), ref: it.ref || null, ctx: it.ctx ? String(it.ctx).slice(0, 160) : null, t: Date.now() }); put(E);
+    const n = document.getElementById('eu-n'); if (n) n.textContent = tgt.items.length;
     return true;
   }
   let timer = null;
