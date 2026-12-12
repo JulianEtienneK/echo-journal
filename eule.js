@@ -1,4 +1,4 @@
-/* Echo · Eule: a short learning window before sleep: the evening round is Spanisch, StB-Pfad and King's College, 5 minutes each (Comedy taken out again on 06.12.2026: too heady before sleep) (extendable), and a morning recall of everything learned in it.
+/* Echo · Eule: a short learning window before sleep: the evening round is Spanisch, StB-Pfad and Medizin or Psychologie (alternating daily; King's College until 12.12.2026), 5 minutes each (Comedy taken out again on 06.12.2026: too heady before sleep) (extendable), and a morning recall of everything learned in it.
    Why: sleep after learning consolidates facts, and relearning the next morning makes it stick with less effort (Mazza et al. 2016).
    Storage 'echo-eule' = { cur: {start, end, items} | null, sessions: [{id, start, end, after, items, done, res}], snooze, updated }.
    Item = { src: 'stb'|'med'|'quiz:<bank>'|'wege'|'frei', q, a, ref, t }. Pages call EULE.push(item); it only records while a window is open.
@@ -35,7 +35,10 @@
   const MIN = 60000;
   // evening round: three blocks of 5 minutes; the window moves on block by block (Julian, 01.12.2026: 4 × 5 incl. Comedy; 06.12.2026: Comedy out, 3 × 5)
   const BLOCK = 5;
-  const ROUND = [['es', 'spanisch.html', '🇪🇸', 'Spanisch', 'Vokabeln oder Grammatik'], ['stb', 'stb-pfad.html#heute', '⚖️', 'Steuerberater', 'StB-Pfad: fällige Karten oder nächste Lektion'], ['kcl', 'kcl.html', '🎓', "King's College", 'Paper von Rodriguez-Mateos lesen, Karten daraus'],
+  const ROUND = [['es', 'spanisch.html', '🇪🇸', 'Spanisch', 'Vokabeln oder Grammatik'], ['stb', 'stb-pfad.html#heute', '⚖️', 'Steuerberater', 'StB-Pfad: fällige Karten oder nächste Lektion'], // 12.12.2026: King's College prep left the round; Medizin and Psychologie alternate by day instead
+    ...(Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 864e5) % 2
+      ? [['med', 'medizin.html#psy', '🧠', 'Psychologie', 'Gehirn & Psyche: Regionen, Botenstoffe, Störungen']]
+      : [['med', 'medizin.html#round', '🩺', 'Medizin', 'Eine Runde im Medizin-Atlas: Organe und Wege']]),
     // 12.12.2026: optional closing block, spoken and playful; deliberately NO cards and no morning recall (that version was dropped on 06.12.)
     ['witz', 'witz.html', '🎭', 'Sprechen & Witz', 'Zum Abschluss, freiwillig: eine Übung laut, keine Karten']];
   // review opens at the next 4 am after the window, and at least 3 hours after it ended (a night in between)
