@@ -29,20 +29,22 @@
   X.q.preg = (it, b) => {
     const r = it.ref, k = viewOf([r.id]), mc = r.mcq || [];
     if (b % 3 === 0 && onView(k, r.id)) return { it, type: 'tap', eyebrow: 'Gehirn · Stufe ' + it.stage, prompt: 'Tippe: ' + short(r.name), map: { kind: 'detail', key: k, target: r.id } };
-    if (b % 3 === 1 && r.fn) { const w = others(Object.values(REG).filter(x => x.fn), r, 3, x => x.name).map(x => short(x.name)); return { it, type: 'mc', eyebrow: 'Funktion', prompt: 'Welche Region ist das?', sub: mask(r.fn, r.name), opts: mcOpts(short(r.name), w) }; }
+    // the deep exam questions (studies, lesions, tracts) only once the region itself sits; before that: where is it, what does it do
+    const deep = ((M.c[it.id] || {}).b || 0) >= 3;
+    if ((b % 3 === 1 || !deep) && r.fn) { const w = others(Object.values(REG).filter(x => x.fn), r, 3, x => x.name).map(x => short(x.name)); return { it, type: 'mc', eyebrow: 'Funktion', prompt: 'Welche Region ist das?', sub: mask(r.fn, r.name), opts: mcOpts(short(r.name), w) }; }
     if (mc.length) return fromMcq(it, mc, b, 'Gehirn · Stufe ' + it.stage);
     return { it, type: 'mc', eyebrow: 'Gehirn', prompt: r.q || 'Welche Region?', opts: mcOpts(short(r.name), others(Object.values(REG), r, 3, x => x.name).map(x => short(x.name))) };
   };
   X.q.pnet = (it, b) => {
     const n = it.ref, k = viewOf(n.regions || []), tg = (n.regions || []).filter(i => onView(k, i));
     if (b % 2 === 1 && tg.length) return { it, type: 'tap', eyebrow: n.name, prompt: 'Tippe eine Region, die zu diesem Netzwerk gehört: ' + n.name, map: { kind: 'detail', key: k, targets: tg, target: tg[0] } };
-    if ((n.mcq || []).length) return fromMcq(it, n.mcq, b >> 1, 'Netzwerke & Schaltkreise');
+    if ((n.mcq || []).length && ((M.c[it.id] || {}).b || 0) >= 2) return fromMcq(it, n.mcq, b >> 1, 'Netzwerke & Schaltkreise');
     return { it, type: 'mc', eyebrow: 'Netzwerke', prompt: 'Welches Netzwerk ist gemeint?', sub: mask(n.fn, n.name), opts: mcOpts(n.name, others(NETS, n, 3, x => x.id).map(x => x.name)) };
   };
   X.q.pnt = (it, b) => {
     const t = it.ref, k = viewOf([t.from]);
     if (b % 2 === 0 && t.from && onView(k, t.from)) return { it, type: 'tap', eyebrow: t.nt, prompt: 'Wo entspringt: ' + t.name + '?', map: { kind: 'detail', key: k, target: t.from } };
-    if ((t.mcq || []).length) return fromMcq(it, t.mcq, b >> 1, t.nt);
+    if ((t.mcq || []).length && ((M.c[it.id] || {}).b || 0) >= 2) return fromMcq(it, t.mcq, b >> 1, t.nt);
     return { it, type: 'mc', eyebrow: t.nt, prompt: 'Welche Bahn ist gemeint?', sub: mask(t.fn, t.name), opts: mcOpts(t.name, others(NTS, t, 3, x => x.id).map(x => x.name)) };
   };
   X.q.pdis = (it, b) => {
@@ -105,6 +107,7 @@
     const s = psyStats(), p = pickObj(), lst = listFor(PV.layer);
     const sel = V.sel && REG[V.sel] ? Object.assign({ id: V.sel }, REG[V.sel]) : null;
     return `${topbar('atlas')}<div class="row spread" style="align-items:flex-end"><div style="display:grid;gap:2px"><span class="eyebrow">Medizin-Atlas</span><h2>Gehirn & Psyche</h2></div><div style="text-align:right;display:grid;gap:4px;justify-items:end">${dots(s.stage)}<span class="small muted">Stufe ${s.stage} · ${s.known}/${s.n}</span></div></div>
+      ${window.grundStats ? (g => `<span class="small muted">🧱 Grundlagen Psychologie: ${g.known}/${g.n} gelernt${g.known < g.n ? ' · kommen in jeder Runde zuerst' : ' ✓'}</span>`)(window.grundStats('psy')) : ''}
       <div class="row" style="gap:8px"><button class="btn primary grow" data-act="psy-round">${s.due ? 'Lernrunde · ' + s.due + ' fällig' : 'Lernrunde'}</button>${STORY.length ? '<button class="btn grow" data-act="psy-story">✨ Depression & Psilocybin</button>' : ''}</div>
       ${CARDS.length ? `<div class="row" style="gap:8px">${CARDS.some(c => c.track !== 'prak') ? '<button class="btn grow" data-act="psy-lib">📚 Forschung</button>' : ''}${CARDS.some(c => c.track === 'prak') ? '<button class="btn grow" data-act="psy-prak">🧪 Mein Praktikum</button>' : ''}</div>` : ''}
       <div class="seg segscroll">${LAYERS.map(([k, l]) => `<button data-act="psy-layer" data-v="${k}" aria-pressed="${PV.layer === k}">${l}</button>`).join('')}</div>
@@ -182,7 +185,7 @@
   A['psy-story'] = () => { PV.step = 0; go('psy-story'); };
   A['psy-step'] = v => { PV.step = Math.max(0, Math.min(STORY.length - 1, PV.step + (+v))); render(); scrollTo(0, 0); };
   A['psy-lib'] = () => go('psy-lib'); A['psy-prak'] = () => go('psy-prak');
-  A['psy-round'] = () => startRound({ organ: '_psy' });
+  A['psy-round'] = () => startRound({ area: 'psy' }); // Grundlagen Psychologie first, then the brain
   A['psy-round-prak'] = () => startRound({ organ: '_prak' });
   A['psy-round-lib'] = () => startRound({ organ: '_psy', kind: 'pcard' });
   A['psy-soc'] = v => { const [k, id] = v.split('|'); soc(k, id); };

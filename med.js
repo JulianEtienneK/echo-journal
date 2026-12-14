@@ -256,6 +256,9 @@ function pathBlank(p, it) {
 let R = null; // current round
 function buildRound(scope = {}) {
   const inScope = it => {
+    // 14.12.2026: area rounds for the Eule (Medizin or Psychologie), each with its Grundlagen
+    if (scope.area === 'med' && ['_psy', '_gp', '_prak'].includes(it.organ)) return false;
+    if (scope.area === 'psy' && !['_psy', '_gp'].includes(it.organ)) return false;
     if (scope.kind && it.kind !== scope.kind) return false;
     if (scope.leech) return isLeech(M.c[it.id]);
     if (scope.organ) return it.organ === scope.organ;
@@ -272,7 +275,8 @@ function buildRound(scope = {}) {
   // new cards only when the backlog allows it, and at most NEW_CAP() per day (set by the tempo)
   const nd = M.nd && M.nd.day === today() ? M.nd.n : 0, backlog = dueList(pool).length;
   const nNew = scope.leech ? 0 : Math.max(0, Math.min(NEW_CAP() - nd, backlog >= 40 ? 1 : backlog >= 20 ? 2 : backlog >= 10 ? 3 : 5));
-  const pr = it => [it.stage, it.organ === '_sys' ? -1 : it.organ === '_path' ? 99 : ORG_ORDER.indexOf(it.organ)];
+  // basics first: new Grundlagen cards always come before organs, diseases and circuits
+  const pr = it => it.kind === 'grund' ? [it.stage - 10, 0] : [it.stage, it.organ === '_sys' ? -1 : it.organ === '_path' ? 99 : ORG_ORDER.indexOf(it.organ)];
   const fresh = pool.filter(i => !seen(i.id)).sort((a, b) => { const x = pr(a), y = pr(b); return x[0] - y[0] || x[1] - y[1]; });
   const rev = due.slice(0, LEN - Math.min(nNew, fresh.length));
   let seq = [...rev, ...fresh.slice(0, Math.min(nNew, LEN - rev.length))];
@@ -492,6 +496,7 @@ function viewHome() {
       <div class="hero-stats"><div class="stat"><span class="small muted">Fällig</span><b>${due}</b></div><div class="stat"><span class="small muted">Jetzt abrufbar</span><b>${ms.n >= 10 ? Math.round(ms.avg * 100) + '<small class="muted"> %</small>' : '–'}</b></div><div class="stat"><span class="small muted">Gelernt</span><b>${learned}<small class="muted"> / ${ALL.length}</small></b></div><span class="small muted">Je kräftiger ein Organ, desto weiter bist du.</span></div></div>
     <button class="btn primary big" data-act="round">${due ? `Lernrunde · ${due} fällig` : 'Lernrunde starten'}</button>
     ${td.med ? '<span class="small muted" style="text-align:center">✓ Heute schon eine Runde geschafft</span>' : ''}
+    ${window.grundStats ? (g => `<span class="small muted" style="text-align:center">🧱 Grundlagen Medizin: ${g.known}/${g.n} gelernt${g.known < g.n ? ' · kommen in jeder Runde zuerst' : ' ✓'}</span>`)(window.grundStats('med')) : ''}
     ${memStrip(ms)}
   </section>
   <div class="modes">
@@ -573,7 +578,7 @@ function viewRound() {
     const wrong = R.seq.filter(x => x.ok === false && !x.again);
     return `${topbar('home')}<section class="card" style="text-align:center;justify-items:center"><span class="eyebrow">Lernrunde geschafft</span><div class="sum">${R.ok}/${R.seq.length}</div><p class="muted" style="margin:0">+${R.xp} XP</p>${roundMem()}</section>
       ${wrong.length ? `<section class="card"><h3>Das kommt bald wieder</h3>${wrong.map(x => `<span class="small">• ${esc(EXT.title[x.it.kind] ? EXT.title[x.it.kind](x.it) : x.it.kind === 'dis' ? x.it.ref.name : x.it.kind === 'str' ? x.it.ref.name : x.it.kind === 'org' ? ORG[x.it.ref].name : x.it.kind === 'sys' ? SYS[x.it.ref].name : x.it.kind === 'fact' ? ORG[x.it.organ].name + ': ' + x.it.ref.text : x.it.ref.name)}</span>`).join('')}</section>` : ''}
-      <button class="btn primary big" data-act="${R.scope.leech ? 'round-leech' : R.scope.organ ? 'round-organ' : 'round'}" data-v="${R.scope.organ || ''}">Nächste Runde</button><button class="btn" data-act="home">Übersicht</button>`;
+      <button class="btn primary big" data-act="${R.scope.leech ? 'round-leech' : R.scope.organ ? 'round-organ' : R.scope.area ? 'round-area' : 'round'}" data-v="${R.scope.organ || R.scope.area || ''}">Nächste Runde</button><button class="btn" data-act="home">Übersicht</button>`;
   }
   const cur = R.seq[R.i], q = cur.q, answered = R.ans != null;
   const prog = `<div class="progress">${R.seq.map((x, i) => `<i class="${i < R.i ? (x.ok ? 'ok' : 'bad') : i === R.i ? 'cur' : ''}"></i>`).join('')}</div>`;
@@ -799,6 +804,7 @@ app.addEventListener('click', e => {
   else if (a === 'tier') { const [o, t] = v.split('|'); V.open['tier' + o + t] = true; render(); }
   else if (a === 'reveal') { const [id, k] = v.split('|'); V.open[id] = Object.assign(V.open[id] || {}, { [k]: true }); render(); }
   else if (a === 'round') startRound({});
+  else if (a === 'round-area') startRound({ area: v });
   else if (a === 'round-organ') startRound({ organ: v });
   else if (a === 'round-leech') startRound({ leech: true });
   else if (a === 'regrade') regrade(v);
@@ -838,7 +844,7 @@ function boot() {
   else if (h.startsWith('path-') && PATH_ID[h.slice(5)]) { V.path = h.slice(5); V.view = 'path'; }
   else if (['atlas', 'paths', 'index', 'soc-pick'].includes(h) || EXT.views[h]) V.view = h;
   else if (EXT.views[h.split('-')[0]]) V.view = h.split('-')[0];
-  else if (h === 'round') { R = buildRound({}); if (R) { R.seq[0].q = makeQ(R.seq[0].it); V.view = 'round'; } }
+  else if (h === 'round' || h === 'round-med' || h === 'round-psy') { R = buildRound(h === 'round' ? {} : { area: h.slice(6) }); if (R) { R.seq[0].q = makeQ(R.seq[0].it); V.view = 'round'; } else { V.view = h === 'round-psy' ? 'psy' : 'home'; toast('Alles sitzt gerade'); } }
   else if (h === 'det') { detStart(); return; }
   else V.view = 'home';
   render();

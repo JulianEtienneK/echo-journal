@@ -37,8 +37,8 @@
   const BLOCK = 5;
   const ROUND = [['es', 'spanisch.html', '🇪🇸', 'Spanisch', 'Vokabeln oder Grammatik'], ['stb', 'stb-pfad.html#heute', '⚖️', 'Steuerberater', 'StB-Pfad: fällige Karten oder nächste Lektion'], // 12.12.2026: King's College prep left the round; Medizin and Psychologie alternate by day instead
     ...(Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 864e5) % 2
-      ? [['med', 'medizin.html#psy', '🧠', 'Psychologie', 'Gehirn & Psyche: Regionen, Botenstoffe, Störungen']]
-      : [['med', 'medizin.html#round', '🩺', 'Medizin', 'Eine Runde im Medizin-Atlas: Organe und Wege']]),
+      ? [['med', 'medizin.html#round-psy', '🧠', 'Psychologie', 'Erst die Grundlagen, dann Gehirn, Botenstoffe und Störungen']]
+      : [['med', 'medizin.html#round-med', '🩺', 'Medizin', 'Erst die Grundlagen, dann Organe und Krankheiten']]),
     // 12.12.2026: optional closing block, spoken and playful; deliberately NO cards and no morning recall (that version was dropped on 06.12.)
     ['witz', 'witz.html', '🎭', 'Sprechen & Witz', 'Zum Abschluss, freiwillig: eine Übung laut, keine Karten']];
   // review opens at the next 4 am after the window, and at least 3 hours after it ended (a night in between)
