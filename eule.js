@@ -136,7 +136,7 @@
     if (!tgt) { const now = Date.now(); tgt = E.sessions.filter(x => !x.done && x.end > now - 3 * 60 * MIN).pop(); if (!tgt) { tgt = { id: 's' + now, start: now, end: now, after: afterOf(now), items: [], done: false }; E.sessions.push(tgt); } }
     const key = it.src + '|' + (it.ref || it.q);
     if (tgt.items.some(x => x.src + '|' + (x.ref || x.q) === key)) return false;
-    tgt.items.push({ src: it.src, q: String(it.q).slice(0, 400), a: String(it.a).slice(0, 900), ref: it.ref || null, ctx: it.ctx ? String(it.ctx).slice(0, 160) : null, t: Date.now() }); put(E);
+    tgt.items.push({ src: it.src, q: String(it.q).slice(0, 400), a: String(it.a).slice(0, 900), ref: it.ref || null, ctx: it.ctx ? String(it.ctx).slice(0, 160) : null, opts: Array.isArray(it.opts) && it.opts.length > 1 ? it.opts.slice(0, 6).map(x => String(x).slice(0, 300)) : null, t: Date.now() }); put(E);
     const n = document.getElementById('eu-n'); if (n) n.textContent = tgt.items.length;
     return true;
   }
@@ -164,7 +164,7 @@
     const E = get(), rs = ready(); if (!rs.length) return;
     if (!force && E.snooze && E.snooze > Date.now()) return;
     // interleave sources so two items of the same topic rarely follow each other, newest night first
-    const items = []; for (const s of rs) for (const it of s.items) if (it.src !== 'comedy') items.push(Object.assign({ sid: s.id }, it)); // comedy: no repetition cards (04.12.2026)
+    const items = []; for (const s of rs) for (const it of s.items) if (it.src !== 'comedy' && it.src !== 'wege' && !(it.src === 'med' && !it.opts && /\bNICHT\b|\bKEINE?\b/.test(it.q))) items.push(Object.assign({ sid: s.id }, it)); /* 15.12.2026: "which is NOT ..." only works with the options, older cards without them are skipped */ // comedy: no repetition cards (04.12.2026)
     if (!items.length) { const E3 = get(); for (const s of E3.sessions) if (rs.some(r => r.id === s.id)) s.done = true; put(E3); return; }
     const by = {}; for (const it of items.sort(() => Math.random() - 0.5)) (by[it.src] = by[it.src] || []).push(it);
     const lists = Object.values(by), q = []; while (lists.some(l => l.length)) for (const l of lists) if (l.length) q.push(l.shift());
@@ -196,16 +196,20 @@
       const c = M.q[M.i], it = c.it;
       box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><span class="eu-muted">🌅 Guten Morgen · ${Math.min(M.i + 1, M.q.length)}/${M.q.length}${c.again ? ' · noch einmal' : ''}</span><button class="eu-btn" style="padding:6px 10px" data-eu="later">Später</button></div>
         <span class="eu-muted">${label(it.src)}${it.ctx ? ` · <b style="font-weight:600">${e(it.ctx)}</b>` : ''}</span><h2 style="font-size:19px;line-height:1.35">${fm(it.q)}</h2>
-        ${M.shown ? `<div class="eu-a">${fm(it.a)}</div><div class="eu-row"><button class="eu-btn" data-eu="no">Nicht gewusst</button><button class="eu-btn p" data-eu="yes">Gewusst</button></div>`
+        ${it.opts ? (c.pick == null
+            ? `<div style="display:grid;gap:8px">${(c.order = c.order || it.opts.slice().sort(() => Math.random() - 0.5)).map((x, j) => `<button class="eu-btn" style="text-align:left" data-eu-pick="${j}">${fm(x)}</button>`).join('')}</div>`
+            : `<div class="eu-a">${c.pick === it.a ? '✓ Richtig: ' : '✗ Du hattest: ' + fm(c.pick) + '<br>Richtig: '}${fm(it.a)}</div><button class="eu-btn p" data-eu="${c.pick === it.a ? 'yes' : 'no'}">Weiter</button>`)
+          : M.shown ? `<div class="eu-a">${fm(it.a)}</div><div class="eu-row"><button class="eu-btn" data-eu="no">Nicht gewusst</button><button class="eu-btn p" data-eu="yes">Gewusst</button></div>`
           : `<span class="eu-muted">Erst aus dem Kopf beantworten, am besten halblaut, dann aufdecken.</span><button class="eu-btn p" data-eu="show">Aufdecken</button>`}
         <button data-eu="del" style="align-self:flex-start;background:none;border:0;color:var(--muted,#888);font:inherit;font-size:13px;cursor:pointer;padding:4px 0">🗑 Karte löschen</button>`;
       box.querySelector('[data-eu=later]').onclick = () => { const E2 = get(); E2.snooze = Date.now() + 2 * 60 * MIN; put(E2); o.remove(); };
       const sh = box.querySelector('[data-eu=show]'); if (sh) sh.onclick = () => { M.shown = true; draw(); };
+      box.querySelectorAll('[data-eu-pick]').forEach(bt => bt.onclick = () => { c.pick = c.order[+bt.dataset.euPick]; draw(); });
       // delete: drop the card from this round (and its repeat) without counting or sending it back to its plan
       box.querySelector('[data-eu=del]').onclick = () => { M.q = M.q.filter((x, j) => j < M.i || x.it !== it); M.miss.delete(it); M.shown = false; const E2 = get(); for (const s of E2.sessions) s.items = (s.items || []).filter(x => !(x.q === it.q && x.a === it.a)); put(E2); draw(); };
       const y = box.querySelector('[data-eu=yes]'), n = box.querySelector('[data-eu=no]');
       if (y) y.onclick = () => { if (!c.again) M.ok++; M.i++; M.shown = false; draw(); };
-      if (n) n.onclick = () => { if (!c.again) { M.miss.add(it); M.q.push({ it, again: true }); } M.i++; M.shown = false; draw(); };
+      if (n) n.onclick = () => { if (!c.again) { M.miss.add(it); M.q.push({ it, again: true }); } M.i++; M.shown = false; draw(); }; // the repeat gets its own c (no pick, new order)
     }
     function finish() {
       const missed = [...M.miss];
