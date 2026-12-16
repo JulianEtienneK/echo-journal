@@ -272,7 +272,7 @@ function viewHome() {
     <span><b>Sicher oder unsicher?</b> Das Gefühl „kann ich“ trügt. Deshalb zeigt Echo, wie oft du richtig lagst, wenn du dir sicher warst.</span>
     <span><b>Jeden Tag ein wenig.</b> 25 Minuten täglich schlagen drei Stunden am Sonntag, auch weil Schlaf das Gelernte festigt. Neue Lektionen kommen jeden zweiten Tag; dazwischen wird wiederholt.</span>
     <span class="muted">${CFG.note || 'Ehrlich: Ein Jahr mit 30 Minuten am Tag legt das Fundament über alle Prüfungsgebiete. Für die Klausuren selbst planen Repetitorien danach noch einmal 12 bis 15 Monate intensiv, mit Dutzenden Probeklausuren.'}</span></div></details>
-  ${CFG.extraCard ? `<a class="card" href="spiele.html#stb" style="text-decoration:none;color:inherit"><div class="row"><span class="big">🎮</span><div class="stack grow" style="gap:0"><h3>Steuer-Akademie</h3><span class="small muted">Die Spiele als Zusatztraining: Sortieren, Fristen, Paragrafen-Jagd</span></div></div></a>` : ''}${drillCard()}${examCard()}${pastCard()}`;
+  ${CFG.extraCard ? `<a class="card" href="spiele.html#stb" style="text-decoration:none;color:inherit"><div class="row"><span class="big">🎮</span><div class="stack grow" style="gap:0"><h3>Steuer-Akademie</h3><span class="small muted">Die Spiele als Zusatztraining: Sortieren, Fristen, Paragrafen-Jagd</span></div></div></a>` : ''}${drillCard()}${examCard()}${radarCard()}${pastCard()}`;
 }
 
 function viewReview() {
@@ -636,6 +636,21 @@ function viewPastOne(e) {
   ${pp.length ? `<section class="card"><h3>Bisher</h3>${pp.slice().reverse().map(r => `<div class="row spread"><span class="small mono">${r.d}${r.sec ? ' · ' + mmss(r.sec) : ''}</span><span class="small">${fmtN(r.sum, 1)} / ${max} · ${r.pts.map((x, i) => fmtN(x, 1) + '/' + e.tasks[i][1]).join(' · ')}</span></div>`).join('')}</section>` : ''}`;
 }
 setInterval(() => { if (!PT) return; const el = document.getElementById('ptclock'), e = (D.PAST || []).find(x => x.id === PT.id); if (!el || !e) return; const s = Math.floor((Date.now() - PT.t0) / 1000); el.textContent = '⏱ ' + mmss(s) + ' / ' + e.min + ':00'; el.style.color = s > e.min * 60 ? 'var(--gold)' : 'var(--muted)'; }, 1000);
+/* ---------- Prüfungsradar: D.RADAR = { src, years, items: [[Thema, Jahre dran, Klausurtag, [lessonIds]]] } ---------- */
+function radarCard() {
+  if (!D.RADAR) return '';
+  const it = D.RADAR.items, ok = it.filter(x => x[3].length && x[3].every(l => P.done[l])).length;
+  return `<a class="card" href="#radar" style="text-decoration:none;color:inherit"><div class="row"><span class="big">🎯</span><div class="stack grow" style="gap:0"><h3>Prüfungsradar</h3><span class="small muted">Die ${it.length} häufigsten Klausurthemen · ${ok} davon im Pfad erledigt</span></div></div></a>`;
+}
+function viewRadar() {
+  const R = D.RADAR, DAY = ['', 'Tag 1 · AO/USt/ErbSt', 'Tag 2 · Ertragsteuern', 'Tag 3 · Bilanz'];
+  return `<div class="topbar"><a class="link" href="#">← ${esc(CFG.short)}</a></div><header class="stack" style="gap:4px"><h1>🎯 Prüfungsradar</h1><span class="small muted">Wie oft ein Thema in ${R.years} Jahrgängen drankam. Quelle: ${esc(R.src)}. Was oft kommt, muss sitzen, bevor du Randthemen vertiefst.</span></header>
+  ${R.items.map(x => { const ls = x[3].map(l => LBY[l]).filter(Boolean), done = ls.length && ls.every(l => P.done[l.id]);
+    return `<section class="card"><div class="row spread" style="gap:10px"><b>${esc(x[0])}</b><span class="mono small" style="white-space:nowrap">${x[1]}/${R.years}</span></div>
+    <div style="height:6px;border-radius:3px;background:var(--line,#ddd);overflow:hidden"><div style="height:100%;width:${Math.round(x[1] / R.years * 100)}%;background:${done ? 'var(--calm)' : 'var(--gold)'}"></div></div>
+    <span class="small muted">${DAY[x[2]] || ''}${ls.length ? ' · ' + ls.map(l => `<a class="link" href="#l-${l.id}">${P.done[l.id] ? '✓ ' : ''}${esc(l.t)}</a>`).join(' · ') : ' · <b>noch keine Lektion im Pfad</b>, nur in den Probeklausuren'}</span></section>`; }).join('')}
+  ${(D.EXAMS || []).length ? `<a class="btn primary" href="#klausur">📝 Probeklausuren schreiben</a>` : ''}`;
+}
 function examCard() {
   if (!(D.EXAMS || []).length) return '';
   const best = (P.exams || {}), done = Object.keys(best).length;
@@ -700,6 +715,7 @@ function render() {
   else if (h.startsWith('alt-') && (D.PAST || []).find(x => x.id === h.slice(4))) html = viewPastOne(D.PAST.find(x => x.id === h.slice(4)));
   else if (h === 'rechnen' && (D.DRILLS || []).length) html = viewDrills();
   else if (h.startsWith('rechnen-') && (D.DRILLS || []).length) { if (!DR || DR.id !== h.slice(8)) startDrill(h.slice(8)); html = DR ? viewDrill() : viewDrills(); }
+  else if (h === 'radar' && D.RADAR) html = viewRadar();
   else if (h === 'klausur' && (D.EXAMS || []).length) html = viewExams();
   else if (h.startsWith('klausur-') && (D.EXAMS || []).length) { if (!EX || EX.e.id !== h.slice(8)) startExam(h.slice(8)); html = EX ? viewExam() : viewExams(); }
   else if (SS && h === 'heute') html = SS.stage === 'review' ? viewReview() : SS.stage === 'lesson' ? viewLesson() : SS.stage === 'case' ? viewCase() : viewPlan();
@@ -739,8 +755,8 @@ app.addEventListener('click', e => {
     const e = EX.e; let weak = 0;
     app.querySelectorAll('[data-sc]').forEach(inp => { const i = +inp.dataset.sc, t = e.tasks[i], v = Math.max(0, Math.min(t.pts, num(inp.value) || 0)); EX.score[i] = v;
       if (t.tf) { t.tf.forEach((x, j) => { track('exam:' + e.id + ':' + i + ':' + j, !!(EX.tf[i] || {})[j] === !!x[1] ? 2 : 0, { t: x[0], lid: x[3] && LBY[x[3]] ? x[3] : null, k: 'exam' }); if (!!(EX.tf[i] || {})[j] !== !!x[1]) { weak++; const lid = x[3] && LBY[x[3]] ? x[3] : (LESSONS[0] || {}).id || 'x', id = lid + ':q' + uid(); (P.qcards || (P.qcards = {}))[id] = { q: 'Richtig oder falsch? ' + x[0], a: (x[1] ? 'Richtig. ' : 'Falsch. ') + (x[2] || ''), d: today() }; P.cards[id] = { b: 0, due: addDays(1), n: 0, lapses: 0, last: today() }; } }); return; }
-      { const q = v / t.pts; track('exam:' + e.id + ':' + i, q >= 0.8 ? 2 : q >= 0.5 ? 1 : 0, { t: e.t + ' · ' + t.t, k: 'exam' }); }
-      if (v < t.pts / 2) { weak++; const lid = (LESSONS[0] || {}).id || 'x', id = lid + ':q' + uid(); (P.qcards || (P.qcards = {}))[id] = { q: e.t + ' · ' + t.t + ': ' + t.q.slice(0, 300), a: t.sol.slice(0, 700), d: today() }; P.cards[id] = { b: 0, due: addDays(1), n: 0, lapses: 0, last: today() }; } });
+      { const q = v / t.pts; track('exam:' + e.id + ':' + i, q >= 0.8 ? 2 : q >= 0.5 ? 1 : 0, { t: e.t + ' · ' + t.t, lid: t.lid && LBY[t.lid] ? t.lid : null, k: 'exam' }); if (q < 0.5 && t.lid) refresh(t.lid); }
+      if (v < t.pts / 2) { weak++; const lid = t.lid && LBY[t.lid] ? t.lid : (LESSONS[0] || {}).id || 'x', id = lid + ':q' + uid(); (P.qcards || (P.qcards = {}))[id] = { q: e.t + ' · ' + t.t + ': ' + t.q.slice(0, 300), a: t.sol.slice(0, 700), d: today() }; P.cards[id] = { b: 0, due: addDays(1), n: 0, lapses: 0, last: today() }; } });
     const pts = Object.values(EX.score).reduce((x, y) => x + y, 0), max = e.tasks.reduce((x, t) => x + t.pts, 0);
     (P.exams || (P.exams = {}))[e.id] = [...((P.exams || {})[e.id] || []), { d: today(), pts, max }];
     EX.weak = weak; EX.phase = 'done'; act(); save(); gainXP(CFG.xp, Math.round(pts * 2) + 100); toast('+' + (Math.round(pts * 2) + 100) + ' XP'); render(); return;
