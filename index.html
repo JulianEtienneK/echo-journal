@@ -1315,7 +1315,7 @@ function viewGoals() {
   const cur = weekStart(), ws = S.goalWeek || cur, wp = weekProgress(S.goals[ws]);
   return `
   <header class="top"><div class="stack" style="gap:4px"><span class="eyebrow">${esc(weekLabel(ws))}</span><h1>${esc(t('goalsTitle'))}</h1></div>
-    <button class="icon-btn" data-act="settings" aria-label="${esc(t('settings'))}">${icon('settings')}</button></header>
+    ${flipBtn()}<button class="icon-btn" data-act="settings" aria-label="${esc(t('settings'))}">${icon('settings')}</button></header>
   <div class="row spread">
     <button class="icon-btn" data-act="gweek" data-v="-1" aria-label="prev">${icon('left')}</button>
     <span class="small muted">${esc(ws === cur ? t('thisWeek') : ws > cur ? t('nextWeek') : fmtDate(ws, { day: 'numeric', month: 'short' }))}</span>
@@ -1382,7 +1382,7 @@ function viewToday() {
   return `
   <header class="top">
     <div class="stack" style="gap:4px"><span class="eyebrow">${esc(fmtDate(td))}</span><h1>${esc(t('greet', h, S.set.name))}</h1></div>
-    <button class="icon-btn" data-act="settings" aria-label="${esc(t('settings'))}">${icon('settings')}</button>
+    ${flipBtn()}<button class="icon-btn" data-act="settings" aria-label="${esc(t('settings'))}">${icon('settings')}</button>
   </header>
   ${abBannerHTML()}
   ${todayGoalsCard(commits.length > 0)}
@@ -1487,7 +1487,7 @@ function viewHistory() {
   const list = filteredMemos().sort((a, b) => b.createdAt - a.createdAt);
   const byDay = new Map(); for (const m of list) { if (!byDay.has(m.day)) byDay.set(m.day, []); byDay.get(m.day).push(m); }
   return `
-  <header class="top"><h1>${esc(t('tabHistory'))}</h1><button class="icon-btn" data-act="settings" aria-label="${esc(t('settings'))}">${icon('settings')}</button></header>
+  <header class="top"><h1>${esc(t('tabHistory'))}</h1>${flipBtn()}<button class="icon-btn" data-act="settings" aria-label="${esc(t('settings'))}">${icon('settings')}</button></header>
   ${recapSwitch('history')}
   <section class="card">${heatmap()}</section>
   <input class="input" id="histSearch" type="search" placeholder="${esc(t('search'))}" value="${esc(S.histQuery)}">
@@ -2138,7 +2138,7 @@ function socSummary(d) {
 }
 function viewSocratic() {
   const head = `<header class="top"><div class="stack" style="gap:4px"><span class="eyebrow">${esc(t(S.socMode === 'talk' ? 'socModeTalk' : S.socMode === 'es' ? 'socModeEs' : S.socMode === 'sci' ? 'socModeSci' : S.socMode === 'med' ? 'socModeMed' : 'socSub'))}</span><h1>${esc(S.socMode === 'es' ? '¡Hablemos!' : t('socTitle'))}</h1></div>
-    <button class="icon-btn" data-act="settings" aria-label="${esc(t('settings'))}">${icon('settings')}</button></header>`;
+    ${flipBtn()}<button class="icon-btn" data-act="settings" aria-label="${esc(t('settings'))}">${icon('settings')}</button></header>`;
   const past = S.dialogs.filter(d => d.completed && d.id !== S.activeDialog && (S.socMode === 'es') === (d.mode === 'es')).sort((a, b) => b.createdAt - a.createdAt);
   const pastHTML = past.length ? `<h3 style="margin-top:6px">${esc(t('socPast'))}</h3>${past.slice(0, 30).map(d => `<details class="card flat"><summary class="row spread" style="cursor:pointer"><b>${d.mode === 'es' ? esChar(d).em + ' ' : ''}${esc(d.topic || '?')}</b><span class="small muted mono">${esc(fmtDate(d.day, { day: 'numeric', month: 'short' }))}${d.rating ? ' · ' + esc(t(d.rating)) : ''}</span></summary>${socSummary(d)}</details>`).join('')}` : '';
   if (!hasAI()) return head + `<section class="card"><p>${esc(t('socIntro'))}</p><p class="muted">${esc(t('socNeedKey'))}</p><button class="btn primary" data-act="settings" style="justify-self:start">${icon('settings')} ${esc(t('settings'))}</button></section>` + pastHTML;
@@ -2261,7 +2261,7 @@ function viewRecap() {
   const ws = weekStart(parseDay(day)), wr = S.recaps['week:' + ws], g = S.goals[ws];
   const busy = S.recapBusy === day, wbusy = S.recapBusy === 'week:' + ws;
   return `
-  <header class="top"><h1>${esc(t('recapTitle'))}</h1><button class="icon-btn" data-act="settings" aria-label="${esc(t('settings'))}">${icon('settings')}</button></header>
+  <header class="top"><h1>${esc(t('recapTitle'))}</h1>${flipBtn()}<button class="icon-btn" data-act="settings" aria-label="${esc(t('settings'))}">${icon('settings')}</button></header>
   ${recapSwitch('recap')}
   <div class="row spread">
     <button class="icon-btn" data-act="rday" data-v="-1" aria-label="prev">${icon('left')}</button>
@@ -2474,6 +2474,53 @@ const phoneXP = () => phoneData().list.reduce((s, c) => s + Object.values(c.days
    Lives in the Kompass data (echo-kompass): values from kompass.html, intent per day, the step lands in K.steps. ---------- */
 const WA_AREAS = [['arbeit', '🔬', 'Arbeit & Forschung'], ['nah', '🤝', 'Beziehungen'], ['koerper', '🏐', 'Körper & Gesundheit'], ['lernen', '📚', 'Lernen & Wachsen'], ['frei', '🌲', 'Freizeit & Erleben']];
 let WA_DRAFT = null;
+/* Anti-Prokrastination: Kosten-Denken in Ergebnis-Denken drehen.
+   Gedanke dahinter (Julian, 17.12.2026): Faulheit ist die Gewohnheit, zuerst an die Kosten einer Sache zu denken
+   ("dauert ewig", "ist anstrengend") statt an das Ergebnis. Wer sich angewöhnt, zuerst das Ergebnis vor Augen zu haben,
+   dreht den Reflex um. Dazu ein kleinster Schritt von zwei Minuten, weil der Start die eigentliche Hürde ist.
+   Storage 'echo-flip' = { log: [{ d, task, cost, out, step, started }] } */
+const FLIP_COSTS = ['dauert ewig', 'keine Lust', 'zu anstrengend', 'mach ich später', 'ich bin zu müde', 'weiß nicht, wo anfangen', 'wird eh nicht gut'];
+let FLIP_T = null;
+const flipData = () => Object.assign({ log: [] }, LS.get('echo-flip', null) || {});
+const flipSave = d => { d.updated = Date.now(); LS.set('echo-flip', d); };
+function flipBtn() { return `<button class="icon-btn" data-act="flip" aria-label="Aufschieben umdrehen" title="Aufschieben umdrehen">\u26A1</button>`; }
+function openFlip(draft) {
+  const d = draft || {}, D = flipData(), n = (D.log || []).length;
+  openSheet(`${sheetHead('\u26A1 Umdrehen')}
+    <p class="small muted">Faulheit ist eine Denkgewohnheit: zuerst die Kosten, dann nichts. Dreh die Reihenfolge um \u2014 erst das Ergebnis, dann ein Schritt, der zwei Minuten dauert.</p>
+    <div class="field"><label for="fl-task">Was schiebst du gerade vor dir her?</label><input class="input" id="fl-task" value="${esc(d.task || '')}" placeholder="Die Sache, an die du seit einer Stunde denkst"></div>
+    <div class="field"><label for="fl-cost">Welcher Satz steht im Weg?</label>
+      <div class="row wrap" style="gap:6px;margin-bottom:6px">${FLIP_COSTS.map(c => `<button class="chip" data-act="flip-cost" data-v="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+      <input class="input" id="fl-cost" value="${esc(d.cost || '')}" placeholder="oder selbst eintippen"></div>
+    <div class="field"><label for="fl-out">Jetzt das Ergebnis: Was ist da, wenn es erledigt ist?</label>
+      <textarea class="input" id="fl-out" rows="2" placeholder="Wie es sich anfühlt, wenn es hinter dir liegt \u2014 heute Abend, morgen früh">${esc(d.out || '')}</textarea></div>
+    <div class="field"><label for="fl-step">Der kleinste Schritt, zwei Minuten</label><input class="input" id="fl-step" value="${esc(d.step || '')}" placeholder="Datei öffnen, erste Zeile schreiben, Nummer wählen"></div>
+    <div class="row" style="gap:8px"><button class="btn primary grow" data-act="flip-start">\u25B6 2 Minuten starten</button><button class="btn" data-act="flip-save">Nur notieren</button></div>
+    <p class="small muted" style="margin-top:4px">${n ? n + (n === 1 ? ' Mal' : ' Mal') + ' umgedreht' : 'Beim ersten Mal reicht ein Satz pro Feld.'}</p>`);
+}
+function flipGrab() { return { task: (($('#fl-task') || {}).value || '').trim(), cost: (($('#fl-cost') || {}).value || '').trim(), out: (($('#fl-out') || {}).value || '').trim(), step: (($('#fl-step') || {}).value || '').trim() }; }
+function flipStore(it, started) {
+  const D = flipData(); D.log = (D.log || []).concat([Object.assign({ d: today(), at: Date.now(), started: !!started }, it)]).slice(-300); flipSave(D);
+  const G = LS.get('echo-games', null) || { xp: 0, days: {} }; G.days = G.days || {}; const gd = G.days[today()] || (G.days[today()] = { xp: 0 });
+  gd.flip = (gd.flip || 0) + 1; const xp = started ? 30 : 10; gd.xp = (gd.xp || 0) + xp; G.xp = (G.xp || 0) + xp; G.updated = Date.now(); LS.set('echo-games', G);
+  return xp;
+}
+function flipRun(it) {
+  let left = 120;
+  openSheet(`${sheetHead('\u26A1 Zwei Minuten')}
+    <p style="margin:0 0 4px"><b>${esc(it.step || it.task || 'Anfangen')}</b></p>
+    ${it.out ? `<p class="small muted" style="margin:0">Danach: ${esc(it.out)}</p>` : ''}
+    <div style="text-align:center;font-size:52px;font-variant-numeric:tabular-nums" class="mono" id="fl-clock">2:00</div>
+    <p class="small muted" style="text-align:center;margin:0">Nur anfangen. Aufhören darfst du danach jederzeit \u2014 meistens willst du nicht mehr.</p>
+    <button class="btn primary" data-act="sheet-close">Läuft, Fenster zu</button>`);
+  clearInterval(FLIP_T);
+  FLIP_T = setInterval(() => {
+    const el = $('#fl-clock'); left--;
+    if (!el) { if (left <= 0) clearInterval(FLIP_T); return; }
+    el.textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+    if (left <= 0) { clearInterval(FLIP_T); el.textContent = 'los'; toast('\u26A1 Zwei Minuten geschafft \u2014 weiter?', 'ok'); }
+  }, 1000);
+}
 function werteCard() {
   const K = LS.get('echo-kompass', null) || {}, vals = K.values || {}, areas = WA_AREAS.filter(a => (vals[a[0]] || '').trim()), td = today();
   if (!areas.length) return `<a class="card" href="kompass.html#werte" style="text-align:left;text-decoration:none;color:inherit;padding:14px 16px"><div class="row spread"><span><b>🧭 Wertearbeit</b> <span class="small muted">· zuerst deine Werte festlegen</span></span><span class="small muted">5 min →</span></div></a>`;
@@ -2566,7 +2613,7 @@ async function buildBackup() {
   const memos = [];
   for (const m of S.memos) memos.push(Object.assign({}, m, { blob: m.blob ? await blobToDataURL(m.blob) : null, status: '' }));
   const settings = Object.assign({}, S.set); delete settings.anthropicKey; delete settings.openaiKey; // keys never leave the browser
-  const data = { app: 'echo-journal', version: 1, exportedAt: new Date().toISOString(), memos, dialogs: S.dialogs, recaps: Object.values(S.recaps), goals: Object.values(S.goals), commitments: S.commitments, xw: Object.values(S.xw), played: played(), geo: LS.get('echo-geo', null), games: LS.get('echo-games', null), notes: notesRead(), noteAns: noteAnswers(), fails: fails(), plans: plans(), phone: LS.get('echo-phone', null), med: LS.get('echo-med', null), xwGen: LS.get('echo-xw-gen', []), xwReview: xwReview(), xwRx: xwRx(), tools: LS.get('echo-tools', null), boerse: LS.get('echo-boerse', null), kompass: LS.get('echo-kompass', null), comedy: LS.get('echo-comedy', null), kcl: LS.get('echo-kcl', null), komm: LS.get('echo-komm', null), witz: LS.get('echo-witz', null), wirkstoffe: LS.get('echo-wirkstoffe', null), ausloeser: LS.get('echo-ausloeser', null), esslot: LS.get('echo-es-slot', null), stammbaum: LS.get('echo-stammbaum', null), wege: LS.get('echo-wege', null), verlauf: LS.get('echo-verlauf', null), rueckblick: LS.get('echo-rueckblick', null), eule: LS.get('echo-eule', null), stbpfad: LS.get('echo-stbpfad', null), wiwi31021: LS.get('echo-wiwi-31021', null), wiwi31071: LS.get('echo-wiwi-31071', null), wiwifree: LS.get('echo-wiwi-free', null), klang: LS.get('echo-klang', null), kurator: LS.get('echo-kurator', null), es: LS.get('echo-es', null), settings };
+  const data = { app: 'echo-journal', version: 1, exportedAt: new Date().toISOString(), memos, dialogs: S.dialogs, recaps: Object.values(S.recaps), goals: Object.values(S.goals), commitments: S.commitments, xw: Object.values(S.xw), played: played(), geo: LS.get('echo-geo', null), games: LS.get('echo-games', null), notes: notesRead(), noteAns: noteAnswers(), fails: fails(), plans: plans(), phone: LS.get('echo-phone', null), med: LS.get('echo-med', null), xwGen: LS.get('echo-xw-gen', []), xwReview: xwReview(), xwRx: xwRx(), tools: LS.get('echo-tools', null), boerse: LS.get('echo-boerse', null), kompass: LS.get('echo-kompass', null), comedy: LS.get('echo-comedy', null), kcl: LS.get('echo-kcl', null), komm: LS.get('echo-komm', null), witz: LS.get('echo-witz', null), flip: LS.get('echo-flip', null), wirkstoffe: LS.get('echo-wirkstoffe', null), ausloeser: LS.get('echo-ausloeser', null), esslot: LS.get('echo-es-slot', null), stammbaum: LS.get('echo-stammbaum', null), wege: LS.get('echo-wege', null), verlauf: LS.get('echo-verlauf', null), rueckblick: LS.get('echo-rueckblick', null), eule: LS.get('echo-eule', null), stbpfad: LS.get('echo-stbpfad', null), wiwi31021: LS.get('echo-wiwi-31021', null), wiwi31071: LS.get('echo-wiwi-31071', null), wiwifree: LS.get('echo-wiwi-free', null), klang: LS.get('echo-klang', null), kurator: LS.get('echo-kurator', null), es: LS.get('echo-es', null), settings };
   return new Blob([JSON.stringify(data)], { type: 'application/json' });
 }
 async function exportBackup() {
@@ -2601,7 +2648,7 @@ async function importBackup(file) {
     if (data.noteAns) LS.set('echo-note-ans', Object.assign({}, data.noteAns, noteAnswers()));
     if (data.med && (data.med.updated || 0) > ((LS.get('echo-med', null) || {}).updated || 0)) LS.set('echo-med', data.med);
     if (data.games && (data.games.xp || 0) > ((LS.get('echo-games', null) || {}).xp || 0)) LS.set('echo-games', data.games);
-    for (const [k, key] of [['tools', 'echo-tools'], ['es', 'echo-es'], ['boerse', 'echo-boerse'], ['kompass', 'echo-kompass'], ['comedy', 'echo-comedy'], ['kcl', 'echo-kcl'], ['komm', 'echo-komm'], ['witz', 'echo-witz'], ['wirkstoffe', 'echo-wirkstoffe'], ['ausloeser', 'echo-ausloeser'], ['esslot', 'echo-es-slot'], ['stammbaum', 'echo-stammbaum'], ['wege', 'echo-wege'], ['verlauf', 'echo-verlauf'], ['rueckblick', 'echo-rueckblick'], ['stbpfad', 'echo-stbpfad'], ['eule', 'echo-eule'], ['wiwi31021', 'echo-wiwi-31021'], ['wiwi31071', 'echo-wiwi-31071', 'echo-wiwi-55207'], ['wiwifree', 'echo-wiwi-free'], ['klang', 'echo-klang'], ['kurator', 'echo-kurator']]) if (data[k] && (data[k].updated || 0) > ((LS.get(key, null) || {}).updated || 0)) LS.set(key, data[k]);
+    for (const [k, key] of [['tools', 'echo-tools'], ['es', 'echo-es'], ['boerse', 'echo-boerse'], ['kompass', 'echo-kompass'], ['comedy', 'echo-comedy'], ['kcl', 'echo-kcl'], ['komm', 'echo-komm'], ['witz', 'echo-witz'], ['flip', 'echo-flip'], ['wirkstoffe', 'echo-wirkstoffe'], ['ausloeser', 'echo-ausloeser'], ['esslot', 'echo-es-slot'], ['stammbaum', 'echo-stammbaum'], ['wege', 'echo-wege'], ['verlauf', 'echo-verlauf'], ['rueckblick', 'echo-rueckblick'], ['stbpfad', 'echo-stbpfad'], ['eule', 'echo-eule'], ['wiwi31021', 'echo-wiwi-31021'], ['wiwi31071', 'echo-wiwi-31071', 'echo-wiwi-55207'], ['wiwifree', 'echo-wiwi-free'], ['klang', 'echo-klang'], ['kurator', 'echo-kurator']]) if (data[k] && (data[k].updated || 0) > ((LS.get(key, null) || {}).updated || 0)) LS.set(key, data[k]);
     if (data.played) { const pl = played(); for (const [d, ids] of Object.entries(data.played)) pl[d] = [...new Set([...(pl[d] || []), ...ids])]; LS.set('echo-played', pl); }
     if (data.settings) { const keep = { anthropicKey: S.set.anthropicKey, openaiKey: S.set.openaiKey }; S.set = Object.assign({}, S.set, data.settings, keep); saveSettings(); applyTheme(); }
     await loadAll(); toast(t('imported', n), 'ok'); closeSheet(); afterChange();
@@ -2744,7 +2791,7 @@ function recapSwitch(cur) {
 }
 function viewTracking() {
   const de = S.set.lang === 'de';
-  return `<header class="top"><div class="stack" style="gap:4px"><span class="eyebrow">${de ? 'Videos nach Plan' : 'Videos by plan'}</span><h1>${esc(t('tabTracking'))}</h1></div><button class="icon-btn" data-act="settings" aria-label="${esc(t('settings'))}">${icon('gear')}</button></header>
+  return `<header class="top"><div class="stack" style="gap:4px"><span class="eyebrow">${de ? 'Videos nach Plan' : 'Videos by plan'}</span><h1>${esc(t('tabTracking'))}</h1></div>${flipBtn()}<button class="icon-btn" data-act="settings" aria-label="${esc(t('settings'))}">${icon('gear')}</button></header>
   ${vplanCard(true)}
   <a class="card" href="rueckblick.html" style="text-align:left;text-decoration:none;color:inherit"><div class="row"><span style="font-size:28px">🗓️</span><div class="stack grow" style="gap:0"><h3>${de ? 'Rückblick' : 'Review'}</h3><span class="small muted">${de ? 'Monat und Jahr: Ziele, Memos, Highlights' : 'Month and year: goals, memos, highlights'}</span></div></div></a>`;
 }
@@ -2823,7 +2870,7 @@ function viewPath() {
   const bar = v => `<div style="height:6px;border-radius:9px;background:var(--surface-2);overflow:hidden"><i style="display:block;height:100%;width:${v * 10}%;background:var(--calm)"></i></div>`;
   const course = (p, em, h, sub) => { const k = next(p); return `<a class="card" href="wege.html#${k === null ? 'list-' + p : 'l-' + p + '-' + k}" style="text-align:left;text-decoration:none;color:inherit"><div class="row"><span style="font-size:28px">${em}</span><div class="stack grow" style="gap:0"><h3>${h}</h3><span class="small muted">${k === null ? (de ? 'Alle 10 Lektionen gelesen ✓' : 'All 10 lessons read ✓') : (de ? 'Weiter mit Lektion ' : 'Continue with lesson ') + (k + 1) + ' · ' + sub}</span></div><span class="mono small muted">${n(p)}/10</span></div>${bar(n(p))}</a>`; };
   const surfed = (W.anker || []).length;
-  return `<header class="top"><div class="stack" style="gap:4px"><span class="eyebrow">${de ? 'Ruhig werden, klar sehen' : 'Calm down, see clearly'}</span><h1>${esc(t('tabPath'))}</h1></div><button class="icon-btn" data-act="settings" aria-label="${esc(t('settings'))}">${icon('settings')}</button></header>
+  return `<header class="top"><div class="stack" style="gap:4px"><span class="eyebrow">${de ? 'Ruhig werden, klar sehen' : 'Calm down, see clearly'}</span><h1>${esc(t('tabPath'))}</h1></div>${flipBtn()}<button class="icon-btn" data-act="settings" aria-label="${esc(t('settings'))}">${icon('settings')}</button></header>
   <a class="card" href="wege.html#anker" style="text-align:left;text-decoration:none;color:inherit;border:2px solid var(--calm)"><div class="row"><span style="font-size:30px">🌊</span><div class="stack grow" style="gap:0"><h3>${de ? 'Der Affe ruft?' : 'Urge coming?'}</h3><span class="small muted">${de ? 'Anker: ein Tipp, Energie wählen, eine kleine Sache' : 'Anchor: one tap, pick your energy, one small thing'}</span></div></div>${surfed ? `<span class="small muted">${surfed}× ${de ? 'gesurft' : 'surfed'}</span>` : ''}</a>
   <a class="card" href="wege.html#nidra" style="text-align:left;text-decoration:none;color:inherit"><div class="row"><span style="font-size:28px">🛌</span><div class="stack grow" style="gap:0"><h3>Yoga Nidra</h3><span class="small muted">${de ? '10 Minuten, Echo liest vor' : '10 minutes, Echo reads it to you'}</span></div></div></a>
   ${course('budd', '☸️', de ? 'Buddhismus' : 'Buddhism', de ? 'Durst, Vergänglichkeit, Mitgefühl' : 'craving, impermanence, compassion')}
@@ -3012,6 +3059,12 @@ document.addEventListener('click', async e => {
       break;
     }
     case 'memo-ai': { const m = S.memos.find(x => x.id === id); if (m) { m.status = ''; processMemo(m); } break; }
+    case 'flip': openFlip(); break;
+    case 'flip-cost': { const d = flipGrab(); d.cost = v; openFlip(d); break; }
+    case 'flip-save': { const it = flipGrab(); if (!it.task) { toast('Was schiebst du vor dir her?'); break; }
+      const xp = flipStore(it, false); closeSheet(); toast('\u26A1 Notiert \u00b7 +' + xp + ' XP', 'ok'); afterChange(); break; }
+    case 'flip-start': { const it = flipGrab(); if (!it.task) { toast('Was schiebst du vor dir her?'); break; }
+      const xp = flipStore(it, true); flipRun(it); toast('+' + xp + ' XP', 'ok'); afterChange(); break; }
     case 'settings': openSettings(); break;
     case 'sheet-close': closeSheet(); break;
     case 'set-seg': S.set[b.dataset.k] = v; saveSettings(); applyTheme(); openSettings(); render(); renderPlayer(); break;
