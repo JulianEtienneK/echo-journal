@@ -38,7 +38,7 @@ function finish(topic, score) {
 function head() {
   const w = curWeek(), n = Object.values(C.t).filter(x => x.n).length;
   return `<div class="topbar"><a class="link" href="index.html">← Echo</a><span class="small muted">${n}/${D.topics.length} Themen</span></div>
-  <div class="stack"><span class="eyebrow">Morgens · 20 Minuten</span><h1>🔬 Laborgrundlagen</h1>
+  <div class="stack"><span class="eyebrow">Morgens · 20 Minuten</span><h1>🫀 Kardiologie-Vorbereitung</h1>
   ${w ? `<p class="muted">KW ${w[0]} · ${esc(w[3])}<br><span class="small">${esc(w[4])}</span></p>` : '<p class="muted">Makrophagen, Efferocytose und die Methoden drumherum \u2014 ein Thema am Tag.</p>'}</div>`;
 }
 

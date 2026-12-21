@@ -316,15 +316,15 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 2px 0; width: 100%; }
 .has-player #app { padding-bottom: calc(var(--tabh) + 240px + env(safe-area-inset-bottom, 0px)); }
 .has-player .composer { bottom: calc(var(--tabh) + 118px + env(safe-area-inset-bottom, 0px)); }
 @media (min-width: 700px) { h1 { font-size: 34px; } }
-.hgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin: 8px 0 2px; }
+.hgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 8px 0 2px; }
 .hgrid.hhead { margin: 0; gap: 5px; }
-.hcell { position: relative; aspect-ratio: 1; border-radius: 7px; background: var(--surface-2); overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.hcell { position: relative; aspect-ratio: .82; border-radius: 9px; background: var(--surface-2); overflow: hidden; display: flex; align-items: center; justify-content: center; }
 .hcell .hseg { position: absolute; inset: 0; display: flex; flex-direction: column; }
 .hcell .hseg i { display: block; }
 .hcell.hfull { background: var(--calm); }
 .hcell.hfull .hnum { color: #06090A; font-weight: 700; }
 .hcell.htoday { outline: 2px solid var(--ink); outline-offset: 1px; }
-.hcell .hnum { position: relative; font-size: 11px; color: var(--ink); opacity: .85; text-shadow: 0 1px 2px rgba(0,0,0,.55); }
+.hcell .hnum { position: relative; font-size: 13px; font-weight: 600; color: var(--ink); opacity: .85; text-shadow: 0 1px 2px rgba(0,0,0,.55); }
 .hdot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; vertical-align: -1px; margin-right: 2px; }
 .hcell { border: 0; padding: 0; font: inherit; }
 </style>
@@ -2566,7 +2566,7 @@ function laborCard() { // mornings from 19.12.2026: 20 minutes of lab background
   if (today() < '2026-12-19' || new Date().getHours() >= 14) return '';
   const K = LS.get('echo-labor', null) || {}, id = (K.days || {})[today()], st = (K.t || {})[id];
   if (st && st.last === today()) return '';
-  return `<a class="card" href="labor.html" style="text-align:left;text-decoration:none;color:inherit;padding:14px 16px"><div class="row spread"><span><b>\u{1F52C} Laborgrundlagen</b> <span class="small muted">\u00b7 Makrophagen, Efferocytose, Methoden</span></span><span class="small muted">20 min \u2192</span></div></a>`;
+  return `<a class="card" href="labor.html" style="text-align:left;text-decoration:none;color:inherit;padding:14px 16px"><div class="row spread"><span><b>\u{1FAC0} Kardiologie-Vorbereitung</b> <span class="small muted">\u00b7 Makrophagen, Efferocytose, Methoden</span></span><span class="small muted">20 min \u2192</span></div></a>`;
 }
 function witzCard() { // evenings: 5 minutes speaking & humour (witz.html), hidden once done today
   if (new Date().getHours() < 17) return '';
@@ -2640,7 +2640,7 @@ async function buildBackup() {
   const memos = [];
   for (const m of S.memos) memos.push(Object.assign({}, m, { blob: m.blob ? await blobToDataURL(m.blob) : null, status: '' }));
   const settings = Object.assign({}, S.set); delete settings.anthropicKey; delete settings.openaiKey; // keys never leave the browser
-  const data = { app: 'echo-journal', version: 1, exportedAt: new Date().toISOString(), memos, dialogs: S.dialogs, recaps: Object.values(S.recaps), goals: Object.values(S.goals), commitments: S.commitments, xw: Object.values(S.xw), played: played(), geo: LS.get('echo-geo', null), games: LS.get('echo-games', null), notes: notesRead(), noteAns: noteAnswers(), fails: fails(), plans: plans(), phone: LS.get('echo-phone', null), med: LS.get('echo-med', null), xwGen: LS.get('echo-xw-gen', []), xwReview: xwReview(), xwRx: xwRx(), tools: LS.get('echo-tools', null), boerse: LS.get('echo-boerse', null), kompass: LS.get('echo-kompass', null), comedy: LS.get('echo-comedy', null), kcl: LS.get('echo-kcl', null), komm: LS.get('echo-komm', null), witz: LS.get('echo-witz', null), labor: LS.get('echo-labor', null), bcc: LS.get('echo-bcc', null), flip: LS.get('echo-flip', null), wirkstoffe: LS.get('echo-wirkstoffe', null), ausloeser: LS.get('echo-ausloeser', null), esslot: LS.get('echo-es-slot', null), stammbaum: LS.get('echo-stammbaum', null), wege: LS.get('echo-wege', null), verlauf: LS.get('echo-verlauf', null), rueckblick: LS.get('echo-rueckblick', null), eule: LS.get('echo-eule', null), stbpfad: LS.get('echo-stbpfad', null), wiwi31021: LS.get('echo-wiwi-31021', null), wiwi31071: LS.get('echo-wiwi-31071', null), wiwifree: LS.get('echo-wiwi-free', null), klang: LS.get('echo-klang', null), kurator: LS.get('echo-kurator', null), es: LS.get('echo-es', null), settings };
+  const data = { app: 'echo-journal', version: 1, exportedAt: new Date().toISOString(), memos, dialogs: S.dialogs, recaps: Object.values(S.recaps), goals: Object.values(S.goals), commitments: S.commitments, xw: Object.values(S.xw), played: played(), geo: LS.get('echo-geo', null), games: LS.get('echo-games', null), notes: notesRead(), noteAns: noteAnswers(), fails: fails(), plans: plans(), phone: LS.get('echo-phone', null), med: LS.get('echo-med', null), xwGen: LS.get('echo-xw-gen', []), xwReview: xwReview(), xwRx: xwRx(), tools: LS.get('echo-tools', null), boerse: LS.get('echo-boerse', null), kompass: LS.get('echo-kompass', null), comedy: LS.get('echo-comedy', null), kcl: LS.get('echo-kcl', null), komm: LS.get('echo-komm', null), witz: LS.get('echo-witz', null), labor: LS.get('echo-labor', null), bcc: LS.get('echo-bcc', null), habits: LS.get('echo-habits', null), flip: LS.get('echo-flip', null), wirkstoffe: LS.get('echo-wirkstoffe', null), ausloeser: LS.get('echo-ausloeser', null), esslot: LS.get('echo-es-slot', null), stammbaum: LS.get('echo-stammbaum', null), wege: LS.get('echo-wege', null), verlauf: LS.get('echo-verlauf', null), rueckblick: LS.get('echo-rueckblick', null), eule: LS.get('echo-eule', null), stbpfad: LS.get('echo-stbpfad', null), wiwi31021: LS.get('echo-wiwi-31021', null), wiwi31071: LS.get('echo-wiwi-31071', null), wiwifree: LS.get('echo-wiwi-free', null), klang: LS.get('echo-klang', null), kurator: LS.get('echo-kurator', null), es: LS.get('echo-es', null), settings };
   return new Blob([JSON.stringify(data)], { type: 'application/json' });
 }
 async function exportBackup() {
@@ -2675,7 +2675,7 @@ async function importBackup(file) {
     if (data.noteAns) LS.set('echo-note-ans', Object.assign({}, data.noteAns, noteAnswers()));
     if (data.med && (data.med.updated || 0) > ((LS.get('echo-med', null) || {}).updated || 0)) LS.set('echo-med', data.med);
     if (data.games && (data.games.xp || 0) > ((LS.get('echo-games', null) || {}).xp || 0)) LS.set('echo-games', data.games);
-    for (const [k, key] of [['tools', 'echo-tools'], ['es', 'echo-es'], ['boerse', 'echo-boerse'], ['kompass', 'echo-kompass'], ['comedy', 'echo-comedy'], ['kcl', 'echo-kcl'], ['komm', 'echo-komm'], ['witz', 'echo-witz'], ['labor', 'echo-labor'], ['bcc', 'echo-bcc'], ['flip', 'echo-flip'], ['wirkstoffe', 'echo-wirkstoffe'], ['ausloeser', 'echo-ausloeser'], ['esslot', 'echo-es-slot'], ['stammbaum', 'echo-stammbaum'], ['wege', 'echo-wege'], ['verlauf', 'echo-verlauf'], ['rueckblick', 'echo-rueckblick'], ['stbpfad', 'echo-stbpfad'], ['eule', 'echo-eule'], ['wiwi31021', 'echo-wiwi-31021'], ['wiwi31071', 'echo-wiwi-31071', 'echo-wiwi-55207'], ['wiwifree', 'echo-wiwi-free'], ['klang', 'echo-klang'], ['kurator', 'echo-kurator']]) if (data[k] && (data[k].updated || 0) > ((LS.get(key, null) || {}).updated || 0)) LS.set(key, data[k]);
+    for (const [k, key] of [['tools', 'echo-tools'], ['es', 'echo-es'], ['boerse', 'echo-boerse'], ['kompass', 'echo-kompass'], ['comedy', 'echo-comedy'], ['kcl', 'echo-kcl'], ['komm', 'echo-komm'], ['witz', 'echo-witz'], ['labor', 'echo-labor'], ['bcc', 'echo-bcc'], ['habits', 'echo-habits'], ['flip', 'echo-flip'], ['wirkstoffe', 'echo-wirkstoffe'], ['ausloeser', 'echo-ausloeser'], ['esslot', 'echo-es-slot'], ['stammbaum', 'echo-stammbaum'], ['wege', 'echo-wege'], ['verlauf', 'echo-verlauf'], ['rueckblick', 'echo-rueckblick'], ['stbpfad', 'echo-stbpfad'], ['eule', 'echo-eule'], ['wiwi31021', 'echo-wiwi-31021'], ['wiwi31071', 'echo-wiwi-31071', 'echo-wiwi-55207'], ['wiwifree', 'echo-wiwi-free'], ['klang', 'echo-klang'], ['kurator', 'echo-kurator']]) if (data[k] && (data[k].updated || 0) > ((LS.get(key, null) || {}).updated || 0)) LS.set(key, data[k]);
     if (data.played) { const pl = played(); for (const [d, ids] of Object.entries(data.played)) pl[d] = [...new Set([...(pl[d] || []), ...ids])]; LS.set('echo-played', pl); }
     if (data.settings) { const keep = { anthropicKey: S.set.anthropicKey, openaiKey: S.set.openaiKey }; S.set = Object.assign({}, S.set, data.settings, keep); saveSettings(); applyTheme(); }
     await loadAll(); toast(t('imported', n), 'ok'); closeSheet(); afterChange();
@@ -2819,23 +2819,27 @@ function recapSwitch(cur) {
 /* Monatsraster der täglichen Gewohnheiten (21.12.2026 gewünscht): ein Quadrat je Tag, je Gewohnheit ein Streifen,
    alles erledigt = volles Quadrat. Liest die Daten, die die einzelnen Seiten ohnehin schreiben — nichts doppelt gepflegt. */
 let HGM = null; // angezeigter Monat 'YYYY-MM'
+const HSTART = '2026-12-21'; // Neustart am 21.12.2026 gewünscht: davor zählt nichts mit
+const hLog = () => LS.get('echo-habits', null) || { log: {} };
 const HABITS = [
-  { id: 'stb', em: '⚖️', t: 'StB-Pfad', c: '#FFC857', from: '2026-01-01',
-    ok: dd => { const P = LS.get('echo-stbpfad', null) || {}; const r = (P.days || {})[dd] || {}; return (r.sec || 0) >= 1200; } },
-  { id: 'med', em: '🧠', t: 'Medizin & Psychologie', c: '#8FD5FF', from: '2026-01-01',
-    ok: (dd, G) => ((G.days || {})[dd] || {}).med >= 1 },
-  { id: 'labor', em: '🔬', t: 'Laborgrundlagen', c: '#3BE3C6', from: '2026-12-19',
+  { id: 'stb', em: '⚖️', t: 'StB-Pfad', sub: '30 min', c: '#FFC857',
+    ok: dd => (((LS.get('echo-stbpfad', null) || {}).days || {})[dd] || {}).sec >= 1800 },
+  { id: 'wiwi', em: '📚', t: 'Wirtschaftswissenschaften', sub: '20 min', c: '#A9B4FF',
+    ok: dd => (((LS.get('echo-wiwi-free', null) || {}).days || {})[dd] || {}).sec >= 1200 },
+  { id: 'nm', em: '🥗', t: 'Nutritional Medicine', sub: '30 min', c: '#C6E86B', manual: true,
+    ok: dd => !!((hLog().log || {}).nm || {})[dd] },
+  { id: 'labor', em: '🫀', t: 'Kardiologie-Vorbereitung', sub: '20 min', c: '#3BE3C6',
     ok: dd => !!((LS.get('echo-labor', null) || {}).log || {})[dd] },
-  { id: 'bcc', em: '🧫', t: 'Case Competition', c: '#C6E86B', from: '2026-12-22', to: '2027-02-07',
+  { id: 'bcc', em: '🧫', t: 'Kalundborg', sub: '30 min', c: '#8FD5FF', to: '2027-02-07',
     ok: dd => { const r = ((LS.get('echo-bcc', null) || {}).days || {})[dd] || {}; return !!(r.g && r.c && r.s); } },
-  { id: 'eule', em: '🦉', t: 'Eule', c: '#FF9F6E', from: '2026-01-01',
+  { id: 'eule', em: '🦉', t: 'Eule', sub: 'Abendrunde', c: '#FF9F6E',
     ok: (dd, G) => ((G.days || {})[dd] || {}).eule >= 1 },
-  { id: 'handy', em: '📵', t: 'Handy nach Plan', c: '#FF6A3D', from: '2026-11-23',
+  { id: 'handy', em: '📵', t: 'Handy nach Plan', sub: 'unter 1 h', c: '#FF6A3D',
     ok: dd => { const v = (LS.get('echo-vplan', null) || {}).days || {}; if (v[dd] === 'ok') return true;
       const pd = LS.get('echo-phone', null) || { list: [] };
       return (pd.list || []).some(c => c.start <= dd && dd <= c.end && (c.days || {})[dd] && (c.days || {})[dd].box); } },
 ];
-const hActive = (h, dd) => dd >= h.from && (!h.to || dd <= h.to);
+const hActive = (h, dd) => dd >= (h.from || HSTART) && (!h.to || dd <= h.to);
 function habitMonth() {
   const td = today(), m = HGM || td.slice(0, 7);
   const y = +m.slice(0, 4), mo = +m.slice(5, 7);
@@ -2884,8 +2888,9 @@ function habitGrid(inner) {
     <div class="hgrid">${H.cells.map(habitCell).join('')}</div>
     <div class="stack" style="gap:5px;margin-top:4px">
       ${HABITS.map(h => { const st = H.stat[h.id]; if (!st.of) return '';
-        return `<div class="row spread" style="gap:8px"><span class="small"><i class="hdot" style="background:${h.c}"></i> ${h.em} ${esc(h.t)}</span>
-          <span class="small muted mono">${st.n}/${st.of}</span></div>`; }).join('')}
+        const on = h.ok(today(), H.G);
+        return `<div class="row spread" style="gap:8px"><span class="small"><i class="hdot" style="background:${h.c}"></i> ${h.em} ${esc(h.t)} <span class="muted">· ${esc(h.sub || '')}</span></span>
+          <span class="row" style="gap:6px">${h.manual ? `<button class="chip" data-act="hmark" data-v="${h.id}" style="padding:1px 8px">${on ? '✓ heute' : 'heute?'}</button>` : ''}<span class="small muted mono">${st.n}/${st.of}</span></span></div>`; }).join('')}
     </div>
     <span class="small muted">${de ? 'Ein Streifen je Gewohnheit, volles Quadrat heißt: an dem Tag alles durchgezogen.' : 'One stripe per habit; a full square means everything done that day.'}</span>`;
   return inner ? body : `<section class="card">${body}</section>`;
@@ -3168,6 +3173,9 @@ document.addEventListener('click', async e => {
     case 'flip-start': { const it = flipGrab(); if (!it.task) { toast('Was schiebst du vor dir her?'); break; }
       const xp = flipStore(it, true); flipRun(it); toast('+' + xp + ' XP', 'ok'); afterChange(); break; }
     case 'hm': HGM = v; render(); break;
+    case 'hmark': { const H = hLog(); H.log = H.log || {}; H.log[v] = H.log[v] || {};
+      if (H.log[v][today()]) delete H.log[v][today()]; else H.log[v][today()] = true;
+      LS.set('echo-habits', H); render(); break; }
     case 'settings': openSettings(); break;
     case 'sheet-close': closeSheet(); break;
     case 'set-seg': S.set[b.dataset.k] = v; saveSettings(); applyTheme(); openSettings(); render(); renderPlayer(); break;
