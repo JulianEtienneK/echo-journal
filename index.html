@@ -1804,6 +1804,7 @@ function viewGames() {
     const bk = tl.bucket || [];
     return link('werkzeuge.html#liste', '🗺️', t('toolsList'), t('toolsListSub'), t('toolsListN', bk.length ? bk.filter(x => !x.done).length : 10, bk.filter(x => x.done).length), !!gd.erlebnis)
       + link('spanisch.html', '🇪🇸', t('toolsEs'), t('toolsEsSub'), es.th == null ? t('toolsEsNew') : t('toolsEsMeta', lv, ew.filter(x => x.s === 'known').length, edue), !!(gd.es_vok || gd.es_gram))
+      + link('habla.html', '🌎', '¡Habla español!', 'Karten, Rollenspiele, Lesen – A1 bis C2', 'eigene App, läuft offline', false)
       + link('werkzeuge.html#sozial', '💬', t('toolsSoc'), t('toolsSocSub'), t('toolsLvl', L), !!gd.smalltalk)
       + link('werkzeuge.html#entscheiden', '🧭', t('toolsDec'), t('toolsDecSub'), due ? t('toolsDue', due) : t('toolsDecN', (tl.dec || []).length), !!gd.decide)
       + link('werkzeuge.html#ruhe', '😴', t('toolsRest'), t('toolsRestSub'), t('toolsRestN', (tl.rest || []).length), !!gd.rest)
