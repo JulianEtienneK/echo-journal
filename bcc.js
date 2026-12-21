@@ -76,9 +76,19 @@ function render() {
   </section>
 
   ${['g', 'c', 's'].every(done) ? `<section class="card" style="text-align:center"><b>✓ 30 Minuten erledigt</b><br><span class="small muted">Insgesamt ${B.n.g || 0} Grundlagen, ${B.n.c || 0} Cases, ${B.n.s || 0} Sprechrunden.</span></section>` : ''}
-  ${notes()}`;
+  ${caseBox()}${notes()}`;
 }
 
+function caseBox() {
+  if (!(D.cases || []).length) return '';
+  return `<details class="card"><summary><b>Die drei Cases</b> <span class="small muted">· stehen vorab fest</span></summary>
+    <div class="stack" style="gap:12px;margin-top:10px">
+      ${D.cases.map(c => `<div><b>${c.em} ${esc(c.t)}</b><br><span class="small">${esc(c.p)}</span>
+        <ul class="small muted" style="margin:6px 0 0;padding-left:18px;line-height:1.5">${c.k.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('')}
+      ${(D.plan || []).length ? `<div><b class="small">Ablauf</b>${D.plan.map(([t, x]) => `<br><span class="small"><b>${esc(t)}</b> · ${esc(x)}</span>`).join('')}</div>` : ''}
+      <span class="small muted">Die vollständigen Unterlagen gibt es erst vor Ort, das Team wird bei der Ankunft gebildet.</span>
+    </div></details>`;
+}
 function notes() {
   const ds = Object.keys(B.days).filter(d => B.days[d].note).sort().reverse().slice(0, 8);
   if (!ds.length) return '';

@@ -1,4 +1,4 @@
-/* Echo · Laborgrundlagen — 20 Minuten am Morgen, ab 19.12.2026.
+/* Echo · Laborgrundlagen — 30 Minuten am Morgen, ab 19.12.2026.
    Ablauf je Tag: Hintergrund lesen, drei Fragen frei beantworten, Karten wandern in die Eule,
    eine Frage fürs Labor notieren. Reihenfolge: Grundlagen zuerst, dann Methoden, dann Versuchsplanung;
    was länger nicht dran war, kommt zuerst. */
@@ -38,7 +38,7 @@ function finish(topic, score) {
 function head() {
   const w = curWeek(), n = Object.values(C.t).filter(x => x.n).length;
   return `<div class="topbar"><a class="link" href="index.html">← Echo</a><span class="small muted">${n}/${D.topics.length} Themen</span></div>
-  <div class="stack"><span class="eyebrow">Morgens · 20 Minuten</span><h1>🫀 Kardiologie-Vorbereitung</h1>
+  <div class="stack"><span class="eyebrow">Morgens · 30 Minuten</span><h1>🫀 Kardiologie-Vorbereitung</h1>
   ${w ? `<p class="muted">KW ${w[0]} · ${esc(w[3])}<br><span class="small">${esc(w[4])}</span></p>` : '<p class="muted">Makrophagen, Efferocytose und die Methoden drumherum \u2014 ein Thema am Tag.</p>'}</div>`;
 }
 

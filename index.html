@@ -2828,7 +2828,7 @@ const HABITS = [
     ok: dd => (((LS.get('echo-wiwi-free', null) || {}).days || {})[dd] || {}).sec >= 1200 },
   { id: 'nm', em: '🥗', t: 'Nutritional Medicine', sub: '30 min', c: '#C6E86B', manual: true,
     ok: dd => !!((hLog().log || {}).nm || {})[dd] },
-  { id: 'labor', em: '🫀', t: 'Kardiologie-Vorbereitung', sub: '20 min', c: '#3BE3C6',
+  { id: 'labor', em: '🫀', t: 'Kardiologie-Vorbereitung', sub: '30 min', c: '#3BE3C6',
     ok: dd => !!((LS.get('echo-labor', null) || {}).log || {})[dd] },
   { id: 'bcc', em: '🧫', t: 'Kalundborg', sub: '30 min', c: '#8FD5FF', to: '2027-02-07',
     ok: dd => { const r = ((LS.get('echo-bcc', null) || {}).days || {})[dd] || {}; return !!(r.g && r.c && r.s); } },

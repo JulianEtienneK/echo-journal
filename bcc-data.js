@@ -5,8 +5,68 @@
    Inhalte sind Lehrbuchwissen und öffentlich bekannte Industriezusammenhänge. */
 window.BCC = {
   start: '2026-12-22', event: '2027-02-05',
+  /* Die drei Cases stehen vorab fest (studyinkalundborg.com/case-competition, abgerufen 21.12.2026);
+     die vollständigen Unterlagen gibt es erst vor Ort. Zuordnung zum Team erfolgt bei der Ankunft. */
+  cases: [
+    { id: 'water', em: '💧', t: 'Wasser für eine wachsende Industrie in Kalundborg',
+      p: 'Genug Wasser sichern, während die Nachfrage steigt, und dabei planetare Grenzen einhalten — über Zusammenarbeit statt über mehr Entnahme.',
+      k: ['Wasserbilanz je Verbraucher: Kühlung, Reinigung (CIP), Prozesswasser, Dampf',
+        'Hierarchie: vermeiden, im Kreis führen, aufbereiten, ersetzen — in dieser Reihenfolge argumentieren',
+        'Kalundborg hat seit Jahrzehnten Wasseraustausch zwischen Betrieben; Oberflächenwasser aus dem Tissø war der historische Anfang',
+        'Grenze nennen: Prozesswasser in GMP-Anlagen ist regulatorisch am teuersten wiederzuverwenden',
+        'Zahl, die du dabeihaben solltest: Ein großes Fermentationswerk verbraucht Wasser in der Größenordnung einer Kleinstadt'] },
+    { id: 'meat', em: '🥩', t: 'Fleisch neu denken über Fermentation',
+      p: 'Fermentationsbasierte Fleischprodukte, die Verbraucher wollen und die sich rechnen — mit den Zielkonflikten eines Markteintritts in Dänemark und Deutschland.',
+      k: ['Drei Wege unterscheiden: Biomasse-Fermentation (der Pilz selbst ist das Produkt, z. B. Mykoprotein), Präzisionsfermentation (ein definiertes Molekül), klassische Fermentation als Veredelung',
+        'Kosten pro Kilo gegen Hähnchen (grob 3–6 €/kg) und gegen Rind — das ist die Hürde, nicht die Technik',
+        'Verbraucherseite: Geschmack und Textur zuerst, Preis zweitens, Nachhaltigkeit drittens; „ultraverarbeitet" ist das Gegenargument, das du vorwegnehmen solltest',
+        'Regulatorik: neuartige Lebensmittel brauchen in der EU eine Zulassung (Novel Food), das dauert und gehört in die Zeitachse',
+        'DK gegen DE: Dänemark hat einen staatlichen Aktionsplan für pflanzliche Lebensmittel und kurze Wege; Deutschland ist zehnmal größer, mit starkem Discount-Handel und hoher Preissensibilität'] },
+    { id: 'fish', em: '🐟', t: 'Fischzellen für marine Inhaltsstoffe skalieren',
+      p: 'Zellkulturen aus Fisch als Quelle mariner Inhaltsstoffe für Lebensmittel und Körperpflege — vom Labor in industrielle Mengen.',
+      k: ['Der Kostentreiber ist das Medium, vor allem Wachstumsfaktoren; ohne billige, lebensmitteltaugliche Medien skaliert nichts',
+        'Fischzellen können bei 20–28 °C wachsen statt bei 37 °C: weniger Heizenergie, weniger Kontaminationsdruck, aber langsamer',
+        'Marine Inhaltsstoffe heißt meist Omega-3 (EPA/DHA), Kollagen, Peptide — Konkurrenz sind Fischöl und Mikroalgen, beide etabliert und günstig',
+        'Skalierung: Suspension statt adhärentem Wachstum, sonst wird es nie groß; Perfusion erwägen',
+        'Argument für Körperpflege zuerst: höhere Zahlungsbereitschaft, kleinere Mengen, geringere regulatorische Hürde als Lebensmittel'] }
+  ],
+  plan: [['Fr 5.2.', 'Ankunft bis 14:30, Teams bilden, Cases bekommen, Abendessen und Networking'],
+    ['Sa 6.2.', 'Lösung entwickeln mit Input aus der Industrie, nachmittags Abstract und Präsentation abgeben, abends Musik-Bingo'],
+    ['So 7.2.', 'Letzter Schliff, Pitch vor der Jury, Preisverleihung; Ende 15:00']],
   /* G: Grundlagen. txt = [Überschrift, Text], q = Prüffrage [Frage, Antwort], cards = für die Eule */
   G: [
+    { id: 'gw', s: 3, t: 'Wasser in der Industrie', em: '💧',
+      txt: [['Wo das Wasser hingeht', 'In einem Bioproduktionswerk teilt sich der Verbrauch grob in Kühlung, Reinigung (CIP), Prozess- und Reinstwasser, Dampf und Sanitär. Kühlung ist mengenmäßig meist der größte Block und qualitativ der anspruchsloseste — dort liegt der schnellste Hebel, etwa geschlossene Kreisläufe oder Luftkühlung. Reinstwasser ist das teuerste je Liter, weil es über Umkehrosmose und Elektrodeionisation erzeugt und ständig überwacht wird.'],
+        ['Die Hierarchie', 'Vermeiden, im Kreis führen, aufbereiten, ersetzen. Konkret: Spülwasser kaskadieren, also die letzte Spülung eines Zyklus als erste des nächsten verwenden; Kondensat zurückgewinnen; gereinigtes Abwasser eines Nachbarbetriebs als Betriebswasser nutzen; Regen- und Oberflächenwasser erschließen. Je näher ein Wasserstrom am Produkt ist, desto teurer wird die Wiederverwendung, weil Qualität nachgewiesen werden muss.'],
+        ['Was eine Lösung tragfähig macht', 'Eine Mengenbilanz mit Zahlen, eine klare Trennung zwischen Qualitätsstufen, ein Partner, für den der Tausch ebenfalls günstiger ist als die Alternative, und eine Aussage dazu, was bei Trockenheit passiert. Planetare Grenzen heißt hier: Entnahme unterhalb der Neubildung, nicht nur Effizienz je Tonne Produkt.']],
+      q: ['Welcher Wasserstrom ist am einfachsten einzusparen, welcher am schwersten, und warum?', 'Am einfachsten Kühlwasser: große Menge, niedrige Qualitätsanforderung, Kreislaufführung technisch erprobt. Am schwersten Prozess- und Reinstwasser in GMP-Anlagen: jede Wiederverwendung muss qualitätsseitig belegt und behördlich akzeptiert werden.'],
+      cards: [['Welche vier Blöcke hat die Wasserbilanz eines Werks?', 'Kühlung, Reinigung (CIP), Prozess- und Reinstwasser, Dampf.'],
+        ['Die Hierarchie der Wassermaßnahmen?', 'Vermeiden, im Kreis führen, aufbereiten, ersetzen.'],
+        ['Was heißt Kaskadierung beim Spülen?', 'Die letzte Spülung eines Zyklus wird zur ersten des nächsten.']],
+      ask: 'Woher kommt das Wasser hier heute, und was ist der limitierende Faktor: Menge, Qualität oder Genehmigung?' },
+
+    { id: 'gm2', s: 3, t: 'Fleischalternativen aus Fermentation', em: '🥩',
+      txt: [['Drei verschiedene Dinge', 'Biomasse-Fermentation: Der Organismus selbst ist das Lebensmittel, etwa Mykoprotein aus Fusarium — faserige Struktur, hoher Proteingehalt, seit Jahrzehnten im Handel. Präzisionsfermentation: Mikroben stellen ein definiertes Molekül her, etwa Häm-Protein für Geschmack oder Milchprotein. Klassische Fermentation: Veredelung pflanzlicher Rohstoffe, die Bitterkeit und Bohnennote abbaut. In einem Case lohnt es, diese drei sauber zu trennen, weil Kosten, Regulatorik und Verbrauchersicht völlig unterschiedlich sind.'],
+        ['Die Hürden in der richtigen Reihenfolge', 'Erstens Geschmack und Textur: Produkte scheitern am zweiten Kauf, nicht am ersten. Zweitens Preis gegen Hähnchen, das in Europa grob bei 3 bis 6 Euro je Kilo liegt — das ist die eigentliche Messlatte, nicht Rindfleisch. Drittens der Vorwurf der starken Verarbeitung, der in Europa den Rückgang bei pflanzlichen Alternativen mitgetragen hat. Viertens die Zulassung als neuartiges Lebensmittel in der EU, die Jahre dauern kann und in jede Zeitachse gehört.'],
+        ['Dänemark gegen Deutschland', 'Dänemark: kleiner Markt, kurze Wege, staatlicher Aktionsplan für pflanzliche Lebensmittel, hohe Akzeptanz, gute Sichtbarkeit für einen Start. Deutschland: zehnmal größer, aber vom Discount geprägt und stark preissensibel, dafür der größte Markt für Fleischalternativen in Europa. Daraus folgt meist: in Dänemark starten und lernen, in Deutschland skalieren — mit anderem Preispunkt und anderer Verpackungsgröße.']],
+      q: ['Gegen welchen Preis muss sich ein fermentatives Fleischprodukt in Europa behaupten, und was folgt daraus für den Markteintritt?', 'Gegen Hähnchen, grob 3 bis 6 Euro je Kilo im Handel. Daraus folgt: nicht über den Preis eintreten, sondern über Geschmack, Textur und eine Verwendung, in der die Alternative einen eigenen Vorteil hat, und erst mit Volumen die Kosten senken.'],
+      cards: [['Drei Wege zu fermentierten Fleischalternativen?', 'Biomasse-Fermentation (Pilz als Produkt), Präzisionsfermentation (definiertes Molekül), klassische Fermentation als Veredelung.'],
+        ['Was ist Mykoprotein?', 'Pilzbiomasse (Fusarium) mit faseriger Struktur, seit Jahrzehnten als Lebensmittel im Handel.'],
+        ['Welche Zulassung braucht ein neues fermentiertes Lebensmittel in der EU?', 'Novel-Food-Zulassung; dauert Jahre und gehört in die Zeitachse.'],
+        ['Welcher Preis ist die Messlatte?', 'Hähnchen, grob 3–6 €/kg — nicht Rind.']],
+      ask: 'Welche Produktkategorie zielt ihr an: Ersatz für Hackfleisch, für Filet oder etwas, das es als Fleisch gar nicht gibt?' },
+
+    { id: 'gf', s: 3, t: 'Zellkultur skalieren: Medien, Kosten, Grenzen', em: '🐟',
+      txt: [['Warum Medien alles entscheiden', 'In der Zellkultur machen die Medien den größten Teil der laufenden Kosten aus, und darin dominieren Wachstumsfaktoren und rekombinante Proteine. Klassische Laborzusätze wie fetales Kälberserum sind teuer, schwanken in der Qualität und sind für Lebensmittel ohnehin ausgeschlossen. Der Weg nach unten führt über serumfreie, chemisch definierte Medien, über Wachstumsfaktoren aus eigener Fermentation und über Rezyklierung des Mediums, etwa in Perfusion.'],
+        ['Fischzellen als Sonderfall', 'Fischzellen wachsen bei etwa 20 bis 28 Grad statt bei 37, brauchen oft kein CO₂-begastes System und sind osmotisch robuster. Das spart Energie und senkt den Kontaminationsdruck, dafür teilen sie sich langsamer. Für marine Inhaltsstoffe wie Omega-3-Fettsäuren, Kollagen oder Peptide heißt der Vergleich nicht „gegen Fisch", sondern gegen Fischöl und gegen Mikroalgen, die beide etabliert und billig sind.'],
+        ['Was die Skalierung bricht', 'Adhärentes Wachstum skaliert nicht; entweder man geht in Suspension oder man braucht Microcarrier mit allen Problemen bei Scherung und Ernte. Dazu kommt die übliche Kette: Sauerstoffeintrag, Gradienten, Ernte und Aufarbeitung bei sehr niedriger Produktkonzentration. Ein ehrlicher Vorschlag nennt deshalb einen Zwischenmarkt mit hoher Zahlungsbereitschaft — Körperpflege oder Nahrungsergänzung — bevor er von Lebensmitteln in Tonnen spricht.']],
+      q: ['Nenne die zwei Entscheidungen, die über die Wirtschaftlichkeit einer Zellkultur im Industriemaßstab am meisten bestimmen.', 'Erstens die Medienzusammensetzung und wie billig die Wachstumsfaktoren werden, zweitens Suspension statt adhärentem Wachstum, weil nur das große Reaktoren erlaubt.'],
+      cards: [['Welcher Posten dominiert die Kosten in der Zellkultur?', 'Das Medium, vor allem Wachstumsfaktoren.'],
+        ['Welchen Vorteil haben Fischzellen gegenüber Säugerzellen?', 'Wachstum bei 20–28 °C, robuster, weniger Energie- und Kontaminationsaufwand — dafür langsamer.'],
+        ['Warum ist adhärentes Wachstum ein Skalierungsproblem?', 'Die Fläche wächst nicht mit dem Volumen; es braucht Suspension oder Microcarrier.'],
+        ['Wogegen konkurrieren marine Inhaltsstoffe aus Zellkultur?', 'Gegen Fischöl und Mikroalgen, beide etabliert und günstig.']],
+      ask: 'Zielt ihr auf Lebensmittel oder auf Körperpflege? Die Zahlungsbereitschaft unterscheidet sich um eine Zehnerpotenz.' },
+
     { id: 'g1', t: 'Enzymkinetik, praktisch gelesen', em: '⚗️',
       txt: [['Die Kurve', 'Michaelis-Menten: v = vmax · [S] / (Km + [S]). Km ist die Substratkonzentration bei halber Maximalgeschwindigkeit und damit ein Maß für die Affinität — kleines Km heißt hohe Affinität. vmax hängt von der Enzymmenge ab, Km nicht. kcat ist die Wechselzahl, kcat/Km die katalytische Effizienz und die Zahl, mit der man zwei Enzyme ehrlich vergleicht.'],
         ['Warum das in einem Case vorkommt', 'Wer ein Enzym als Produkt verkauft (Waschmittel, Futtermittel, Lebensmittel, Biokraftstoff), verkauft Aktivität pro Euro unter Prozessbedingungen, nicht im Lehrbuchpuffer. Entscheidend sind dann Temperatur- und pH-Stabilität, Hemmung durch das eigene Produkt und die Halbwertszeit im Prozess. Ein Enzym mit halber Aktivität, das doppelt so lange hält, ist oft das bessere Produkt.']],
@@ -163,6 +223,16 @@ window.BCC = {
 
   /* C: Mini-Cases. p = Aufgabe, h = Struktur-Hinweis, s = Lösungsskizze */
   C: [
+    { id: 'cw', t: 'Case 1 · Wasser sichern', p: 'Die Industrie in Kalundborg wächst, der Wasserbedarf steigt, die Entnahme soll nicht steigen. Entwirf in zehn Minuten die Struktur einer Antwort.',
+      h: 'Bilanz · Hierarchie · Partner · Grenze · erster Schritt.',
+      s: 'Struktur: 1) Bedarf heute und in fünf Jahren je Verbraucher und je Qualitätsstufe. 2) Maßnahmen in der Reihenfolge vermeiden, im Kreis führen, aufbereiten, ersetzen, mit je einer Mengenangabe. 3) Wer tauscht mit wem, und warum lohnt es sich für beide Seiten. 4) Die ehrliche Grenze: Prozesswasser in GMP-Anlagen ist regulatorisch teuer, Transport über Entfernung frisst den Vorteil, Trockenjahre sind der Stresstest. 5) Erster Schritt mit Messgröße, etwa eine Wasserbilanz je Werk innerhalb von drei Monaten und ein Pilot zur Kaskadenspülung. Starker Satz zum Schluss: Die Entnahme muss unter der Neubildung bleiben, nicht nur der Verbrauch je Tonne sinken.' },
+    { id: 'cm', t: 'Case 2 · Fleisch aus Fermentation', p: 'Ein Produkt ist technisch fertig. Du sollst den Markteintritt in Dänemark und Deutschland entwerfen. Was steht auf deinen drei Folien?',
+      h: 'Produkt und Zielgruppe · Preis und Kosten · Zeitachse mit Zulassung.',
+      s: 'Folie 1: Welches Produkt für welche Verwendung, und warum es beim zweiten Kauf gewinnt — Geschmack und Textur zuerst, dann Protein und Nachhaltigkeit. Folie 2: Preis gegen Hähnchen, Kostenpfad über Titer, Ausbeute und Auslastung, Zielpreis und das Jahr, in dem er erreicht sein muss. Folie 3: Dänemark als Lernmarkt mit kurzen Wegen und politischer Rückendeckung, Deutschland als Skalierungsmarkt mit Discount-Logik und anderem Preispunkt; dazu die Novel-Food-Zulassung in der Zeitachse und, falls nötig, ein Start mit einem bereits zugelassenen Rohstoff. Risiko, das du selbst nennst: der Vorwurf der starken Verarbeitung.' },
+    { id: 'cf', t: 'Case 3 · Fischzellen skalieren', p: 'Von Laborschale auf industrielle Mengen. Wo liegt der Engpass, und wie baust du die Empfehlung auf?',
+      h: 'Medium · Suspension · Markt mit Zahlungsbereitschaft · Zeitachse.',
+      s: 'Engpass ist das Medium, konkret die Wachstumsfaktoren, und die Umstellung von adhärentem auf Suspensionswachstum. Empfehlung in drei Stufen: 1) Medium billiger machen — serumfrei, chemisch definiert, Wachstumsfaktoren aus eigener Fermentation, Rezyklierung über Perfusion; Zielkosten je Liter nennen. 2) Zuerst in einen Markt gehen, der die heutigen Kosten trägt, also Körperpflege oder Nahrungsergänzung statt Lebensmittel in Tonnen. 3) Erst danach Lebensmittelmengen, mit Novel-Food-Zulassung in der Zeitachse. Dazu der ehrliche Vergleich: Omega-3 gibt es aus Fischöl und Mikroalgen zu bekannten Preisen; eure Begründung muss über Qualität, Herkunft oder Nebenstoffe laufen, nicht über den Preis.' },
+
     { id: 'c1', t: 'Nebenstrom verwerten', p: 'Eine Insulinfabrik erzeugt täglich 40 Tonnen Hefeschlamm, der bisher als Tierfutter verkauft wird. Jemand schlägt vor, daraus ein höherwertiges Produkt zu machen. Wie prüfst du das in zehn Minuten?',
       h: 'Struktur: Was ist drin · Wer braucht das · Was kostet die Aufbereitung · Was bringt der Verzicht auf die heutige Verwendung.',
       s: 'Zusammensetzung: Protein, Nukleinsäuren, Zellwandglukane, B-Vitamine. Mögliche Zielprodukte: Hefeextrakt für Lebensmittel, Beta-Glukane, Peptone für Nährmedien, Düngemittel. Rechnung: 40 t/Tag × 350 Tage = 14 000 t/Jahr; heutiger Erlös als Futter grob 100–200 €/t. Jede Alternative muss den Aufbereitungsaufwand plus den entgangenen Futtererlös schlagen. Hürden: Lebensmittel- bzw. GVO-Status des Materials, Konstanz der Qualität, Trocknungs- und Energiekosten. Antwort: Zuerst den Weg prüfen, der die geringste regulatorische Hürde und die höchste Zahlungsbereitschaft verbindet, mit einem Pilot im kleinen Maßstab und einem Abnehmer, der vorab zusagt.' },
