@@ -119,9 +119,23 @@ const TOPICS = [
   ['pres', 'Presente', 0, 'conj'], ['serestar', 'ser oder estar', 0, 'ctx'], ['indef', 'Pretérito indefinido', 1, 'conj'], ['imperf', 'Imperfecto', 1, 'conj'],
   ['porpara', 'por oder para', 1, 'ctx'], ['pasado', 'Indefinido oder Imperfecto', 2, 'ctx'], ['fut', 'Futuro & Condicional', 2, 'conj'], ['pron', 'Objektpronomen', 2, 'ctx'],
   ['subj', 'Subjuntivo: Formen', 3, 'conj'], ['indsubj', 'Indikativ oder Subjuntivo', 3, 'ctx'],
+  ['perf', 'Perfecto & Pluscuamperfecto', 2, 'conj'],
+  ['subjimp', 'Subjuntivo imperfecto', 4, 'conj'], ['sicond', 'Si-Sätze, alle Typen', 4, 'ctx'],
+  ['pasiva', 'Passiv und pasiva refleja', 4, 'ctx'], ['perifrasis', 'Verbalperiphrasen', 4, 'ctx'],
+  ['relativos', 'Relativsätze: que, quien, cuyo', 5, 'ctx'], ['indirecto', 'Indirekte Rede, Zeitenfolge', 5, 'ctx'],
+  ['conectores', 'Konnektoren und Register', 5, 'ctx'],
 ];
+/* zusammengesetzte Zeiten und Subjuntivo imperfecto werden aus den vorhandenen Formen abgeleitet */
+const HAB = { perf: s6('he has ha hemos habéis han'), plusc: s6('había habías había habíamos habíais habían') };
+const PART_IRR = { hacer: 'hecho', decir: 'dicho', ver: 'visto', poner: 'puesto', volver: 'vuelto', escribir: 'escrito', abrir: 'abierto', romper: 'roto', morir: 'muerto', cubrir: 'cubierto', resolver: 'resuelto', descubrir: 'descubierto' };
+function part(v) { if (PART_IRR[v]) return PART_IRR[v]; const st = v.slice(0, -2); return v.endsWith('ar') ? st + 'ado' : st + 'ido'; }
+const ACC = { a: 'á', e: 'é', i: 'í', o: 'ó', u: 'ú' };
+function accLast(w) { for (let i = w.length - 1; i >= 0; i--) if (ACC[w[i]]) return w.slice(0, i) + ACC[w[i]] + w.slice(i + 1); return w; }
 const END = { pres: { ar: s6('o as a amos áis an'), er: s6('o es e emos éis en'), ir: s6('o es e imos ís en') }, indef: { ar: s6('é aste ó amos asteis aron'), er: s6('í iste ió imos isteis ieron') }, imperf: { ar: s6('aba abas aba ábamos abais aban'), er: s6('ía ías ía íamos íais ían') }, subj: { ar: s6('e es e emos éis en'), er: s6('a as a amos áis an') } };
 function conj(v, tense, p) {
+  if (HAB[tense]) return HAB[tense][p] + ' ' + part(v);
+  if (tense === 'subjimp') { const base = conj(v, 'indef', 5).replace(/ron$/, '');
+    return [base + 'ra', base + 'ras', base + 'ra', accLast(base) + 'ramos', base + 'rais', base + 'ran'][p]; }
   const irr = ES_IRR[v] || {}; if (irr[tense]) return irr[tense][p];
   const stem = v.slice(0, -2), cls = v.slice(-2);
   if (tense === 'fut') return (irr.stem || v) + s6('é ás á emos éis án')[p];
@@ -129,7 +143,7 @@ function conj(v, tense, p) {
   const e = END[tense]; return stem + (e[cls] || e.er)[p];
 }
 function genConj(topic) {
-  const tense = topic === 'fut' ? (Math.random() < 0.5 ? 'fut' : 'cond') : topic, irrShare = 0.35 + 0.1 * lvlIdx(ES.th);
+  const tense = topic === 'fut' ? (Math.random() < 0.5 ? 'fut' : 'cond') : topic === 'perf' ? (Math.random() < 0.5 ? 'perf' : 'plusc') : topic, irrShare = 0.35 + 0.1 * lvlIdx(ES.th);
   const irrVerbs = Object.keys(ES_IRR).filter(v => tense !== 'imperf' || ES_IRR[v].imperf || Math.random() < 0.3);
   const v = Math.random() < irrShare ? irrVerbs[Math.floor(Math.random() * irrVerbs.length)] : ES_REG[Math.floor(Math.random() * ES_REG.length)], p = Math.floor(Math.random() * 6);
   return { kind: 'conj', v, tense, p, a: conj(v, tense, p) };
@@ -164,7 +178,7 @@ function recTopic() { const ui = lvlIdx(ES.th); const el = TOPICS.filter(t => t[
 function viewGramList() {
   const rec = recTopic(), ui = lvlIdx(ES.th);
   return `<div class="topbar"><button class="link" data-act="home">← Spanisch</button><span></span></div><div class="stack"><span class="eyebrow">Grammatik</span><h1>Grammatiktraining</h1><p class="muted">Zehn Aufgaben pro Runde. Konjugation tippst du, bei den Entscheidungsfragen wählst du. Fehlt nur der Akzent, gibt es halbe Punkte.</p></div>
-  ${TOPICS.map(t => { const m = ES.gram[t[0]], pct = m ? Math.round(m.m * 100) : null; return `<div class="card"><div class="row spread"><div class="stack" style="gap:2px"><b>${esc(t[1])} ${t === rec ? '<span class="tag challenge">empfohlen</span>' : ''}</b><span class="small muted">ab ${CEFR[t[2]]}${t[2] > ui + 1 ? ' · noch etwas früh' : ''}${pct != null ? ' · sitzt zu ' + pct + ' %' : ''}</span></div><div class="row"><button class="btn sm primary" data-act="gram" data-v="${t[0]}">Üben</button>${t[3] === 'ctx' && hasAI() ? `<button class="btn sm ghost" data-act="gram-ai" data-v="${t[0]}" ${S.busy ? 'disabled' : ''}>+ KI</button>` : ''}</div></div>${pct != null ? `<div class="bar"><i style="width:${pct}%"></i></div>` : ''}</div>`; }).join('')}`;
+  ${TOPICS.filter(t => t[2] <= ui + 1).map(t => { const m = ES.gram[t[0]], pct = m ? Math.round(m.m * 100) : null; return `<div class="card"><div class="row spread"><div class="stack" style="gap:2px"><b>${esc(t[1])} ${t === rec ? '<span class="tag challenge">empfohlen</span>' : ''}</b><span class="small muted">ab ${CEFR[t[2]]}${t[2] > ui + 1 ? ' · noch etwas früh' : ''}${pct != null ? ' · sitzt zu ' + pct + ' %' : ''}</span></div><div class="row"><button class="btn sm primary" data-act="gram" data-v="${t[0]}">Üben</button>${t[3] === 'ctx' && hasAI() ? `<button class="btn sm ghost" data-act="gram-ai" data-v="${t[0]}" ${S.busy ? 'disabled' : ''}>+ KI</button>` : ''}</div></div>${pct != null ? `<div class="bar"><i style="width:${pct}%"></i></div>` : ''}</div>`; }).join('')}`;
 }
 function viewGram() {
   const g = S.g, tp = TOPICS.find(t => t[0] === g.topic);
