@@ -316,6 +316,16 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 2px 0; width: 100%; }
 .has-player #app { padding-bottom: calc(var(--tabh) + 240px + env(safe-area-inset-bottom, 0px)); }
 .has-player .composer { bottom: calc(var(--tabh) + 118px + env(safe-area-inset-bottom, 0px)); }
 @media (min-width: 700px) { h1 { font-size: 34px; } }
+.hgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin: 8px 0 2px; }
+.hgrid.hhead { margin: 0; gap: 5px; }
+.hcell { position: relative; aspect-ratio: 1; border-radius: 7px; background: var(--surface-2); overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.hcell .hseg { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.hcell .hseg i { display: block; }
+.hcell.hfull { background: var(--calm); }
+.hcell.hfull .hnum { color: #06090A; font-weight: 700; }
+.hcell.htoday { outline: 2px solid var(--ink); outline-offset: 1px; }
+.hcell .hnum { position: relative; font-size: 11px; color: var(--ink); opacity: .85; text-shadow: 0 1px 2px rgba(0,0,0,.55); }
+.hdot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; vertical-align: -1px; margin-right: 2px; }
 </style>
 
 <div id="app" aria-live="polite"></div>
@@ -2805,10 +2815,82 @@ function applyTheme() {
 function recapSwitch(cur) {
   return `<div class="chips" style="justify-content:center"><button class="chip" data-act="tab" data-v="games">← ${esc(t('tabGames'))}</button>${[['recap', t('recapTitle')], ['history', t('tabHistory')]].map(([k, l]) => `<button class="chip" data-act="tab" data-v="${k}" aria-pressed="${cur === k}">${esc(l)}</button>`).join('')}</div>`;
 }
+/* Monatsraster der täglichen Gewohnheiten (21.12.2026 gewünscht): ein Quadrat je Tag, je Gewohnheit ein Streifen,
+   alles erledigt = volles Quadrat. Liest die Daten, die die einzelnen Seiten ohnehin schreiben — nichts doppelt gepflegt. */
+let HGM = null; // angezeigter Monat 'YYYY-MM'
+const HABITS = [
+  { id: 'stb', em: '⚖️', t: 'StB-Pfad', c: '#FFC857', from: '2026-01-01',
+    ok: dd => { const P = LS.get('echo-stbpfad', null) || {}; const r = (P.days || {})[dd] || {}; return (r.sec || 0) >= 1200; } },
+  { id: 'med', em: '🧠', t: 'Medizin & Psychologie', c: '#8FD5FF', from: '2026-01-01',
+    ok: (dd, G) => ((G.days || {})[dd] || {}).med >= 1 },
+  { id: 'labor', em: '🔬', t: 'Laborgrundlagen', c: '#3BE3C6', from: '2026-12-19',
+    ok: dd => !!((LS.get('echo-labor', null) || {}).log || {})[dd] },
+  { id: 'bcc', em: '🧫', t: 'Case Competition', c: '#C6E86B', from: '2026-12-22', to: '2027-02-07',
+    ok: dd => { const r = ((LS.get('echo-bcc', null) || {}).days || {})[dd] || {}; return !!(r.g && r.c && r.s); } },
+  { id: 'eule', em: '🦉', t: 'Eule', c: '#FF9F6E', from: '2026-01-01',
+    ok: (dd, G) => ((G.days || {})[dd] || {}).eule >= 1 },
+  { id: 'handy', em: '📵', t: 'Handy nach Plan', c: '#FF6A3D', from: '2026-11-23',
+    ok: dd => { const v = (LS.get('echo-vplan', null) || {}).days || {}; if (v[dd] === 'ok') return true;
+      const pd = LS.get('echo-phone', null) || { list: [] };
+      return (pd.list || []).some(c => c.start <= dd && dd <= c.end && (c.days || {})[dd] && (c.days || {})[dd].box); } },
+];
+const hActive = (h, dd) => dd >= h.from && (!h.to || dd <= h.to);
+function habitMonth() {
+  const td = today(), m = HGM || td.slice(0, 7);
+  const y = +m.slice(0, 4), mo = +m.slice(5, 7);
+  const first = new Date(y, mo - 1, 1), last = new Date(y, mo, 0);
+  const lead = (first.getDay() + 6) % 7; // Woche beginnt Montag
+  const G = LS.get('echo-games', null) || { days: {} };
+  const cells = [], stat = {}; let full = 0, open = 0;
+  for (const h of HABITS) stat[h.id] = { n: 0, of: 0 };
+  for (let i = 0; i < lead; i++) cells.push(null);
+  for (let k = 1; k <= last.getDate(); k++) {
+    const dd = m + '-' + String(k).padStart(2, '0');
+    const act = HABITS.filter(h => hActive(h, dd));
+    const done = act.filter(h => { const v = !!h.ok(dd, G); if (v && dd <= td) stat[h.id].n++; return v; });
+    if (dd <= td) for (const h of act) stat[h.id].of++;
+    if (dd <= td && act.length) { if (done.length === act.length) full++; else open++; }
+    cells.push({ k, dd, act, done, past: dd <= td, today: dd === td });
+  }
+  return { m, y, mo, cells, stat, full, open, G };
+}
+function habitCell(c) {
+  if (!c) return '<div></div>';
+  if (!c.act.length) return `<div class="hcell" style="opacity:.25"><span class="hnum">${c.k}</span></div>`;
+  const all = c.past && c.done.length === c.act.length;
+  const ids = new Set(c.done.map(h => h.id));
+  const seg = c.act.map(h => `<i style="flex:1;background:${ids.has(h.id) ? h.c : 'transparent'}"></i>`).join('');
+  return `<div class="hcell${all ? ' hfull' : ''}${c.today ? ' htoday' : ''}" title="${c.dd}: ${c.done.length}/${c.act.length}">
+    ${all ? '' : `<div class="hseg">${seg}</div>`}<span class="hnum">${c.k}</span></div>`;
+}
+function habitGrid() {
+  const H = habitMonth(), de = S.set.lang === 'de';
+  const name = new Date(H.y, H.mo - 1, 1).toLocaleDateString(locale(), { month: 'long', year: 'numeric' });
+  const wd = de ? ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'] : ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
+  const prev = new Date(H.y, H.mo - 2, 1), next = new Date(H.y, H.mo, 1);
+  const pm = prev.getFullYear() + '-' + String(prev.getMonth() + 1).padStart(2, '0');
+  const nm = next.getFullYear() + '-' + String(next.getMonth() + 1).padStart(2, '0');
+  const future = nm > today().slice(0, 7);
+  return `<section class="card">
+    <div class="row spread"><b>${de ? 'Gewohnheiten im Monat' : 'Habits this month'}</b>
+      <span class="row" style="gap:4px"><button class="chip" data-act="hm" data-v="${pm}">←</button>
+      <button class="chip" data-act="hm" data-v="${nm}" ${future ? 'disabled style="opacity:.3"' : ''}>→</button></span></div>
+    <span class="small muted">${esc(name)} · ${H.full} ${de ? 'volle Tage' : 'full days'}${H.open ? ' · ' + H.open + (de ? ' offen' : ' partial') : ''}</span>
+    <div class="hgrid hhead">${wd.map(w => `<span class="small muted" style="text-align:center">${w}</span>`).join('')}</div>
+    <div class="hgrid">${H.cells.map(habitCell).join('')}</div>
+    <div class="stack" style="gap:5px;margin-top:4px">
+      ${HABITS.map(h => { const st = H.stat[h.id]; if (!st.of) return '';
+        return `<div class="row spread" style="gap:8px"><span class="small"><i class="hdot" style="background:${h.c}"></i> ${h.em} ${esc(h.t)}</span>
+          <span class="small muted mono">${st.n}/${st.of}</span></div>`; }).join('')}
+    </div>
+    <span class="small muted">${de ? 'Ein Streifen je Gewohnheit, volles Quadrat heißt: an dem Tag alles durchgezogen.' : 'One stripe per habit; a full square means everything done that day.'}</span>
+  </section>`;
+}
 function viewTracking() {
   const de = S.set.lang === 'de';
   return `<header class="top"><div class="stack" style="gap:4px"><span class="eyebrow">${de ? 'Videos nach Plan' : 'Videos by plan'}</span><h1>${esc(t('tabTracking'))}</h1></div>${flipBtn()}<button class="icon-btn" data-act="settings" aria-label="${esc(t('settings'))}">${icon('gear')}</button></header>
   ${vplanCard(true)}
+  ${habitGrid()}
   <a class="card" href="rueckblick.html" style="text-align:left;text-decoration:none;color:inherit"><div class="row"><span style="font-size:28px">🗓️</span><div class="stack grow" style="gap:0"><h3>${de ? 'Rückblick' : 'Review'}</h3><span class="small muted">${de ? 'Monat und Jahr: Ziele, Memos, Highlights' : 'Month and year: goals, memos, highlights'}</span></div></div></a>`;
 }
 /* December 2026 (asked for on 01.12.2026): one question per day, video use "nach Plan" (under 1 hour, Extra 3 in the evening allowed) or not. No urge log, no reset. */
@@ -3081,6 +3163,7 @@ document.addEventListener('click', async e => {
       const xp = flipStore(it, false); closeSheet(); toast('\u26A1 Notiert \u00b7 +' + xp + ' XP', 'ok'); afterChange(); break; }
     case 'flip-start': { const it = flipGrab(); if (!it.task) { toast('Was schiebst du vor dir her?'); break; }
       const xp = flipStore(it, true); flipRun(it); toast('+' + xp + ' XP', 'ok'); afterChange(); break; }
+    case 'hm': HGM = v; render(); break;
     case 'settings': openSettings(); break;
     case 'sheet-close': closeSheet(); break;
     case 'set-seg': S.set[b.dataset.k] = v; saveSettings(); applyTheme(); openSettings(); render(); renderPlayer(); break;

@@ -4,7 +4,7 @@
    was länger nicht dran war, kommt zuerst. */
 'use strict';
 const KEY = 'echo-labor';
-const C = Object.assign({ t: {}, asks: [], days: {} }, LS.get(KEY, {}) || {});
+const C = Object.assign({ t: {}, asks: [], days: {}, log: {} }, LS.get(KEY, {}) || {});
 const save = () => { C.updated = Date.now(); LS.set(KEY, C); };
 const app = document.getElementById('app');
 const D = window.LABOR || { weeks: [], topics: [] };
@@ -30,7 +30,7 @@ const done = id => (C.t[id] || {}).last === today();
 
 function finish(topic, score) {
   const s = C.t[topic.id] || (C.t[topic.id] = { n: 0, score: 0 });
-  s.n++; s.last = today(); s.score = score;
+  s.n++; s.last = today(); C.log = C.log || {}; C.log[today()] = true; s.score = score;
   for (const [q, a] of topic.cards) if (window.EULE) EULE.push({ src: 'labor', ctx: 'Labor · ' + topic.t, q, a });
   save();
 }
