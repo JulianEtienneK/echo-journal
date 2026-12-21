@@ -1323,11 +1323,33 @@ function goalCard(it, idx, ws) {
       ${it.note ? `<p class="small muted">${esc(it.note)}</p>` : ''}
     </div></article>`;
 }
+/* Die letzten sieben Tage als schmaler Streifen: gleiche Kacheln wie im Monatsraster, nur kompakt. */
+function lastDaysStrip() {
+  const G = LS.get('echo-games', null) || { days: {} }, td = today(), de = S.set.lang === 'de';
+  const wd = de ? ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'] : ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+  const cells = [];
+  for (let i = 6; i >= 0; i--) {
+    const dt = addDays(parseDay(td), -i), dd = dayKey(dt), act = HABITS.filter(h => hActive(h, dd));
+    if (!act.length) continue;
+    const done = act.filter(h => h.ok(dd, G)), ids = new Set(done.map(h => h.id)), all = done.length === act.length;
+    cells.push(`<div class="stack" style="gap:3px;width:44px;align-items:center">
+      <span class="small muted" style="font-size:10px">${wd[dt.getDay()]}</span>
+      <div class="hcell${all ? ' hfull' : ''}${i === 0 ? ' htoday' : ''}" style="width:100%" title="${dd}: ${done.length}/${act.length}">
+        ${all ? '' : `<div class="hseg">${act.map(h => `<i style="flex:1;background:${ids.has(h.id) ? h.c : 'transparent'}"></i>`).join('')}</div>`}
+        <span class="hnum">${dt.getDate()}</span></div></div>`);
+  }
+  if (!cells.length) return '';
+  const G2 = cells.length;
+  return `<section class="card" style="padding:12px 14px"><div class="row spread"><b class="small">${de ? 'Die letzten Tage' : 'Recent days'}</b>
+      <a class="link small" href="#" data-act="tab" data-v="tracking">${de ? 'Monat' : 'month'}</a></div>
+    <div class="row" style="gap:5px;align-items:flex-end;justify-content:flex-start;flex-wrap:nowrap">${cells.join('')}</div></section>`;
+}
 function viewGoals() {
   const cur = weekStart(), ws = S.goalWeek || cur, wp = weekProgress(S.goals[ws]);
   return `
   <header class="top"><div class="stack" style="gap:4px"><span class="eyebrow">${esc(weekLabel(ws))}</span><h1>${esc(t('goalsTitle'))}</h1></div>
     ${flipBtn()}<button class="icon-btn" data-act="settings" aria-label="${esc(t('settings'))}">${icon('settings')}</button></header>
+  ${lastDaysStrip()}
   <div class="row spread">
     <button class="icon-btn" data-act="gweek" data-v="-1" aria-label="prev">${icon('left')}</button>
     <span class="small muted">${esc(ws === cur ? t('thisWeek') : ws > cur ? t('nextWeek') : fmtDate(ws, { day: 'numeric', month: 'short' }))}</span>
@@ -3371,8 +3393,13 @@ if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListen
   // Deleting one in a week keeps it deleted for that week; the next week gets it again.
   {
     const STANDING = [[/StB|Steuerberat/i, '+ ⚖️ StB-Pfad · 30 min täglich'], [/Eule/i, '+ 🦉 Eule-Abendrunde · täglich 3 × 5 min (Spanisch, StB, Medizin/Psychologie)'], ...(weekStart() >= '2026-11-30' && weekStart() <= '2026-12-28' ? [[/Videos nach Plan/i, '+ 🎬 Videos nach Plan · täglich']] : []),
-      [/\bNM\b|Nutrition/i, '+ 🥗 NM · 30 min täglich'], [/Meditation/i, '+ 🧘 Meditation oder 🧭 Wertearbeit · täglich'], [/WiWi/i, '+ 🎓 WiWi · 2 h pro Woche'], [/Aktienbriefing/i, '📈 Aktienbriefing gelesen [Samstag]']];
+      [/\bNM\b|Nutrition/i, '+ 🥗 NM · 30 min täglich'], [/Meditation/i, '+ 🧘 Meditation oder 🧭 Wertearbeit · täglich'], [/WiWi/i, '+ 🎓 WiWi · 20 min täglich'], [/Aktienbriefing/i, '📈 Aktienbriefing gelesen [Samstag]'],
+      [/🫀/, '+ 🫀 Kardio-Vorbereitung · 30 min täglich'], [/🧠 Medizin/, '+ 🧠 Medizin & Psychologie · täglich'],
+      ...(weekStart() <= '2027-02-01' ? [[/Kalundborg/i, '+ 🧫 Kalundborg · 30 min täglich']] : [])];
     const wk = weekStart(), sf = 'echo-standing2-' + wk;
+    { const w = S.goals[wk], f9 = 'echo-standing9-' + wk; // 21.12.2026: Kardio, Kalundborg und Medizin/Psychologie als eigene Tagesziele, WiWi täglich statt wöchentlich
+      if (!LS.get(f9, false)) { if (w) { let ch = false; for (const x of w.items) if (/WiWi/i.test(x.text) && /2 h/.test(x.text)) { x.text = '🎓 WiWi · 20 min täglich'; ch = true; } if (ch) await DB.put('goals', w); }
+        LS.set(sf, false); LS.set(f9, true); } }
     { const f7 = 'echo-standing7-' + wk; if (!LS.get(f7, false)) { LS.set(sf, false); LS.set(f7, true); } } // 12.12.2026: weekly stock briefing as a goal to tick, added once to this week
     { const w = S.goals[wk], f8 = 'echo-standing8-' + wk; // 12.12.2026: King's College prep out of the Eule round, Medizin/Psychologie in
       if (w && !LS.get(f8, false)) { let ch = false; for (const x of w.items) if (/Eule/i.test(x.text) && /King/.test(x.text)) { x.text = '🦉 Eule-Abendrunde · täglich 3 × 5 min (Spanisch, StB, Medizin/Psychologie)'; ch = true; } if (ch) await DB.put('goals', w); LS.set(f8, true); } }
