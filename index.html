@@ -326,6 +326,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 2px 0; width: 100%; }
 .hcell.htoday { outline: 2px solid var(--ink); outline-offset: 1px; }
 .hcell .hnum { position: relative; font-size: 11px; color: var(--ink); opacity: .85; text-shadow: 0 1px 2px rgba(0,0,0,.55); }
 .hdot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; vertical-align: -1px; margin-right: 2px; }
+.hcell { border: 0; padding: 0; font: inherit; }
 </style>
 
 <div id="app" aria-live="polite"></div>
@@ -2860,8 +2861,12 @@ function habitCell(c) {
   const all = c.past && c.done.length === c.act.length;
   const ids = new Set(c.done.map(h => h.id));
   const seg = c.act.map(h => `<i style="flex:1;background:${ids.has(h.id) ? h.c : 'transparent'}"></i>`).join('');
-  return `<div class="hcell${all ? ' hfull' : ''}${c.today ? ' htoday' : ''}" title="${c.dd}: ${c.done.length}/${c.act.length}">
-    ${all ? '' : `<div class="hseg">${seg}</div>`}<span class="hnum">${c.k}</span></div>`;
+  const tap = c.past && c.dd >= VPLAN.start && c.dd <= VPLAN.end; // Tippen trägt den Video-Tag nach, wie bisher im Handy-Kalender
+  const inner = `${all ? '' : `<div class="hseg">${seg}</div>`}<span class="hnum">${c.k}</span>`;
+  const cls = `hcell${all ? ' hfull' : ''}${c.today ? ' htoday' : ''}`;
+  const ttl = `${c.dd}: ${c.done.map(h => h.em).join('') || '—'} ${c.done.length}/${c.act.length}`;
+  return tap ? `<button class="${cls}" data-act="vplan-cycle" data-v="${c.dd}" title="${ttl}">${inner}</button>`
+    : `<div class="${cls}" title="${ttl}">${inner}</div>`;
 }
 function habitGrid(inner) {
   const H = habitMonth(), de = S.set.lang === 'de';
@@ -2871,7 +2876,7 @@ function habitGrid(inner) {
   const pm = prev.getFullYear() + '-' + String(prev.getMonth() + 1).padStart(2, '0');
   const nm = next.getFullYear() + '-' + String(next.getMonth() + 1).padStart(2, '0');
   const future = nm > today().slice(0, 7);
-  const body = `<div class="row spread" style="margin-top:2px"><b>${de ? 'Gewohnheiten im Monat' : 'Habits this month'}</b>
+  const body = `<div class="row spread" style="margin-top:2px"><b>${de ? 'Monat' : 'Month'}</b> <span class="small muted">${de ? 'Handy + Gewohnheiten' : 'phone + habits'}</span>
       <span class="row" style="gap:4px"><button class="chip" data-act="hm" data-v="${pm}">←</button>
       <button class="chip" data-act="hm" data-v="${nm}" ${future ? 'disabled style="opacity:.3"' : ''}>→</button></span></div>
     <span class="small muted">${esc(name)} · ${H.full} ${de ? 'volle Tage' : 'full days'}${H.open ? ' · ' + H.open + (de ? ' offen' : ' partial') : ''}</span>
@@ -2914,7 +2919,7 @@ function vplanCard(full) {
       <div class="ring" style="--p:${Math.round(ok / days.length * 100)}"><span>${ok}</span></div></div>
     ${ziel}
     ${vplanQ(v)}
-    ${full ? `<div class="pcal">${cal}</div><span class="small mono muted">${ok} von ${days.length} Tagen nach Plan${no ? ` · ${no} nicht` : ''} · kein Reset, jeder Tag zählt für sich</span>` : ''}
+    ${full ? `<span class="small mono muted">${ok} von ${days.length} Tagen nach Plan${no ? ` · ${no} nicht` : ''} · kein Reset, jeder Tag zählt für sich</span>` : ''}
     ${full ? habitGrid(true) : ''}
     ${full ? `<details open><summary class="small muted">Meine Wenn-dann-Pläne</summary><div class="stack small" style="gap:6px;margin-top:8px;line-height:1.5">
       <span>💭 <b>Gedanke „nur kurz ein Video“</b> → 2 Seiten lesen. Ist der Gedanke dann noch da: kurz aufschreiben, was ich gerade eigentlich will.</span>
