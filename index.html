@@ -2857,6 +2857,8 @@ const HABITS = [
     ok: dd => { const r = ((LS.get('echo-bcc', null) || {}).days || {})[dd] || {}; return !!(r.g && r.c && r.s); } },
   { id: 'eule', em: '🦉', t: 'Eule', sub: 'Abendrunde', c: '#FF9F6E',
     ok: (dd, G) => ((G.days || {})[dd] || {}).eule >= 1 },
+  { id: 'hinge', em: '💚', t: 'Hinge nur 18–19 Uhr, draußen', sub: '30 min', c: '#E86BA8', manual: true, from: '2026-12-22',
+    ok: dd => !!((hLog().log || {}).hinge || {})[dd] },
   { id: 'handy', em: '📵', t: 'Handy nach Plan', sub: 'unter 1 h', c: '#FF6A3D',
     ok: dd => { const v = (LS.get('echo-vplan', null) || {}).days || {}; if (v[dd] === 'ok') return true;
       const pd = LS.get('echo-phone', null) || { list: [] };
@@ -2953,6 +2955,7 @@ function vplanCard(full) {
       <span>💭 <b>Gedanke „nur kurz ein Video“</b> → 2 Seiten lesen. Ist der Gedanke dann noch da: kurz aufschreiben, was ich gerade eigentlich will.</span>
       <span>🤒 <b>Krank</b> → Podcast, Buch, Tee.</span>
       <span>🎭 <b>Lust auf Unterhaltung</b> → selbst etwas lernen oder lesen.</span>
+      <span>💚 <b>Hinge</b> → nur 18 bis 19 Uhr, draußen auf einer Bank, höchstens 30 Minuten. Keine Zeit in dem Fenster heißt: heute gar nicht.</span>
       <span>🔒 <b>Lücken</b>: Chrome wieder runter; ARD/ZDF-Mediathek in Edge sperren, Extra 3 bewusst abends.</span>
       <span class="muted">Ein Tag „nicht nach Plan“ ist ein Datenpunkt, kein Beweis. Nächster Tag, neue Entscheidung.</span></div></details>` : `<a class="link small" href="#" data-act="tab" data-v="tracking">Kalender und Wenn-dann-Pläne</a>`}
   </section>`;
