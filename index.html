@@ -1403,6 +1403,25 @@ function statStrip(st) {
       <span class="small muted">${esc(t('memosN', S.memos.filter(m => m.day >= weekStart()).length))}</span></div>
   </div>`;
 }
+/* Nach jeder Lerneinheit ein Satz: Was kannst du jetzt erklären? Gibt der Einheit einen Endpunkt.
+   Gespeichert in echo-habits.out[Tag][Gewohnheit]; wer lieber in Notion schreibt, hakt hier einfach ab. */
+function explainCard() {
+  const G = LS.get('echo-games', null) || { days: {} }, td = today(), de = S.set.lang === 'de';
+  const L = hLog(), out = (L.out || {})[td] || {};
+  const units = HABITS.filter(h => h.id !== 'handy' && h.id !== 'hinge' && hActive(h, td) && h.ok(td, G));
+  if (!units.length) return '';
+  const open = units.filter(h => !out[h.id]);
+  return `<section class="card"><div class="row spread"><b>${de ? 'Was kannst du jetzt erklären?' : 'What can you explain now?'}</b>
+      <span class="small muted mono">${units.length - open.length}/${units.length}</span></div>
+    <span class="small muted">${de ? 'Ein Satz je Einheit, laut gesprochen oder getippt. Steht er in Notion, reicht ein Haken.' : 'One sentence per unit, spoken or typed.'}</span>
+    <div class="stack" style="gap:8px;margin-top:6px">
+      ${units.map(h => out[h.id] ? `<div class="row spread" style="gap:8px;align-items:flex-start"><span class="small"><i class="hdot" style="background:${h.c}"></i> ${h.em} ${esc(out[h.id] === 1 ? (de ? 'in Notion notiert' : 'noted elsewhere') : out[h.id])}</span>
+          <button class="chip" data-act="xclr" data-v="${h.id}" style="padding:1px 8px">×</button></div>`
+        : `<div class="stack" style="gap:4px"><span class="small"><i class="hdot" style="background:${h.c}"></i> ${h.em} ${esc(h.t)}</span>
+          <div class="row" style="gap:6px"><input class="input grow" data-x="${h.id}" placeholder="${de ? 'Ich kann jetzt erklären, …' : 'I can now explain …'}">
+          <button class="btn sm" data-act="xsave" data-v="${h.id}">✓</button><button class="chip" data-act="xnotion" data-v="${h.id}" style="padding:1px 8px" title="${de ? 'steht in Notion' : 'noted elsewhere'}">N</button></div></div>`).join('')}
+    </div></section>`;
+}
 function viewToday() {
   const st = computeStats(), q = st.quests, h = new Date().getHours();
   const done = [q.memo, q.socratic, q.plan].filter(Boolean).length;
@@ -1421,6 +1440,7 @@ function viewToday() {
   ${abBannerHTML()}
   ${todayGoalsCard(commits.length > 0)}
   ${werteCard()}
+  ${explainCard()}
   ${statStrip(st)}
   ${vplanCard(false)}
   ${kommCard()}
@@ -3199,6 +3219,11 @@ document.addEventListener('click', async e => {
     case 'flip-start': { const it = flipGrab(); if (!it.task) { toast('Was schiebst du vor dir her?'); break; }
       const xp = flipStore(it, true); flipRun(it); toast('+' + xp + ' XP', 'ok'); afterChange(); break; }
     case 'hm': HGM = v; render(); break;
+    case 'xsave': case 'xnotion': { const L = hLog(); L.out = L.out || {}; L.out[today()] = L.out[today()] || {};
+      const el = document.querySelector(`[data-x="${v}"]`), txt = act === 'xnotion' ? 1 : (el && el.value.trim());
+      if (!txt) { toast(S.set.lang === 'de' ? 'Ein Satz genügt.' : 'One sentence is enough.'); break; }
+      L.out[today()][v] = txt; LS.set('echo-habits', L); render(); break; }
+    case 'xclr': { const L = hLog(); if (L.out && L.out[today()]) { delete L.out[today()][v]; LS.set('echo-habits', L); } render(); break; }
     case 'hmark': { const H = hLog(); H.log = H.log || {}; H.log[v] = H.log[v] || {};
       if (H.log[v][today()]) delete H.log[v][today()]; else H.log[v][today()] = true;
       LS.set('echo-habits', H); render(); break; }
