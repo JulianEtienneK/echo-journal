@@ -326,6 +326,17 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 2px 0; width: 100%; }
 .hcell.hfull .hnum { color: #06090A; font-weight: 700; }
 .hcell.htoday { outline: 2px solid var(--ink); outline-offset: 1px; }
 .hcell .hnum { position: relative; font-size: 13px; font-weight: 600; color: var(--ink); opacity: .85; text-shadow: 0 1px 2px rgba(0,0,0,.55); }
+.hrow { border-radius: 10px; padding: 3px 8px; margin: 0 -8px; transition: background .25s, box-shadow .25s; }
+.hrow.done { background: var(--hc12); box-shadow: inset 3px 0 0 var(--hc); }
+.hrow.done .hdot { background: var(--hc); box-shadow: 0 0 6px var(--hc); }
+.hrow.done .hcount { color: var(--hc); opacity: 1; }
+.hrow.todo { opacity: .62; }
+.hrow.todo .hdot { opacity: .5; }
+:root[data-theme="dark"] .hrow.done { box-shadow: inset 3px 0 0 var(--hc), 0 0 14px var(--hc25); }
+:root[data-theme="dark"] .hrow.done .hdot { box-shadow: 0 0 8px var(--hc), 0 0 16px var(--hc25); }
+:root[data-theme="dark"] .hrow.done .hcount { text-shadow: 0 0 10px var(--hc25); }
+:root[data-theme="dark"] .hcell.hfull { box-shadow: 0 0 12px rgba(27,129,115,.55), inset 0 0 0 1px rgba(255,255,255,.12); }
+:root[data-theme="dark"] .hcell.htoday { outline-color: var(--calm); box-shadow: 0 0 10px rgba(27,129,115,.45); }
 .hdot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; vertical-align: -1px; margin-right: 2px; }
 .hcell { border: 0; padding: 0; font: inherit; }
 </style>
@@ -2970,10 +2981,11 @@ function habitGrid(inner) {
         const inner = HLINK[h.id]
           ? `<a href="${HLINK[h.id]}" style="text-decoration:none;color:inherit">${name} <span class="muted">→</span></a>`
           : name;
-        return `<div class="row spread" style="gap:8px"><span style="font-size:15px;line-height:1.5">${inner}</span>
-          <span class="row" style="gap:6px"><button class="chip" data-act="hmark" data-v="${h.id}" style="padding:1px 8px;${on && !man ? 'opacity:.45' : ''}">${on ? '✓' : 'heute?'}</button><span class="small muted mono" title="${de ? 'geschaffte Tage von m\u00f6glichen' : 'days done of possible'}">${st.n}/${st.of}</span></span></div>`; }).join('')}
+        const tint = (hex, a) => { const m = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(hex || ''); return m ? `rgba(${parseInt(m[1], 16)},${parseInt(m[2], 16)},${parseInt(m[3], 16)},${a})` : 'transparent'; };
+        return `<div class="row spread hrow ${on ? 'done' : 'todo'}" style="gap:8px;--hc:${h.c};--hc12:${tint(h.c, .13)};--hc25:${tint(h.c, .3)}"><span style="font-size:15px;line-height:1.5">${inner}</span>
+          <span class="row" style="gap:6px"><button class="chip" data-act="hmark" data-v="${h.id}" style="padding:1px 8px;${on && !man ? 'opacity:.45' : ''}">${on ? '✓' : 'heute?'}</button><span class="small muted mono hcount" title="${de ? 'geschaffte Tage von m\u00f6glichen' : 'days done of possible'}">${st.n}/${st.of}</span></span></div>`; }).join('')}
     </div>
-    <span class="small muted">${de ? 'Ein Streifen je Gewohnheit, volles Quadrat heißt: an dem Tag alles durchgezogen. Rechts steht, an wie vielen der bisherigen Tage die Spur stand — 1/2 heißt: einer von zwei möglichen Tagen. Der Knopf hakt den heutigen Tag von Hand ab.' : 'One stripe per habit; a full square means everything done that day. On the right: days done out of days possible so far.'}</span>`;
+    <span class="small muted">${de ? 'Ein Streifen je Gewohnheit, volles Quadrat heißt: an dem Tag alles durchgezogen. Rechts steht, an wie vielen der bisherigen Tage die Spur stand — 1/2 heißt: einer von zwei möglichen Tagen. Der Knopf hakt den heutigen Tag von Hand ab. Eine Zeile leuchtet in ihrer Farbe, sobald der heutige Tag steht.' : 'One stripe per habit; a full square means everything done that day. A line lights up in its colour once today is done. On the right: days done out of days possible so far \u2014 1/2 means one of two possible days. The button ticks today off by hand.'}</span>`;
   return inner ? body : `<section class="card">${body}</section>`;
 }
 function viewTracking() {
