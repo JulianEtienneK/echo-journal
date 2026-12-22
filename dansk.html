@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dansk · Echo</title>
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b0e13">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{--ac:#5aa9e6;--ac2:#2b6fa8;--bg:#0b0e13;--card:#141922;--card2:#1b2130;--ink:#e8ecf2;--mute:#8d98a8;--ok:#2fae6d;--bad:#e06a6a;--gold:#d8a43a;--line:#263044}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;min-width:0}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:40px;overflow-x:clip}
+header{position:relative;overflow:hidden;background:#070a0f;color:#fff;padding:16px 16px 14px;padding-top:max(18px,env(safe-area-inset-top));min-height:150px;display:flex;flex-direction:column;justify-content:flex-start}
+header>#sky{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0}
+header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:26px;background:linear-gradient(to bottom,transparent,var(--bg));z-index:0;pointer-events:none}
+header>*:not(#sky){position:relative;z-index:1}
+h1{font-size:21px;margin:0;text-shadow:0 1px 8px rgba(0,0,0,.7)}
+.sub{color:#cfd9e6;font-size:13px;margin-top:4px;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+a.back{color:#fff;text-decoration:none;font-size:20px}
+main{padding:14px;max-width:560px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.row{display:flex;gap:8px;align-items:center}
+.spread{justify-content:space-between}
+.grow{flex:1}
+h2{font-size:17px;margin:0 0 6px}
+h3{font-size:15px;margin:12px 0 2px}
+p{margin:0;line-height:1.55}
+.small{font-size:13px}.mute{color:var(--mute)}
+.mono{font-variant-numeric:tabular-nums}
+button{font:inherit;cursor:pointer}
+.btn{display:block;width:100%;padding:13px;border-radius:13px;border:0;background:var(--ac);color:#06121c;font-weight:700;font-size:16px;margin-top:10px}
+.btn.sec{background:var(--card2);color:var(--ink);border:2px solid var(--line);font-weight:600}
+.btn.sm{width:auto;padding:7px 12px;font-size:14px;border-radius:10px}
+.g0{background:#b94f4f;color:#fff}.g1{background:#c08b23;color:#fff}.g2{background:#1f8d57;color:#fff}
+.da{font-size:30px;font-weight:800;text-align:center;margin:14px 0 4px;overflow-wrap:anywhere}
+.sp{text-align:center;color:var(--ac);font-size:16px;margin:0 0 2px}
+.dede{text-align:center;color:var(--ink);font-size:19px;margin:8px 0 0}
+.tag{display:inline-block;background:var(--card2);border:1px solid var(--line);border-radius:20px;padding:2px 9px;font-size:12px;color:var(--mute)}
+.ph{display:flex;gap:6px;margin:8px 0 2px}
+.ph button{flex:1;padding:8px 4px;border-radius:11px;border:2px solid var(--line);background:var(--card2);color:var(--ink);font-size:13px;font-weight:600}
+.ph button.on{background:var(--ac);border-color:var(--ac);color:#06121c}
+.bar{height:7px;background:#1b2130;border-radius:9px;overflow:hidden;margin-top:8px}
+.bar>i{display:block;height:100%;background:var(--ac);border-radius:9px;transition:width .4s}
+.lst div{padding:7px 0;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:baseline}
+.lst div:last-child{border:0}
+.speak{border:0;background:none;font-size:20px;padding:0 4px;color:var(--ac)}
+details summary{cursor:pointer;font-weight:700}
+.done{text-align:center;padding:10px 0}
+</style>
+</head>
+<body>
+<header>
+  <canvas id="sky"></canvas>
+  <div class="row spread"><a class="back" href="index.html" aria-label="Zurück zu Echo">←</a><span class="small mono" style="color:#cfd9e6" id="hstat"></span></div>
+  <h1>🇩🇰 Dansk</h1>
+  <div class="sub" id="hsub">10 Minuten am Tag bis Kalundborg</div>
+</header>
+<main id="app"></main>
+<script src="scene.js"></script>
+<script src="dansk-data.js"></script>
+<script>
+/* Echo · Dänisch, 10 Minuten am Tag.
+   Schema: 3 min hören und nachsprechen (Phase-Sätze), 5 min Karten (Leitner), 2 min ein Satz laut gebaut.
+   Phasen: 1 Klang & Höflichkeit (bis 31.12.) · 2 Alltag & Reise (bis 20.01.) · 3 Konferenz & Smalltalk (bis 04.02.).
+   Speicher 'echo-dansk' = { w:{da:{b,due}}, days:{'YYYY-MM-DD':{hear,cards,build}}, i:0 } */
+'use strict';
+const D = window.DANSK, KEY = 'echo-dansk';
+const EVENT = '2027-02-05', PH = [['2026-12-31', 1, 'Klang & Höflichkeit'], ['2027-01-20', 2, 'Alltag & Reise'], ['9999', 3, 'Konferenz & Smalltalk']];
+const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+const load = () => { try { return Object.assign({ w: {}, days: {}, i: 0 }, JSON.parse(localStorage[KEY] || '{}')); } catch (e) { return { w: {}, days: {}, i: 0 }; } };
+const S = load();
+const save = () => { S.updated = Date.now(); try { localStorage[KEY] = JSON.stringify(S); } catch (e) {} };
+const app = document.getElementById('app');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const phase = () => PH.find(p => today() <= p[0])[1];
+const daysLeft = () => Math.round((new Date(EVENT) - new Date(today())) / 864e5);
+const day = () => S.days[today()] || (S.days[today()] = { });
+const words = ph => D.w.filter(x => x[3] <= (ph || phase()));
+
+/* Aussprache über die Sprachausgabe des Geräts; ohne dänische Stimme bleibt der Knopf still. */
+let VOICE = null;
+function pickVoice() { const v = speechSynthesis.getVoices() || []; VOICE = v.find(x => /^da(-|_|$)/i.test(x.lang)) || null; }
+if (window.speechSynthesis) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function say(txt) {
+  if (!window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(txt.replace(/…/g, ''));
+  u.lang = 'da-DK'; u.rate = 0.85; if (VOICE) u.voice = VOICE;
+  speechSynthesis.speak(u);
+}
+
+/* Leitner: b = Stufe 0–5, due = fälliger Tag */
+const GAP = [0, 1, 2, 4, 8, 16, 30];
+function grade(da, g) {
+  const r = S.w[da] || (S.w[da] = { b: 0 });
+  r.b = g === 0 ? 0 : Math.min(6, r.b + (g === 2 ? 1 : 0));
+  const d = new Date(today()); d.setDate(d.getDate() + (g === 0 ? 1 : GAP[r.b] || 1));
+  r.due = d.toISOString().slice(0, 10); r.seen = today(); save();
+}
+function due() { const w = words(); return w.filter(x => { const r = S.w[x[0]]; return r && r.due && r.due <= today(); }); }
+function fresh() { const w = words(); return w.filter(x => !S.w[x[0]]); }
+function known() { return Object.values(S.w).filter(r => r.b >= 3).length; }
+
+let view = 'home', queue = [], cur = null, shown = false, built = '';
+
+function head() {
+  const d = day(), n = ['hear', 'cards', 'build'].filter(k => d[k]).length;
+  document.getElementById('hstat').textContent = n + '/3 heute · ⭐ ' + known();
+  const p = PH.find(x => x[1] === phase());
+  document.getElementById('hsub').textContent = 'Phase ' + phase() + ': ' + p[2] + ' · noch ' + daysLeft() + ' Tage';
+}
+
+function render() {
+  head();
+  if (view === 'cards') return renderCards();
+  if (view === 'hear') return renderHear();
+  if (view === 'build') return renderBuild();
+  const d = day(), ph = phase(), w = words(ph);
+  app.innerHTML = `
+  <section class="card">
+    <h2>Heute · 10 Minuten</h2>
+    <div class="lst small">
+      <div><span>${d.hear ? '✓' : '1.'}</span><span class="grow">Hören und nachsprechen <span class="mute">· 3 min</span></span><button class="btn sm ${d.hear ? 'sec' : ''}" data-go="hear">${d.hear ? 'nochmal' : 'start'}</button></div>
+      <div><span>${d.cards ? '✓' : '2.'}</span><span class="grow">Karten <span class="mute">· 5 min · ${due().length} fällig, ${Math.min(6, fresh().length)} neu</span></span><button class="btn sm ${d.cards ? 'sec' : ''}" data-go="cards">${d.cards ? 'nochmal' : 'start'}</button></div>
+      <div><span>${d.build ? '✓' : '3.'}</span><span class="grow">Einen Satz laut bauen <span class="mute">· 2 min</span></span><button class="btn sm ${d.build ? 'sec' : ''}" data-go="build">${d.build ? 'nochmal' : 'start'}</button></div>
+    </div>
+    <div class="bar"><i style="width:${(['hear', 'cards', 'build'].filter(k => d[k]).length / 3 * 100)}%"></i></div>
+  </section>
+
+  <section class="card">
+    <div class="row spread"><h2 style="margin:0">Fortschritt</h2><span class="small mute mono">${known()} / ${w.length} sitzen</span></div>
+    <div class="bar"><i style="width:${w.length ? Math.round(known() / w.length * 100) : 0}%"></i></div>
+    <p class="small mute" style="margin-top:8px">Phase 1 bis 31.12. Klang und Höflichkeit, Phase 2 bis 20.01. Alltag und Reise, Phase 3 bis zur Abreise Konferenz und Smalltalk. Jede Phase schaltet neue Wörter frei, die alten bleiben in der Wiederholung.</p>
+  </section>
+
+  <details class="card"><summary>Die sechs Regeln, die Dänisch hörbar machen</summary>
+    <div style="margin-top:8px">${D.rules.map(([h, t]) => `<h3>${esc(h)}</h3><p class="small">${esc(t)}</p>`).join('')}</div>
+  </details>
+
+  <details class="card"><summary>Die zehn Sätze für den 5. Februar</summary>
+    <div class="lst small" style="margin-top:8px">${D.core.map(c => { const x = D.w.find(y => y[0] === c) || [c, '', '']; const r = S.w[c] || {};
+      return `<div><button class="speak" data-say="${esc(c)}">🔊</button><span class="grow"><b>${esc(c)}</b> <span class="mute">${esc(x[2])}</span><br><span class="mute">${esc(x[1])}</span></span><span class="small mute">${r.b >= 3 ? '✓' : ''}</span></div>`; }).join('')}</div>
+  </details>`;
+}
+
+function renderHear() {
+  const w = words().filter(x => x[3] === phase());
+  const list = w.slice(S.i % Math.max(1, w.length)).concat(w).slice(0, 8);
+  app.innerHTML = `<section class="card">
+    <div class="row spread"><h2 style="margin:0">Hören und nachsprechen</h2><button class="btn sm sec" data-go="home">zurück</button></div>
+    <p class="small mute">Antippen, zuhören, laut nachsprechen. Nicht lesen, was dasteht — nachmachen, was du hörst.</p>
+    <div class="lst" style="margin-top:6px">${list.map(x => `<div><button class="speak" data-say="${esc(x[0])}">🔊</button>
+      <span class="grow"><b>${esc(x[0])}</b><br><span class="small" style="color:var(--ac)">${esc(x[2])}</span> <span class="small mute">· ${esc(x[1])}</span></span></div>`).join('')}</div>
+    ${window.speechSynthesis ? '' : '<p class="small mute">Dein Browser hat keine Sprachausgabe.</p>'}
+    <button class="btn" data-fin="hear">Fertig</button>
+  </section>`;
+}
+
+function renderCards() {
+  if (!cur) {
+    if (!queue.length) {
+      queue = due().slice(0, 14).concat(fresh().slice(0, 6));
+      if (!queue.length) { app.innerHTML = `<section class="card done"><h2>Nichts fällig</h2><p class="small mute">Alles wiederholt. Morgen kommen die nächsten.</p><button class="btn" data-fin="cards">Zurück</button></section>`; return; }
+    }
+    cur = queue.shift(); shown = false;
+  }
+  const [da, de, sp, , th] = cur;
+  app.innerHTML = `<section class="card">
+    <div class="row spread"><span class="tag">${esc(th)}</span><span class="small mute mono">${queue.length + 1} offen</span></div>
+    <div class="da">${esc(da)} <button class="speak" data-say="${esc(da)}">🔊</button></div>
+    <p class="sp">${esc(sp)}</p>
+    ${shown ? `<p class="dede">${esc(de)}</p>
+      <div class="row" style="gap:8px;margin-top:14px">
+        <button class="btn g0" data-grade="0">Nochmal</button><button class="btn g1" data-grade="1">Schwer</button><button class="btn g2" data-grade="2">Sitzt</button></div>`
+      : `<button class="btn" data-show="1">Bedeutung zeigen</button>`}
+    <button class="btn sec" data-fin="cards">Genug für heute</button>
+  </section>`;
+}
+
+function renderBuild() {
+  const w = words(); const x = w[(S.i * 7 + new Date().getDate()) % w.length];
+  app.innerHTML = `<section class="card">
+    <div class="row spread"><h2 style="margin:0">Einen Satz bauen</h2><button class="btn sm sec" data-go="home">zurück</button></div>
+    <p class="small mute">Bau einen Satz, in dem dieses Wort vorkommt, und sprich ihn laut. Nicht perfekt, sondern laut.</p>
+    <div class="da">${esc(x[0])} <button class="speak" data-say="${esc(x[0])}">🔊</button></div>
+    <p class="sp">${esc(x[2])}</p><p class="dede">${esc(x[1])}</p>
+    <textarea class="btn sec" style="min-height:70px;text-align:left;font-weight:400" id="bld" placeholder="Dein Satz (optional aufschreiben)">${esc(built)}</textarea>
+    <button class="btn" data-fin="build">Gesagt</button>
+  </section>`;
+}
+
+app.addEventListener('click', e => {
+  const b = e.target.closest('[data-go],[data-say],[data-show],[data-grade],[data-fin]'); if (!b) return;
+  const d = b.dataset;
+  if (d.say) return say(d.say);
+  if (d.go) { view = d.go; cur = null; queue = []; return render(); }
+  if (d.show) { shown = true; return render(); }
+  if (d.grade) { grade(cur[0], +d.grade); cur = null; return render(); }
+  if (d.fin) {
+    const t = document.getElementById('bld'); if (t) built = t.value;
+    day()[d.fin] = true; S.i = (S.i || 0) + 1; save();
+    view = 'home'; cur = null; queue = [];
+    const dd = day();
+    if (dd.hear && dd.cards && dd.build) { try { const G = JSON.parse(localStorage['echo-games'] || '{"days":{}}'); G.days = G.days || {}; const g = G.days[today()] || (G.days[today()] = {}); g.dansk = (g.dansk || 0) + 1; g.xp = (g.xp || 0) + 20; G.xp = (G.xp || 0) + 20; localStorage['echo-games'] = JSON.stringify(G); } catch (e) {} }
+    return render();
+  }
+});
+render();
+initScene(document.getElementById('sky'), { hue: 205, fps: 18, speed: 0.7, horizon: 0.66 });
+</script>
+</body>
+</html>
