@@ -346,14 +346,16 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 2px 0; width: 100%; }
 .hcell .hseg { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: inherit; }
 /* Streifen als gestapelte Wellen: weiche Oberkante, unten flach, der Rest wird von der Kachel beschnitten */
 .hcell .hseg i { display: block; position: relative; flex: 1 1 0; min-height: 0;
-  border-radius: 48% 52% 0 0 / 58% 58% 0 0; margin-top: -7%; filter: saturate(130%); }
-.hcell .hseg i:first-child { margin-top: -4%; }
-.hcell .hseg i:last-child { margin-bottom: -7%; border-radius: 48% 52% 0 0 / 58% 58% 0 0; }
-:root[data-theme="dark"] .hcell .hseg i { box-shadow: inset 0 1px 0 rgba(255,255,255,.3); }
+  border-radius: 48% 52% 0 0 / 62% 62% 0 0; margin-top: -13%; filter: saturate(130%);
+  box-shadow: 0 -2px 4px rgba(0,0,0,.3); }
+.hcell .hseg i:first-child { margin-top: -6%; box-shadow: none; }
+.hcell .hseg i:last-child { margin-bottom: -8%; }
+.hcell .hseg i.leer { background: rgba(255,255,255,.05); box-shadow: none; }
+:root[data-theme="dark"] .hcell .hseg i:not(.leer) { box-shadow: 0 -2px 4px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.35); }
 .hcell.hfull { background: var(--calm); }
 .hcell.hfull .hnum { color: #06090A; font-weight: 700; }
 .hcell.htoday { outline: 2px solid var(--ink); outline-offset: 1px; }
-.hcell .hnum { position: relative; font-size: 13px; font-weight: 600; color: var(--ink); opacity: .85; text-shadow: 0 1px 2px rgba(0,0,0,.55); }
+.hcell .hnum { position: relative; z-index: 20; font-size: 13px; font-weight: 600; color: var(--ink); opacity: .85; text-shadow: 0 1px 2px rgba(0,0,0,.55); }
 .hrow { border-radius: 10px; padding: 3px 8px; margin: 0 -8px; transition: background .25s, box-shadow .25s; }
 .hrow.done { background: var(--hc12); box-shadow: inset 3px 0 0 var(--hc); }
 .hrow.done .hdot { background: var(--hc); box-shadow: 0 0 6px var(--hc); }
@@ -3003,8 +3005,11 @@ function habitCell(c) {
   if (!c.act.length) return `<div class="hcell" style="opacity:.25"><span class="hnum">${c.k}</span></div>`;
   const all = c.past && c.done.length === c.act.length;
   const ids = new Set(c.done.map(h => h.id));
-  /* offene Spuren bleiben als kaum sichtbares Band stehen, damit der Stapel durchgehend wirkt */
-  const seg = c.act.map(h => { const on = ids.has(h.id); return `<i style="background:${on ? h.c : 'rgba(255,255,255,.055)'};${on ? '' : 'box-shadow:none'}"></i>`; }).join('');
+  /* Der Tag baut sich von unten auf: erledigte Spuren sammeln sich unten, offene bleiben als
+     kaum sichtbares Band darüber stehen. Jedes Band liegt auf dem darunterliegenden. */
+  const offen = c.act.filter(h => !ids.has(h.id)), fertig = c.act.filter(h => ids.has(h.id));
+  const seg = offen.map(() => `<i class="leer"></i>`).join('')
+    + fertig.map((h, i) => `<i style="background:${h.c};z-index:${i + 2}"></i>`).join('');
   const tap = c.past && c.dd >= VPLAN.start && c.dd <= VPLAN.end; // Tippen trägt den Video-Tag nach, wie bisher im Handy-Kalender
   const inner = `${all ? '' : `<div class="hseg">${seg}</div>`}<span class="hnum">${c.k}</span>`;
   const cls = `hcell${all ? ' hfull' : ''}${c.today ? ' htoday' : ''}`;
