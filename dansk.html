@@ -58,8 +58,11 @@ details summary{cursor:pointer;font-weight:700}
 </header>
 <main id="app"></main>
 <script src="scene.js"></script>
+<script src="sr.js"></script>
 <script src="lernuhr.js"></script>
 <script src="dansk-data.js"></script>
+<script src="dansk-gram.js"></script>
+<script src="dansk-saetze.js"></script>
 <script>
 /* Echo · Dänisch, 10 Minuten am Tag.
    Schema: 3 min hören und nachsprechen (Phase-Sätze), 5 min Karten (Leitner), 2 min ein Satz laut gebaut.
@@ -91,26 +94,64 @@ function say(txt) {
   speechSynthesis.speak(u);
 }
 
-/* Leitner: b = Stufe 0–5, due = fälliger Tag */
-const GAP = [0, 1, 2, 4, 8, 16, 30];
+/* Wiederholung: SM-2 aus sr.js. Eine verhauene Karte kommt in derselben Runde zurück,
+   nicht erst morgen — deshalb hält SESS die Reihenfolge und nicht mehr ein nacktes Array. */
+let SESS = null;
 function grade(da, g) {
-  const r = S.w[da] || (S.w[da] = { b: 0 });
-  r.b = g === 0 ? 0 : Math.min(6, r.b + (g === 2 ? 1 : 0));
-  const d = new Date(today()); d.setDate(d.getDate() + (g === 0 ? 1 : GAP[r.b] || 1));
-  r.due = d.toISOString().slice(0, 10); r.seen = today(); save();
+  const r = SR.grade(S.w[da], g, { graduated: SR.norm(S.w[da]).ivl >= 1 });
+  S.w[da] = r.rec; save();
   // 22.12.2026: Dänisch gehört zur Abendrunde — was nicht saß, fragt Eule morgen früh ab
   if (g < 2 && window.EULE) { const w = (window.DANSK ? DANSK.w : []).find(x => x[0] === da);
     if (w) EULE.push({ src: 'da', q: 'Dänisch: ' + w[1], a: w[0] + (w[2] ? ' (Aussprache etwa: ' + w[2] + ')' : ''), ref: w[0] }); }
+  return r.again;
 }
-function due() { const w = words(); return w.filter(x => { const r = S.w[x[0]]; return r && r.due && r.due <= today(); }); }
-function fresh() { const w = words(); return w.filter(x => !S.w[x[0]]); }
-function known() { return Object.values(S.w).filter(r => r.b >= 3).length; }
+function due() { return words().filter(x => S.w[x[0]] && SR.isDue(S.w[x[0]])); }
+function fresh() { return words().filter(x => SR.isNew(S.w[x[0]])); }
+function known() { return Object.values(S.w).filter(r => SR.settled(r)).length; }
+const NEW_PER_DAY = 6;
+function newToday() { return (day().neu || 0); }
 
 let view = 'home', queue = [], cur = null, shown = false, built = '';
+const BLOCKS = ['hear', 'cards', 'gram', 'build'];
+
+/* --- Grammatik: eine Lektion am Tag, Reihenfolge nach Phase und danach, was am längsten her ist --- */
+const GL = window.DANSK_G || [];
+const SL = window.DANSK_S || [];
+S.g = S.g || {}; S.s = S.s || {};
+function curLesson() {
+  if (!GL.length) return { t: '—', r: [], ex: [], d: [] };
+  if (day().gid) { const f = GL.find(x => x.id === day().gid); if (f) return f; }
+  const open = GL.filter(x => x.ph <= phase());
+  const pool = (open.length ? open : GL).slice().sort((a, b) => {
+    const ra = S.g[a.id] || {}, rb = S.g[b.id] || {};
+    return (ra.n || 0) - (rb.n || 0) || String(ra.last || '').localeCompare(String(rb.last || ''));
+  });
+  return pool[0];
+}
+function curTask() {
+  if (!SL.length) return null;
+  if (day().sid) { const f = SL.find(x => x.id === day().sid); if (f) return f; }
+  const open = SL.filter(x => x.ph <= phase());
+  const pool = (open.length ? open : SL).slice().sort((a, b) => {
+    const ra = S.s[a.id] || {}, rb = S.s[b.id] || {};
+    return (ra.n || 0) - (rb.n || 0) || String(ra.last || '').localeCompare(String(rb.last || ''));
+  });
+  return pool[0];
+}
+/* Antwortprüfung: Groß- und Kleinschreibung, Satzzeichen und doppelte Leerzeichen sind egal */
+const norma = t => String(t || '').toLowerCase().replace(/[.,!?;:—–-]/g, ' ').replace(/\s+/g, ' ').trim();
+function checkAns(drill, given) {
+  const g = norma(given);
+  if (!g) return false;
+  if (norma(drill.a) === g) return true;
+  return (drill.alt || []).some(x => norma(x) === g);
+}
+let GI = 0, GSTATE = null;   // Übungsnummer und letzte Bewertung
+
 
 function head() {
-  const d = day(), n = ['hear', 'cards', 'build'].filter(k => d[k]).length;
-  document.getElementById('hstat').textContent = n + '/3 heute · ⭐ ' + known();
+  const d = day(), n = BLOCKS.filter(k => d[k]).length;
+  document.getElementById('hstat').textContent = n + '/' + BLOCKS.length + ' heute · ⭐ ' + known();
   const p = PH.find(x => x[1] === phase());
   document.getElementById('hsub').textContent = 'Phase ' + phase() + ': ' + p[2] + ' · noch ' + daysLeft() + ' Tage';
 }
@@ -118,6 +159,7 @@ function head() {
 function render() {
   head();
   if (view === 'cards') return renderCards();
+  if (view === 'gram') return renderGram();
   if (view === 'hear') return renderHear();
   if (view === 'build') return renderBuild();
   const d = day(), ph = phase(), w = words(ph);
@@ -125,11 +167,12 @@ function render() {
   <section class="card">
     <h2>Heute · 10 Minuten</h2>
     <div class="lst small">
-      <div><span>${d.hear ? '✓' : '1.'}</span><span class="grow">Hören und nachsprechen <span class="mute">· 3 min</span></span><button class="btn sm ${d.hear ? 'sec' : ''}" data-go="hear">${d.hear ? 'nochmal' : 'start'}</button></div>
-      <div><span>${d.cards ? '✓' : '2.'}</span><span class="grow">Karten <span class="mute">· 5 min · ${due().length} fällig, ${Math.min(6, fresh().length)} neu</span></span><button class="btn sm ${d.cards ? 'sec' : ''}" data-go="cards">${d.cards ? 'nochmal' : 'start'}</button></div>
-      <div><span>${d.build ? '✓' : '3.'}</span><span class="grow">Einen Satz laut bauen <span class="mute">· 2 min</span></span><button class="btn sm ${d.build ? 'sec' : ''}" data-go="build">${d.build ? 'nochmal' : 'start'}</button></div>
+      <div><span>${d.hear ? '✓' : '1.'}</span><span class="grow">Hören und nachsprechen <span class="mute">· 2 min</span></span><button class="btn sm ${d.hear ? 'sec' : ''}" data-go="hear">${d.hear ? 'nochmal' : 'start'}</button></div>
+      <div><span>${d.cards ? '✓' : '2.'}</span><span class="grow">Karten <span class="mute">· 4 min · ${due().length} fällig, ${Math.max(0, NEW_PER_DAY - newToday())} neu</span></span><button class="btn sm ${d.cards ? 'sec' : ''}" data-go="cards">${d.cards ? 'nochmal' : 'start'}</button></div>
+      <div><span>${d.gram ? '✓' : '3.'}</span><span class="grow">Grammatik <span class="mute">· 2 min · ${esc(curLesson().t)}</span></span><button class="btn sm ${d.gram ? 'sec' : ''}" data-go="gram">${d.gram ? 'nochmal' : 'start'}</button></div>
+      <div><span>${d.build ? '✓' : '4.'}</span><span class="grow">Sagen und vergleichen <span class="mute">· 2 min</span></span><button class="btn sm ${d.build ? 'sec' : ''}" data-go="build">${d.build ? 'nochmal' : 'start'}</button></div>
     </div>
-    <div class="bar"><i style="width:${(['hear', 'cards', 'build'].filter(k => d[k]).length / 3 * 100)}%"></i></div>
+    <div class="bar"><i style="width:${(BLOCKS.filter(k => d[k]).length / BLOCKS.length * 100)}%"></i></div>
   </section>
 
   <section class="card">
@@ -161,52 +204,142 @@ function renderHear() {
   </section>`;
 }
 
+function startSession() {
+  /* Fällige zuerst, dann so viele neue, wie das Tagesbudget noch hergibt */
+  const d = due().slice(0, 20);
+  const n = Math.max(0, NEW_PER_DAY - newToday());
+  const items = d.concat(fresh().slice(0, n));
+  SESS = SR.Session(items);
+}
 function renderCards() {
+  if (!SESS) startSession();
+  cur = SESS.next();
   if (!cur) {
-    if (!queue.length) {
-      queue = due().slice(0, 14).concat(fresh().slice(0, 6));
-      if (!queue.length) { app.innerHTML = `<section class="card done"><h2>Nichts fällig</h2><p class="small mute">Alles wiederholt. Morgen kommen die nächsten.</p><button class="btn" data-fin="cards">Zurück</button></section>`; return; }
-    }
-    cur = queue.shift(); shown = false;
+    const more = fresh().length;
+    app.innerHTML = `<section class="card done"><h2>Runde durch</h2>
+      <p class="small mute">Alles wiederholt, was heute dran war. Was du mit „Nochmal“ bewertet hast, kam in dieser Runde zurück und ist jetzt auch durch.</p>
+      ${more ? `<button class="btn sec" data-extra="1">Noch ${Math.min(6, more)} neue Wörter</button>` : ''}
+      <button class="btn" data-fin="cards">Zurück</button></section>`;
+    return;
   }
   const [da, de, sp, , th] = cur;
+  const rec = SR.norm(S.w[da]);
+  const neu = SR.isNew(S.w[da]);
+  /* Ab einem Abstand von vier Tagen wird in beide Richtungen gefragt — erkennen allein genügt dann nicht mehr */
+  const back = rec.ivl >= 4 && (da.length + new Date().getDate()) % 2 === 0;
   app.innerHTML = `<section class="card">
-    <div class="row spread"><span class="tag">${esc(th)}</span><span class="small mute mono">${queue.length + 1} offen</span></div>
-    <div class="da">${esc(da)} <button class="speak" data-say="${esc(da)}">🔊</button></div>
-    <p class="sp">${esc(sp)}</p>
-    ${shown ? `<p class="dede">${esc(de)}</p>
-      <div class="row" style="gap:8px;margin-top:14px">
-        <button class="btn g0" data-grade="0">Nochmal</button><button class="btn g1" data-grade="1">Schwer</button><button class="btn g2" data-grade="2">Sitzt</button></div>`
-      : `<button class="btn" data-show="1">Bedeutung zeigen</button>`}
+    <div class="row spread"><span class="tag">${neu ? 'neu' : rec.ivl >= 8 ? 'sitzt' : 'Wiederholung'} · ${esc(th)}</span>
+      <span class="small mute mono">${SESS.left} offen</span></div>
+    ${back
+      ? `<div class="da">${esc(de)}</div><p class="sp">auf Dänisch?</p>
+         ${shown ? `<p class="dede"><b>${esc(da)}</b> <button class="speak" data-say="${esc(da)}">🔊</button><br><span class="sp">${esc(sp)}</span></p>` : ''}`
+      : `<div class="da">${esc(da)} <button class="speak" data-say="${esc(da)}">🔊</button></div>
+         <p class="sp">${esc(sp)}</p>
+         ${shown ? `<p class="dede">${esc(de)}</p>` : ''}`}
+    ${shown
+      ? `<div class="row" style="gap:6px;margin-top:14px;flex-wrap:wrap">
+          <button class="btn g0" data-grade="0">Nochmal</button><button class="btn g1" data-grade="1">Schwer</button>
+          <button class="btn g2" data-grade="2">Sitzt</button><button class="btn sec" data-grade="3">Zu leicht</button></div>
+         <p class="small mute" style="margin-top:8px">${rec.ivl >= 1 ? 'Nächster Abstand bei „Sitzt“: ' + Math.max(1, Math.round((rec.ivl || 1) * rec.ef)) + ' Tage' : 'Neue Karte: zweimal „Sitzt“, dann startet der Abstand'}</p>`
+      : `<button class="btn" data-show="1">${back ? 'Auflösen' : 'Bedeutung zeigen'}</button>`}
     <button class="btn sec" data-fin="cards">Genug für heute</button>
   </section>`;
 }
 
-function renderBuild() {
-  const w = words(); const x = w[(S.i * 7 + new Date().getDate()) % w.length];
+function renderGram() {
+  const L = curLesson();
+  if (!L || !L.d || !L.d.length) { app.innerHTML = '<section class="card">Keine Lektion geladen.</section>'; return; }
+  const dr = L.d[GI];
+  const rec = SR.norm(S.g[L.id]);
+  if (!dr) {
+    const right = (day().gok || 0), all = L.d.length;
+    app.innerHTML = `<section class="card done"><h2>${esc(L.t)}</h2>
+      <p class="small mute">${right} von ${all} richtig${right === all ? ' — ohne Fehler.' : '.'} Was du verhauen hast, kommt in den nächsten Tagen wieder.</p>
+      <div class="lst small" style="margin-top:8px">${L.r.map(x => `<div><span class="grow">${esc(x)}</span></div>`).join('')}</div>
+      <button class="btn" data-fin="gram">Weiter</button></section>`;
+    return;
+  }
   app.innerHTML = `<section class="card">
-    <div class="row spread"><h2 style="margin:0">Einen Satz bauen</h2><button class="btn sm sec" data-go="home">zurück</button></div>
-    <p class="small mute">Bau einen Satz, in dem dieses Wort vorkommt, und sprich ihn laut. Nicht perfekt, sondern laut.</p>
-    <div class="da">${esc(x[0])} <button class="speak" data-say="${esc(x[0])}">🔊</button></div>
-    <p class="sp">${esc(x[2])}</p><p class="dede">${esc(x[1])}</p>
-    <textarea class="btn sec" style="min-height:70px;text-align:left;font-weight:400" id="bld" placeholder="Dein Satz (optional aufschreiben)">${esc(built)}</textarea>
-    <button class="btn" data-fin="build">Gesagt</button>
+    <div class="row spread"><span class="tag">Grammatik · Phase ${L.ph}</span><span class="small mute mono">${GI + 1}/${L.d.length}</span></div>
+    <h2 style="margin:4px 0">${esc(L.t)}</h2>
+    ${GI === 0 && !GSTATE ? `<div class="lst small">${L.r.map(x => `<div><span class="grow">${esc(x)}</span></div>`).join('')}
+      <div style="margin-top:8px">${L.ex.map(([a, b]) => `<div class="small"><b>${esc(a)}</b> <span class="mute">· ${esc(b)}</span> <button class="speak" data-say="${esc(a)}">🔊</button></div>`).join('')}</div>` : ''}
+    <p style="margin-top:10px"><b>${esc(dr.q)}</b></p>
+    ${GSTATE
+      ? `<p class="${GSTATE.ok ? 'dede' : 'sp'}" style="font-size:16px">${GSTATE.ok ? '✓ Richtig' : '✗ Richtig wäre: ' + esc(dr.a)}</p>
+         <p class="small mute">${esc(dr.w)}</p>
+         <button class="btn" data-gnext="1">${GI + 1 < L.d.length ? 'Nächste Übung' : 'Fertig'}</button>`
+      : `<input class="btn sec" id="gin" style="text-align:left;font-weight:400;width:100%" placeholder="deine Antwort" autocomplete="off" autocapitalize="off" spellcheck="false">
+         <button class="btn" data-gcheck="1">Prüfen</button>`}
+    <button class="btn sec" data-fin="gram">Genug für heute</button>
+    ${rec.ivl ? `<p class="small mute">Diese Lektion kommt wieder in ${rec.ivl} Tag${rec.ivl === 1 ? '' : 'en'}.</p>` : ''}
+  </section>`;
+  const el = document.getElementById('gin'); if (el) { el.focus(); el.onkeydown = ev => { if (ev.key === 'Enter') gramCheck(); }; }
+}
+function gramCheck() {
+  const L = curLesson(), dr = L.d[GI], el = document.getElementById('gin');
+  const ok = checkAns(dr, el ? el.value : '');
+  GSTATE = { ok };
+  const d = day();
+  if (ok) d.gok = (d.gok || 0) + 1; else d.gbad = (d.gbad || 0) + 1;
+  save(); render();
+}
+
+function renderBuild() {
+  const T = curTask();
+  if (!T) { app.innerHTML = '<section class="card">Keine Aufgabe geladen.</section>'; return; }
+  const rec = SR.norm(S.s[T.id]);
+  app.innerHTML = `<section class="card">
+    <div class="row spread"><span class="tag">Sagen und vergleichen · Phase ${T.ph}</span><button class="btn sm sec" data-go="home">zurück</button></div>
+    <h2 style="margin:4px 0">${esc(T.t)}</h2>
+    <p class="small mute">Erst selbst sagen — laut —, dann aufschreiben, dann vergleichen. Die Lösung kommt bewusst später: Wer zuerst liest, merkt nicht, was ihm fehlt.</p>
+    <div class="small mute">Zielwörter: ${T.w.map(x => `<b style="color:var(--ac)">${esc(x)}</b>`).join(' · ')}</div>
+    <textarea class="btn sec" style="min-height:70px;text-align:left;font-weight:400" id="bld" placeholder="Dein Satz auf Dänisch">${esc(built)}</textarea>
+    ${shown ? `
+      <div style="margin-top:6px"><b class="small">Muster</b>
+        ${T.m.map(([da, de]) => `<div class="small" style="margin-top:6px"><b>${esc(da)}</b> <button class="speak" data-say="${esc(da)}">🔊</button><br><span class="mute">${esc(de)}</span></div>`).join('')}</div>
+      <div style="margin-top:10px"><b class="small">Prüfe deinen Satz</b>
+        <div class="lst small">${T.c.map(x => `<div><span>☐</span><span class="grow">${esc(x)}</span></div>`).join('')}</div></div>
+      <p class="small mute" style="margin-top:8px"><b>Regel:</b> ${esc(T.r)}</p>
+      <div class="row" style="gap:6px;margin-top:12px;flex-wrap:wrap">
+        <button class="btn g0" data-sgrade="0">Lag daneben</button>
+        <button class="btn g1" data-sgrade="1">Fast</button>
+        <button class="btn g2" data-sgrade="2">Traf es</button></div>`
+      : `<button class="btn" data-sshow="1">Muster zeigen</button>`}
+    <button class="btn sec" data-fin="build">Zurück</button>
+    ${rec.ivl ? `<p class="small mute">Diese Aufgabe kommt wieder in ${rec.ivl} Tag${rec.ivl === 1 ? '' : 'en'}.</p>` : ''}
   </section>`;
 }
 
 app.addEventListener('click', e => {
-  const b = e.target.closest('[data-go],[data-say],[data-show],[data-grade],[data-fin]'); if (!b) return;
+  const b = e.target.closest('[data-go],[data-say],[data-show],[data-grade],[data-fin],[data-gcheck],[data-gnext],[data-sshow],[data-sgrade],[data-extra]'); if (!b) return;
   const d = b.dataset;
   if (d.say) return say(d.say);
-  if (d.go) { view = d.go; cur = null; queue = []; return render(); }
+  if (d.go) { view = d.go; cur = null; SESS = null; shown = false; GSTATE = null; if (d.go === 'gram') { GI = 0; const L = curLesson(); day().gid = L.id; day().gok = 0; save(); } if (d.go === 'build') { const T = curTask(); if (T) { day().sid = T.id; save(); } } return render(); }
+  if (d.gcheck) return gramCheck();
+  if (d.gnext) { const L = curLesson(); GSTATE = null; GI++; if (GI >= L.d.length) { const r = SR.grade(S.g[L.id], (day().gbad || 0) > 1 ? 1 : 2, { graduated: SR.norm(S.g[L.id]).ivl >= 1 }); S.g[L.id] = Object.assign(r.rec, { n: (SR.norm(S.g[L.id]).n || 0) + 1, last: today() }); save(); } return render(); }
+  if (d.sshow) { const t = document.getElementById('bld'); if (t) built = t.value; shown = true; return render(); }
+  if (d.sgrade) {
+    const T = curTask(), g = +d.sgrade;
+    const r = SR.grade(S.s[T.id], g, { graduated: SR.norm(S.s[T.id]).ivl >= 1 });
+    S.s[T.id] = Object.assign(r.rec, { n: (SR.norm(S.s[T.id]).n || 0) + 1, last: today() });
+    if (g < 2 && window.EULE) EULE.push({ src: 'da', q: 'Dänisch sagen: ' + T.t, a: T.m[0][0] + ' — ' + T.m[0][1], ref: 'task:' + T.id });
+    save(); shown = false; built = ''; day().build = true; save(); view = 'home'; return render();
+  }
   if (d.show) { shown = true; return render(); }
-  if (d.grade) { grade(cur[0], +d.grade); cur = null; return render(); }
+  if (d.grade) {
+    const neu = SR.isNew(S.w[cur[0]]);
+    const again = grade(cur[0], +d.grade);
+    if (neu) { const dd = day(); dd.neu = (dd.neu || 0) + 1; save(); }
+    SESS.done(again); cur = null; shown = false; return render();
+  }
+  if (d.extra) { const n = fresh().slice(0, 6); n.forEach(x => SESS.add(x)); return render(); }
   if (d.fin) {
     const t = document.getElementById('bld'); if (t) built = t.value;
     day()[d.fin] = true; S.i = (S.i || 0) + 1; save();
-    view = 'home'; cur = null; queue = [];
+    view = 'home'; cur = null; SESS = null; shown = false; GSTATE = null; GI = 0;
     const dd = day();
-    if (dd.hear && dd.cards && dd.build) { try { const G = JSON.parse(localStorage['echo-games'] || '{"days":{}}'); G.days = G.days || {}; const g = G.days[today()] || (G.days[today()] = {}); g.dansk = (g.dansk || 0) + 1; g.xp = (g.xp || 0) + 20; G.xp = (G.xp || 0) + 20; localStorage['echo-games'] = JSON.stringify(G); } catch (e) {} }
+    if (BLOCKS.every(k => dd[k])) { try { const G = JSON.parse(localStorage['echo-games'] || '{"days":{}}'); G.days = G.days || {}; const g = G.days[today()] || (G.days[today()] = {}); g.dansk = (g.dansk || 0) + 1; g.xp = (g.xp || 0) + 20; G.xp = (G.xp || 0) + 20; localStorage['echo-games'] = JSON.stringify(G); } catch (e) {} }
     return render();
   }
 });
