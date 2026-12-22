@@ -349,5 +349,12 @@ initScene(document.getElementById('sky'), { hue: 205, fps: 18, speed: 0.7, horiz
 /* Lernuhr: 10 Minuten am Tag, Sekunden landen in echo-dansk.sec */
 if (window.startUhr) startUhr({ key: 'echo-dansk', min: 10, label: 'D\u00e4nisch' });
 </script>
+<script>
+/* Nutzungsprotokoll wie in tools-common.js: ein Haken je Seite und Tag */
+(function () { try { const k = 'echo-use', id = (location.pathname.split('/').pop() || 'index').replace(/\.html?$/, '') || 'index';
+  const t = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+  const U = JSON.parse(localStorage[k] || '{"days":{}}'); U.days = U.days || {}; const d = U.days[t] || (U.days[t] = {});
+  if (!d[id]) { d[id] = 1; U.updated = Date.now(); localStorage[k] = JSON.stringify(U); } } catch (e) {} })();
+</script>
 </body>
 </html>

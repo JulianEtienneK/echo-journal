@@ -51,3 +51,15 @@ function dictate(lang, onText, onEnd) {
   r.onresult = e => onText(Array.from(e.results).map(x => x[0].transcript).join(' '));
   r.onerror = () => {}; r.onend = () => onEnd && onEnd(); r.start(); return r;
 }
+
+/* Welche Teile der App wann benutzt wurden (22.12.2026). Nur ein Haken pro Seite und Tag,
+   kein Zeitstempel und keine Inhalte — es geht um die Frage „was nutze ich eigentlich", nicht um Überwachung.
+   Speicher: echo-use = { days: { 'YYYY-MM-DD': { stb-pfad: 1, labor: 1 } } } */
+(function () {
+  try {
+    const id = (location.pathname.split('/').pop() || 'index').replace(/\.html?$/, '') || 'index';
+    const U = LS.get('echo-use', null) || { days: {} };
+    const d = U.days[today()] || (U.days[today()] = {});
+    if (!d[id]) { d[id] = 1; U.updated = Date.now(); LS.set('echo-use', U); }
+  } catch (e) { /* Speicher gesperrt */ }
+})();

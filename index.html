@@ -344,7 +344,10 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 2px 0; width: 100%; }
 .hgrid.hhead { margin: 0; gap: 5px; }
 .hcell { position: relative; aspect-ratio: .82; border-radius: 9px; background: var(--surface-2); overflow: hidden; display: flex; align-items: center; justify-content: center; }
 .hcell .hseg { position: absolute; inset: 0; display: flex; flex-direction: column; }
-.hcell .hseg i { display: block; }
+/* Streifen als gestapelte Wellen: jede Spur ist ein Band mit weicher Oberkante und eigenem Schein */
+.hcell .hseg i { display: block; position: relative; border-radius: 40% 40% 22% 22% / 70% 70% 18% 18%; margin-top: -11%; filter: saturate(135%); }
+.hcell .hseg i:first-child { margin-top: 0; }
+:root[data-theme="dark"] .hcell .hseg i { box-shadow: 0 0 7px currentColor, inset 0 1px 0 rgba(255,255,255,.35); }
 .hcell.hfull { background: var(--calm); }
 .hcell.hfull .hnum { color: #06090A; font-weight: 700; }
 .hcell.htoday { outline: 2px solid var(--ink); outline-offset: 1px; }
@@ -2949,6 +2952,29 @@ const hActive = (h, dd) => dd >= (h.from || HSTART) && (!h.to || dd <= h.to);
 /* Jede Spur lässt sich zusätzlich von Hand abhaken — erledigt zählt auch, wenn es außerhalb von Echo lief. */
 const hManual = (id, dd) => !!((hLog().log || {})[id] || {})[dd];
 for (const h of HABITS) { const auto = h.ok; h.ok = (dd, G) => hManual(h.id, dd) || auto(dd, G); }
+/* Welche Teile der App zuletzt benutzt wurden — aus echo-use, siehe tools-common.js */
+const USE_NAMES = { 'index': '🏠 Startseite', 'stb-pfad': '⚖️ StB-Pfad', 'wiwi': '📚 WiWi', 'wiwi-31021': '📚 WiWi 31021', 'wiwi-31071': '📚 WiWi 31071',
+  'wiwi-31681': '📚 WiWi 31681', 'wiwi-55207': '📚 WiWi 55207', 'labor': '🫀 Kardiologie', 'bcc': '🧫 Kalundborg', 'dansk': '🇩🇰 Dänisch',
+  'spanisch': '🇪🇸 Spanisch', 'habla': '🇪🇸 Habla', 'pruefung': '📝 Sonntagsprüfung', 'medizin': '🧠 Medizin-Atlas', 'wirkstoffe': '💊 Wirkstoffe',
+  'kompass': '🧭 Wertearbeit', 'witz': '🎭 Sprechen & Witz', 'comedy': '😄 Comedy', 'kcl': '🎓 King\'s College', 'komm': '💬 Kommunikation',
+  'boerse': '📈 Börse', 'zulassungen': '💉 Zulassungen', 'rueckblick': '🗓️ Rückblick', 'verlauf': '📜 Verlauf', 'werkzeuge': '🧰 Werkzeuge',
+  'spiele': '🎮 Spiele', 'ausloeser': '🎯 Auslöser', 'stammbaum': '🌳 Stammbaum', 'wege': '🛤️ Wege', 'klangwerk': '🎵 Klangwerk', 'laender': '🌍 Länder', 'duell': '⚔️ Duell' };
+function useCard() {
+  const U = LS.get('echo-use', null) || { days: {} }, de = S.set.lang === 'de';
+  const days = Object.keys(U.days || {}).sort().reverse().slice(0, 30);
+  if (!days.length) return '';
+  const agg = {};
+  for (const k of days) for (const id of Object.keys(U.days[k] || {})) { const a = agg[id] || (agg[id] = { n: 0, last: k }); a.n++; if (k > a.last) a.last = k; }
+  const rows = Object.entries(agg).sort((a, b) => b[1].n - a[1].n).slice(0, 12);
+  const td = today();
+  return `<details class="card"><summary><b>${de ? 'Was ich wirklich benutze' : 'What I actually use'}</b> <span class="small muted">· ${de ? 'letzte 30 Tage' : 'last 30 days'}</span></summary>
+    <div class="stack" style="gap:5px;margin-top:10px">
+      ${rows.map(([id, a]) => `<div class="row spread"><span class="small">${esc(USE_NAMES[id] || id)}</span>
+        <span class="small muted mono">${a.n} ${de ? (a.n === 1 ? 'Tag' : 'Tage') : 'd'}${a.last === td ? ' · ' + (de ? 'heute' : 'today') : ''}</span></div>`).join('')}
+    </div>
+    <p class="small muted" style="margin-top:10px">${de ? 'Ein Haken je Seite und Tag, sonst nichts. Was hier fehlt, hast du seit einem Monat nicht geöffnet — das ist der ehrlichere Blick als die Absicht.' : 'One tick per page and day.'}</p>
+  </details>`;
+}
 function habitMonth() {
   const td = today(), m = HGM || td.slice(0, 7);
   const y = +m.slice(0, 4), mo = +m.slice(5, 7);
@@ -2973,7 +2999,7 @@ function habitCell(c) {
   if (!c.act.length) return `<div class="hcell" style="opacity:.25"><span class="hnum">${c.k}</span></div>`;
   const all = c.past && c.done.length === c.act.length;
   const ids = new Set(c.done.map(h => h.id));
-  const seg = c.act.map(h => `<i style="flex:1;background:${ids.has(h.id) ? h.c : 'transparent'}"></i>`).join('');
+  const seg = c.act.map(h => { const on = ids.has(h.id); return `<i style="flex:1;background:${on ? h.c : 'transparent'};color:${on ? h.c : 'transparent'};${on ? '' : 'box-shadow:none'}"></i>`; }).join('');
   const tap = c.past && c.dd >= VPLAN.start && c.dd <= VPLAN.end; // Tippen trägt den Video-Tag nach, wie bisher im Handy-Kalender
   const inner = `${all ? '' : `<div class="hseg">${seg}</div>`}<span class="hnum">${c.k}</span>`;
   const cls = `hcell${all ? ' hfull' : ''}${c.today ? ' htoday' : ''}`;
@@ -3014,8 +3040,10 @@ function habitGrid(inner) {
 }
 function viewTracking() {
   const de = S.set.lang === 'de';
-  return `<header class="top"><div class="stack" style="gap:4px"><span class="eyebrow">${de ? 'Videos nach Plan' : 'Videos by plan'}</span><h1>${esc(t('tabTracking'))}</h1></div>${flipBtn()}<button class="icon-btn" data-act="settings" aria-label="${esc(t('settings'))}">${icon('gear')}</button></header>
-  ${(() => { const vp = vplanCard(true); return vp || habitGrid(); })()}
+  return `<header class="top"><div class="stack" style="gap:4px"><span class="eyebrow">${de ? 'Aufgabenerfüllung' : 'what got done'}</span><h1>${esc(t('tabTracking'))}</h1></div>${flipBtn()}<button class="icon-btn" data-act="settings" aria-label="${esc(t('settings'))}">${icon('gear')}</button></header>
+  ${habitGrid()}
+  ${vplanCard(true)}
+  ${useCard()}
   <a class="card" href="rueckblick.html" style="text-align:left;text-decoration:none;color:inherit"><div class="row"><span style="font-size:28px">🗓️</span><div class="stack grow" style="gap:0"><h3>${de ? 'Rückblick' : 'Review'}</h3><span class="small muted">${de ? 'Monat und Jahr: Ziele, Memos, Highlights' : 'Month and year: goals, memos, highlights'}</span></div></div></a>`;
 }
 /* December 2026 (asked for on 01.12.2026): one question per day, video use "nach Plan" (under 1 hour, Extra 3 in the evening allowed) or not. No urge log, no reset. */
@@ -3042,7 +3070,6 @@ function vplanCard(full) {
     ${ziel}
     ${vplanQ(v)}
     ${full ? `<span class="small mono muted">${ok} von ${days.length} Tagen nach Plan${no ? ` · ${no} nicht` : ''} · kein Reset, jeder Tag zählt für sich</span>` : ''}
-    ${full ? habitGrid(true) : ''}
     ${full ? `<details open><summary class="small muted">Meine Wenn-dann-Pläne</summary><div class="stack small" style="gap:6px;margin-top:8px;line-height:1.5">
       <span>💭 <b>Gedanke „nur kurz ein Video“</b> → 2 Seiten lesen. Ist der Gedanke dann noch da: kurz aufschreiben, was ich gerade eigentlich will.</span>
       <span>🤒 <b>Krank</b> → Podcast, Buch, Tee.</span>
@@ -3581,6 +3608,13 @@ if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListen
   new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => setTimeout(sync, 60));
 })();
+</script>
+<script>
+/* Nutzungsprotokoll wie in tools-common.js: ein Haken je Seite und Tag */
+(function () { try { const k = 'echo-use', id = (location.pathname.split('/').pop() || 'index').replace(/\.html?$/, '') || 'index';
+  const t = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+  const U = JSON.parse(localStorage[k] || '{"days":{}}'); U.days = U.days || {}; const d = U.days[t] || (U.days[t] = {});
+  if (!d[id]) { d[id] = 1; U.updated = Date.now(); localStorage[k] = JSON.stringify(U); } } catch (e) {} })();
 </script>
 </body>
 </html>
