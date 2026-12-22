@@ -297,3 +297,10 @@
 .memstrip.slim { display: flex; justify-content: space-between; align-items: center; }
 .fb .regrade { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
 .fb .regrade .chip { font-size: 12px; padding: 4px 10px; }
+
+/* Merkhilfe nach dem Aufdecken: ruhig, abgesetzt, nie neben der Frage */
+.merk{display:grid;gap:4px;margin:10px 0 0;padding:12px 14px;border-radius:14px;
+  background:color-mix(in oklab,var(--acc,#00a896) 10%,transparent);
+  border:1px solid color-mix(in oklab,var(--acc,#00a896) 24%,transparent)}
+.merk b{font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.75}
+.merk span{font-size:15px;line-height:1.45}

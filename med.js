@@ -153,7 +153,9 @@ const dueList = (pool = ALL) => { const now = Date.now(); return pool.filter(i =
 
 /* ---------- question building ---------- */
 const STOP = new Set(['und', 'oder', 'der', 'die', 'das', 'des', 'mit', 'bei', 'von', 'vom', 'akute', 'akuter', 'akutes', 'akut', 'chronische', 'chronischer', 'chronisches', 'syndrom', 'krankheit', 'erkrankung', 'morbus', 'typ', 'primäre', 'primärer', 'sekundäre', 'sekundärer', 'angeborene', 'angeborener']);
-// Allgemeine Anatomie- und Medizinwörter: Teil vieler Namen, aber allein kein Verrat.\nconst GENERIC = new Set(['vorhof', 'kammer', 'klappe', 'klappen', 'arterie', 'arterien', 'vene', 'venen', 'knoten', 'nerv', 'nerven', 'muskel', 'muskeln', 'zelle', 'zellen', 'drüse', 'drüsen', 'haut', 'knochen', 'gelenk', 'lunge', 'leber', 'niere', 'nieren', 'herz', 'darm', 'magen', 'hirn', 'gehirn', 'blut', 'gefäß', 'gefäße', 'bündel', 'ring', 'wand', 'schleimhaut', 'gewebe', 'kreislauf', 'system', 'störung', 'funktion', 'insuffizienz', 'entzündung', 'tumor', 'infektion', 'mangel', 'schwäche', 'bluthochdruck', 'druck', 'rhythmus', 'leitung', 'knorpel', 'sehne', 'band', 'bänder', 'linke', 'linker', 'linkes', 'rechte', 'rechter', 'rechtes', 'obere', 'untere', 'große', 'kleine']);\nconst reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// Allgemeine Anatomie- und Medizinwörter: Teil vieler Namen, aber allein kein Verrat.
+const GENERIC = new Set(['vorhof', 'kammer', 'klappe', 'klappen', 'arterie', 'arterien', 'vene', 'venen', 'knoten', 'nerv', 'nerven', 'muskel', 'muskeln', 'zelle', 'zellen', 'drüse', 'drüsen', 'haut', 'knochen', 'gelenk', 'lunge', 'leber', 'niere', 'nieren', 'herz', 'darm', 'magen', 'hirn', 'gehirn', 'blut', 'gefäß', 'gefäße', 'bündel', 'ring', 'wand', 'schleimhaut', 'gewebe', 'kreislauf', 'system', 'störung', 'funktion', 'insuffizienz', 'entzündung', 'tumor', 'infektion', 'mangel', 'schwäche', 'bluthochdruck', 'druck', 'rhythmus', 'leitung', 'knorpel', 'sehne', 'band', 'bänder', 'linke', 'linker', 'linkes', 'rechte', 'rechter', 'rechtes', 'obere', 'untere', 'große', 'kleine']);
+const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 function mask(text, name) {
   // Verdeckt den eigenen Namen im Fragetext, damit die Karte sich nicht selbst verrät.
   // Überarbeitet am 22.12.2026: vorher wurden lange Wörter auf sechs Zeichen gekürzt und jedes
@@ -619,6 +621,22 @@ function roundMem() {
   const parts = [firm ? firm + ' souverän' : '', tight ? tight + ' knapp' : '', nx ? 'die erste kommt ' + (Math.round((nx - Date.now()) / DAY) <= 1 ? 'morgen' : 'in ' + Math.round((nx - Date.now()) / DAY) + ' Tagen') + ' wieder' : ''].filter(Boolean);
   return parts.length ? `<p class="small muted" style="margin:0">${parts.join(' · ')}</p>` : '';
 }
+// Merkhilfen (med-merk.js): Eselsbrücke, Bild oder Logik zu einer Karte. Sie erscheinen erst
+// nach dem Aufdecken — vorher wären sie die Antwort. Geschrieben wird nur dort, wo sie wirklich
+// trägt; eine erzwungene Eselsbrücke kostet mehr Gedächtnis, als sie spart.
+function merkKey(it) {
+  if (it.kind === 'dis') return 'd.' + it.ref.id;
+  if (it.kind === 'org') return 'o.' + it.ref;
+  if (it.kind === 'sys') return 's.' + it.ref;
+  if (it.kind === 'po' || it.kind === 'pd') return 'p.' + it.ref.id;
+  if (it.kind === 'str') return 't.' + it.organ + '.' + it.ref.id;
+  return null;
+}
+function merkBox(it) {
+  const k = merkKey(it), m = k && (window.MEDMERK || {})[k];
+  if (!m) return '';
+  return `<div class="merk"><b>Merkhilfe</b><span>${esc(m)}</span></div>`;
+}
 function viewRound() {
   if (R.done) {
     const wrong = R.seq.filter(x => x.ok === false && !x.again);
@@ -638,7 +656,7 @@ function viewRound() {
   const ok = answered && cur.ok;
   return `${topbar('home')}${prog}<span class="eyebrow">${esc(q.eyebrow || '')}${cur.again ? ' · nochmal' : isLeech(M.c[cur.it.id]) ? ' · Knacknuss' : ''}</span><div class="q">${esc(q.prompt)}</div>
     ${q.sub ? `<div class="qsub">${esc(q.sub)}</div>` : ''}${stage}${opts}
-    ${answered ? `<div class="fb ${ok ? 'ok' : 'bad'}"><b>${ok ? '✓ Richtig' : '✗ Nicht ganz'}</b><span class="small">+${ok ? 5 : 1} XP · ${backIn(cur)}</span>${ok && !cur.re && !cur.again ? `<span class="regrade"><button class="chip" data-act="regrade" data-v="easy">Zu leicht</button><button class="chip" data-act="regrade" data-v="guess">Geraten</button></span>` : ''}</div>${itemInfo(cur.it)}<button class="btn primary big" data-act="next" id="qnext">Weiter</button>` : ''}`;
+    ${answered ? `<div class="fb ${ok ? 'ok' : 'bad'}"><b>${ok ? '✓ Richtig' : '✗ Nicht ganz'}</b><span class="small">+${ok ? 5 : 1} XP · ${backIn(cur)}</span>${ok && !cur.re && !cur.again ? `<span class="regrade"><button class="chip" data-act="regrade" data-v="easy">Zu leicht</button><button class="chip" data-act="regrade" data-v="guess">Geraten</button></span>` : ''}</div>${itemInfo(cur.it)}${merkBox(cur.it)}<button class="btn primary big" data-act="next" id="qnext">Weiter</button>` : ''}`;
 }
 function viewDet() {
   if (DT.over) return `${topbar('home')}<section class="card" style="text-align:center;justify-items:center"><span class="eyebrow">Fall-Detektiv</span><div class="sum">${DT.pts} Punkte</div><p class="muted" style="margin:0">+${DT.pts * 2} XP · Bestwert ${M.det.best || 0}</p></section>
