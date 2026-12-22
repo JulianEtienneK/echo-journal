@@ -1,0 +1,2 @@
+/* Häufigkeitswortschatz – folgt. */
+(function(){})();

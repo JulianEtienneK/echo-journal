@@ -1,0 +1,2 @@
+/* Produktion – folgt. */
+window.BYG=[];

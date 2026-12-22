@@ -1,0 +1,2 @@
+/* Thematischer Grundstock – folgt. */
+(function(){})();
