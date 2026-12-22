@@ -2882,6 +2882,8 @@ const HABITS = [
     ok: (dd, G) => ((G.days || {})[dd] || {}).eule >= 1 },
   { id: 'dansk', em: '🇩🇰', t: 'Dänisch', sub: '10 min', c: '#5AA9E6', from: '2026-12-22', to: '2027-02-07',
     ok: (dd, G) => ((G.days || {})[dd] || {}).dansk >= 1 },
+  { id: 'es', em: '🇪🇸', t: 'Spanisch', sub: '10 min', c: '#E8C547', from: '2026-12-22',
+    ok: dd => { const r = ((LS.get('echo-es', null) || {}).days || {})[dd] || {}; return !!(r.vok || r.gram || r.ia); } },
   { id: 'hinge', em: '💚', t: 'Hinge nur 18–19 Uhr, draußen', sub: '30 min', c: '#E86BA8', manual: true, from: '2026-12-22',
     ok: dd => !!((hLog().log || {}).hinge || {})[dd] },
   { id: 'handy', em: '📵', t: 'Handy nach Plan', sub: 'unter 1 h', c: '#FF6A3D',
@@ -3427,7 +3429,7 @@ if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListen
   {
     const STANDING = [[/StB|Steuerberat/i, '+ ⚖️ StB-Pfad · 30 min täglich'], [/Eule/i, '+ 🦉 Eule-Abendrunde · täglich 3 × 5 min (Spanisch, StB, Medizin/Psychologie)'], ...(weekStart() >= '2026-11-30' && weekStart() <= '2026-12-28' ? [[/Videos nach Plan/i, '+ 🎬 Videos nach Plan · täglich']] : []),
       [/\bNM\b|Nutrition/i, '+ 🥗 NM · 30 min täglich'], [/Meditation/i, '+ 🧘 Meditation oder 🧭 Wertearbeit · täglich'], [/WiWi/i, '+ 🎓 WiWi · 20 min täglich'], [/Aktienbriefing/i, '📈 Aktienbriefing gelesen [Samstag]'],
-      [/🫀/, '+ 🫀 Kardio-Vorbereitung · 30 min täglich'], [/Dänisch/i, '+ 🇩🇰 Dänisch · 10 min täglich'], [/🧠 Medizin/, '+ 🧠 Medizin & Psychologie · täglich'],
+      [/🫀/, '+ 🫀 Kardio-Vorbereitung · 30 min täglich'], [/Dänisch/i, '+ 🇩🇰 Dänisch · 10 min täglich'], [/🇪🇸 Spanisch/, '+ 🇪🇸 Spanisch · 10 min täglich'], [/🧠 Medizin/, '+ 🧠 Medizin & Psychologie · täglich'],
       ...(weekStart() <= '2027-02-01' ? [[/Kalundborg/i, '+ 🧫 Kalundborg · 30 min täglich']] : [])];
     const wk = weekStart(), sf = 'echo-standing2-' + wk;
     { const w = S.goals[wk], f9 = 'echo-standing9-' + wk; // 21.12.2026: Kardio, Kalundborg und Medizin/Psychologie als eigene Tagesziele, WiWi täglich statt wöchentlich
