@@ -1444,6 +1444,7 @@ function viewToday() {
   ${statStrip(st)}
   ${vplanCard(false)}
   ${kommCard()}
+  ${pruefCard()}
   ${witzCard()}
   ${laborCard()}
   ${bccCard()}
@@ -2614,6 +2615,13 @@ function laborCard() { // mornings from 19.12.2026: 20 minutes of lab background
   if (st && st.last === today()) return '';
   return `<a class="card" href="labor.html" style="text-align:left;text-decoration:none;color:inherit;padding:14px 16px"><div class="row spread"><span><b>\u{1FAC0} Kardiologie-Vorbereitung</b> <span class="small muted">\u00b7 Makrophagen, Efferocytose, Methoden</span></span><span class="small muted">20 min \u2192</span></div></a>`;
 }
+function pruefCard() { // Sundays: the weekly multiple-choice test across all tracks (pruefung.html)
+  const d = new Date(); if (d.getDay() !== 0) return '';
+  const su = (() => { const x = new Date(); x.setDate(x.getDate() + (6 - ((x.getDay() + 6) % 7))); return x.toISOString().slice(0, 10); })();
+  const P = LS.get('echo-pruef', null) || {}; const r = (P.tests || {})[su];
+  const sub = r ? r.ok + '/' + r.n + ' richtig' : '20 Fragen \u00b7 alle Spuren';
+  return `<a class="card" href="pruefung.html" style="text-align:left;text-decoration:none;color:inherit;padding:14px 16px"><div class="row spread"><span><b>\u{1F4DD} Sonntagspr\u00fcfung</b> <span class="small muted">\u00b7 ${sub}</span></span><span class="muted">\u203a</span></div></a>`;
+}
 function witzCard() { // evenings: 5 minutes speaking & humour (witz.html), hidden once done today
   if (new Date().getHours() < 17) return '';
   const W = LS.get('echo-witz', null) || {}; if ((W.days || {})[today()]) return '';
@@ -2686,7 +2694,7 @@ async function buildBackup() {
   const memos = [];
   for (const m of S.memos) memos.push(Object.assign({}, m, { blob: m.blob ? await blobToDataURL(m.blob) : null, status: '' }));
   const settings = Object.assign({}, S.set); delete settings.anthropicKey; delete settings.openaiKey; // keys never leave the browser
-  const data = { app: 'echo-journal', version: 1, exportedAt: new Date().toISOString(), memos, dialogs: S.dialogs, recaps: Object.values(S.recaps), goals: Object.values(S.goals), commitments: S.commitments, xw: Object.values(S.xw), played: played(), geo: LS.get('echo-geo', null), games: LS.get('echo-games', null), notes: notesRead(), noteAns: noteAnswers(), fails: fails(), plans: plans(), phone: LS.get('echo-phone', null), med: LS.get('echo-med', null), xwGen: LS.get('echo-xw-gen', []), xwReview: xwReview(), xwRx: xwRx(), tools: LS.get('echo-tools', null), boerse: LS.get('echo-boerse', null), kompass: LS.get('echo-kompass', null), comedy: LS.get('echo-comedy', null), kcl: LS.get('echo-kcl', null), komm: LS.get('echo-komm', null), witz: LS.get('echo-witz', null), labor: LS.get('echo-labor', null), bcc: LS.get('echo-bcc', null), habits: LS.get('echo-habits', null), dansk: LS.get('echo-dansk', null), flip: LS.get('echo-flip', null), wirkstoffe: LS.get('echo-wirkstoffe', null), ausloeser: LS.get('echo-ausloeser', null), esslot: LS.get('echo-es-slot', null), stammbaum: LS.get('echo-stammbaum', null), wege: LS.get('echo-wege', null), verlauf: LS.get('echo-verlauf', null), rueckblick: LS.get('echo-rueckblick', null), eule: LS.get('echo-eule', null), stbpfad: LS.get('echo-stbpfad', null), wiwi31021: LS.get('echo-wiwi-31021', null), wiwi31071: LS.get('echo-wiwi-31071', null), wiwifree: LS.get('echo-wiwi-free', null), klang: LS.get('echo-klang', null), kurator: LS.get('echo-kurator', null), es: LS.get('echo-es', null), settings };
+  const data = { app: 'echo-journal', version: 1, exportedAt: new Date().toISOString(), memos, dialogs: S.dialogs, recaps: Object.values(S.recaps), goals: Object.values(S.goals), commitments: S.commitments, xw: Object.values(S.xw), played: played(), geo: LS.get('echo-geo', null), games: LS.get('echo-games', null), notes: notesRead(), noteAns: noteAnswers(), fails: fails(), plans: plans(), phone: LS.get('echo-phone', null), med: LS.get('echo-med', null), xwGen: LS.get('echo-xw-gen', []), xwReview: xwReview(), xwRx: xwRx(), tools: LS.get('echo-tools', null), boerse: LS.get('echo-boerse', null), kompass: LS.get('echo-kompass', null), comedy: LS.get('echo-comedy', null), kcl: LS.get('echo-kcl', null), komm: LS.get('echo-komm', null), witz: LS.get('echo-witz', null), labor: LS.get('echo-labor', null), bcc: LS.get('echo-bcc', null), habits: LS.get('echo-habits', null), pruef: LS.get('echo-pruef', null), dansk: LS.get('echo-dansk', null), flip: LS.get('echo-flip', null), wirkstoffe: LS.get('echo-wirkstoffe', null), ausloeser: LS.get('echo-ausloeser', null), esslot: LS.get('echo-es-slot', null), stammbaum: LS.get('echo-stammbaum', null), wege: LS.get('echo-wege', null), verlauf: LS.get('echo-verlauf', null), rueckblick: LS.get('echo-rueckblick', null), eule: LS.get('echo-eule', null), stbpfad: LS.get('echo-stbpfad', null), wiwi31021: LS.get('echo-wiwi-31021', null), wiwi31071: LS.get('echo-wiwi-31071', null), wiwifree: LS.get('echo-wiwi-free', null), klang: LS.get('echo-klang', null), kurator: LS.get('echo-kurator', null), es: LS.get('echo-es', null), settings };
   return new Blob([JSON.stringify(data)], { type: 'application/json' });
 }
 async function exportBackup() {
@@ -2721,7 +2729,7 @@ async function importBackup(file) {
     if (data.noteAns) LS.set('echo-note-ans', Object.assign({}, data.noteAns, noteAnswers()));
     if (data.med && (data.med.updated || 0) > ((LS.get('echo-med', null) || {}).updated || 0)) LS.set('echo-med', data.med);
     if (data.games && (data.games.xp || 0) > ((LS.get('echo-games', null) || {}).xp || 0)) LS.set('echo-games', data.games);
-    for (const [k, key] of [['tools', 'echo-tools'], ['es', 'echo-es'], ['boerse', 'echo-boerse'], ['kompass', 'echo-kompass'], ['comedy', 'echo-comedy'], ['kcl', 'echo-kcl'], ['komm', 'echo-komm'], ['witz', 'echo-witz'], ['labor', 'echo-labor'], ['bcc', 'echo-bcc'], ['habits', 'echo-habits'], ['dansk', 'echo-dansk'], ['flip', 'echo-flip'], ['wirkstoffe', 'echo-wirkstoffe'], ['ausloeser', 'echo-ausloeser'], ['esslot', 'echo-es-slot'], ['stammbaum', 'echo-stammbaum'], ['wege', 'echo-wege'], ['verlauf', 'echo-verlauf'], ['rueckblick', 'echo-rueckblick'], ['stbpfad', 'echo-stbpfad'], ['eule', 'echo-eule'], ['wiwi31021', 'echo-wiwi-31021'], ['wiwi31071', 'echo-wiwi-31071', 'echo-wiwi-55207'], ['wiwifree', 'echo-wiwi-free'], ['klang', 'echo-klang'], ['kurator', 'echo-kurator']]) if (data[k] && (data[k].updated || 0) > ((LS.get(key, null) || {}).updated || 0)) LS.set(key, data[k]);
+    for (const [k, key] of [['tools', 'echo-tools'], ['es', 'echo-es'], ['boerse', 'echo-boerse'], ['kompass', 'echo-kompass'], ['comedy', 'echo-comedy'], ['kcl', 'echo-kcl'], ['komm', 'echo-komm'], ['witz', 'echo-witz'], ['labor', 'echo-labor'], ['bcc', 'echo-bcc'], ['habits', 'echo-habits'], ['pruef', 'echo-pruef'], ['dansk', 'echo-dansk'], ['flip', 'echo-flip'], ['wirkstoffe', 'echo-wirkstoffe'], ['ausloeser', 'echo-ausloeser'], ['esslot', 'echo-es-slot'], ['stammbaum', 'echo-stammbaum'], ['wege', 'echo-wege'], ['verlauf', 'echo-verlauf'], ['rueckblick', 'echo-rueckblick'], ['stbpfad', 'echo-stbpfad'], ['eule', 'echo-eule'], ['wiwi31021', 'echo-wiwi-31021'], ['wiwi31071', 'echo-wiwi-31071', 'echo-wiwi-55207'], ['wiwifree', 'echo-wiwi-free'], ['klang', 'echo-klang'], ['kurator', 'echo-kurator']]) if (data[k] && (data[k].updated || 0) > ((LS.get(key, null) || {}).updated || 0)) LS.set(key, data[k]);
     if (data.played) { const pl = played(); for (const [d, ids] of Object.entries(data.played)) pl[d] = [...new Set([...(pl[d] || []), ...ids])]; LS.set('echo-played', pl); }
     if (data.settings) { const keep = { anthropicKey: S.set.anthropicKey, openaiKey: S.set.openaiKey }; S.set = Object.assign({}, S.set, data.settings, keep); saveSettings(); applyTheme(); }
     await loadAll(); toast(t('imported', n), 'ok'); closeSheet(); afterChange();
