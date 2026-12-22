@@ -2960,6 +2960,7 @@ function habitGrid(inner) {
     <span class="small muted">${esc(name)} · ${H.full} ${de ? 'volle Tage' : 'full days'}${H.open ? ' · ' + H.open + (de ? ' offen' : ' partial') : ''}</span>
     <div class="hgrid hhead">${wd.map(w => `<span class="small muted" style="text-align:center">${w}</span>`).join('')}</div>
     <div class="hgrid">${H.cells.map(habitCell).join('')}</div>
+    <div class="row spread" style="margin-top:10px"><span class="small muted">${de ? 'Spur' : 'Habit'}</span><span class="small muted">${de ? 'heute · Tage geschafft' : 'today · days done'}</span></div>
     <div class="stack" style="gap:5px;margin-top:4px">
       ${HABITS.map(h => { const st = H.stat[h.id]; if (!st.of) return '';
         const on = h.ok(today(), H.G);
@@ -2970,9 +2971,9 @@ function habitGrid(inner) {
           ? `<a href="${HLINK[h.id]}" style="text-decoration:none;color:inherit">${name} <span class="muted">→</span></a>`
           : name;
         return `<div class="row spread" style="gap:8px"><span style="font-size:15px;line-height:1.5">${inner}</span>
-          <span class="row" style="gap:6px"><button class="chip" data-act="hmark" data-v="${h.id}" style="padding:1px 8px;${on && !man ? 'opacity:.45' : ''}">${on ? '✓' : 'heute?'}</button><span class="small muted mono">${st.n}/${st.of}</span></span></div>`; }).join('')}
+          <span class="row" style="gap:6px"><button class="chip" data-act="hmark" data-v="${h.id}" style="padding:1px 8px;${on && !man ? 'opacity:.45' : ''}">${on ? '✓' : 'heute?'}</button><span class="small muted mono" title="${de ? 'geschaffte Tage von m\u00f6glichen' : 'days done of possible'}">${st.n}/${st.of}</span></span></div>`; }).join('')}
     </div>
-    <span class="small muted">${de ? 'Ein Streifen je Gewohnheit, volles Quadrat heißt: an dem Tag alles durchgezogen.' : 'One stripe per habit; a full square means everything done that day.'}</span>`;
+    <span class="small muted">${de ? 'Ein Streifen je Gewohnheit, volles Quadrat heißt: an dem Tag alles durchgezogen. Rechts steht, an wie vielen der bisherigen Tage die Spur stand — 1/2 heißt: einer von zwei möglichen Tagen. Der Knopf hakt den heutigen Tag von Hand ab.' : 'One stripe per habit; a full square means everything done that day. On the right: days done out of days possible so far.'}</span>`;
   return inner ? body : `<section class="card">${body}</section>`;
 }
 function viewTracking() {
