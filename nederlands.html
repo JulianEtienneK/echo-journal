@@ -52,7 +52,7 @@ details summary{cursor:pointer;font-weight:700}
 <body>
 <header>
   <canvas id="sky"></canvas>
-  <div class="row spread"><a class="back" href="index.html" aria-label="Zurück zu Echo">←</a><span class="small mono" style="color:#cfd9e6" id="hstat"></span></div>
+  <div class="row spread"><a class="back" href="index.html" aria-label="Zurück zu Echo">←</a><span class="row" style="gap:8px"><button class="speak" id="mute" aria-label="Vorlesen an oder aus">🔊</button><span class="small mono" style="color:#cfd9e6" id="hstat"></span></span></div>
   <h1>🇳🇱 Nederlands</h1>
   <div class="sub" id="hsub">10 Minuten am Tag</div>
 </header>
@@ -148,6 +148,15 @@ function checkAns(drill, given) {
 }
 let GI = 0, GSTATE = null;   // Übungsnummer und letzte Bewertung
 
+/* Karten werden vorgelesen, sobald sie erscheinen — in der Rückrichtung erst beim Auflösen,
+   sonst wäre die Antwort verraten. Einmal je Karte und Seite, nicht bei jedem Neuzeichnen.
+   Stummschalten über den Lautsprecher in der Kopfzeile (S.mute). */
+let SAID = '';
+function autoSay(txt, key) {
+  if (S.mute || !txt || SAID === key) return;
+  SAID = key; setTimeout(() => say(txt), 120);
+}
+
 
 function head() {
   const d = day(), n = BLOCKS.filter(k => d[k]).length;
@@ -225,8 +234,10 @@ function renderCards() {
   const [da, de, sp, , th] = cur;
   const rec = SR.norm(S.w[da]);
   const neu = SR.isNew(S.w[da]);
-  /* Ab einem Abstand von vier Tagen wird in beide Richtungen gefragt — erkennen allein genügt dann nicht mehr */
-  const back = rec.ivl >= 4 && (da.length + new Date().getDate()) % 2 === 0;
+  /* Beide Richtungen: Die ersten beiden Begegnungen laufen als Erkennen, danach wechselt die Karte
+     bei jeder Wiederholung die Richtung. Erkennen allein erzeugt keinen aktiven Wortschatz. */
+  const back = rec.rep >= 2 && rec.rep % 2 === 0;
+  autoSay(da, da + (back ? (shown ? ':b1' : ':b0') : ':f'));
   app.innerHTML = `<section class="card">
     <div class="row spread"><span class="tag">${neu ? 'neu' : rec.ivl >= 8 ? 'sitzt' : 'Wiederholung'} · ${esc(th)}</span>
       <span class="small mute mono">${SESS.left} offen</span></div>
@@ -343,6 +354,13 @@ app.addEventListener('click', e => {
     return render();
   }
 });
+/* Lautsprecher in der Kopfzeile: schaltet das automatische Vorlesen um */
+(function () {
+  const b = document.getElementById('mute'); if (!b) return;
+  const draw = () => { b.textContent = S.mute ? '🔇' : '🔊'; };
+  b.onclick = () => { S.mute = !S.mute; save(); draw(); if (!S.mute) { SAID = ''; render(); } };
+  draw();
+})();
 render();
 initScene(document.getElementById('sky'), { hue: 28, fps: 18, speed: 0.7, horizon: 0.66 });
 
