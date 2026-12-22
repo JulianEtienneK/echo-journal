@@ -1,88 +1,175 @@
-/* Echo · Biotech Case Competition — 30 Minuten am Tag bis zum 5.2.2027.
-   Drei Blöcke: Grundlagen (12 min) → Case (10 min) → Sprechen (8 min).
-   Jeder Block wird abgehakt, Grundlagen-Karten wandern in die Eule, Case-Antworten bleiben als Notiz.
-   22.12.2026: freies Tempo. Nach einem Block kannst du gleich die nächste Einheit nehmen, so oft du willst (adv je Block).
-   Storage 'echo-bcc' = { days: {'YYYY-MM-DD': {g,c,s, note, idx:{g,c,s}}}, n: {g,c,s} } */
+/* Echo · Biotech Case Competition — 10 Minuten am Tag bis zum 5.2.2027.
+   22.12.2026, nach Julians Rückmeldung ("nur Lesen und Fragen beantworten bringt mich nicht weit,
+   es geht um Hintergrundwissen und darum, mich auszudrücken"): aus drei Pflichtblöcken à 30 Minuten
+   wird EINE Einheit von 10 Minuten, deren Format täglich wechselt — mit Übergewicht auf Sprechen und Produzieren.
+   Sieben Formate: Sprechen mit Gerüst, Sprachbausteine, Position beziehen, Zahl schätzen,
+   Case-Struktur, Grundlagen, Hintergrund. Jede Einheit lässt sich beliebig oft wiederholen.
+   Storage 'echo-bcc' = { days: {'YYYY-MM-DD': {done:[mode], note, adv:{mode:n}}}, n: {mode:gesamt} } */
 'use strict';
 const KEY = 'echo-bcc';
-const B = Object.assign({ days: {}, n: { g: 0, c: 0, s: 0 } }, LS.get(KEY, {}) || {});
+const B = Object.assign({ days: {}, n: {} }, LS.get(KEY, {}) || {});
 const save = () => { B.updated = Date.now(); LS.set(KEY, B); };
 const app = document.getElementById('app');
 const D = window.BCC || { G: [], C: [], S: [] };
+const X = window.BCCP || { SAY: [], PHRASE: [], FERMI: [], POS: [], BG: [] };
 
-function dayNo() { // 0 am Starttag
-  const a = new Date(D.start + 'T00:00:00'), b = new Date(today() + 'T00:00:00');
-  return Math.max(0, Math.round((b - a) / 86400000));
-}
-function daysLeft() {
-  const a = new Date(today() + 'T00:00:00'), b = new Date(D.event + 'T00:00:00');
-  return Math.round((b - a) / 86400000);
-}
+const MODES = {
+  say: { em: '🗣', t: 'Sprechen mit Gerüst', s: 'Laut antworten, dann mit der Musterantwort vergleichen', list: () => X.SAY },
+  phrase: { em: '💬', t: 'Sprachbausteine', s: 'Deutsche Absicht, englische Wendung — selbst sagen, dann aufdecken', list: () => X.PHRASE },
+  pos: { em: '⚖️', t: 'Position beziehen', s: '60 Sekunden dafür, 60 dagegen', list: () => X.POS },
+  fermi: { em: '🧮', t: 'Zahl schätzen', s: 'Überschlag laut rechnen, dann vergleichen', list: () => X.FERMI },
+  case: { em: '🧩', t: 'Case-Struktur', s: 'Struktur in Stichworten, dann die Lösungsskizze', list: () => D.C },
+  read: { em: '📚', t: 'Grundlagen', s: 'Kurz lesen, prüfen, Karten in die Eule', list: () => D.G },
+  bg: { em: '🧠', t: 'Hintergrund', s: 'Zum Mitreden: Fakten, die am Tisch gebraucht werden', list: () => X.BG }
+};
+/* Die Rotation: Sprechen kommt am häufigsten, Lesen am seltensten. */
+const ROT = ['say', 'read', 'phrase', 'case', 'bg', 'say', 'fermi', 'read', 'pos', 'say', 'case', 'bg'];
+
+function dayNo() { const a = new Date(D.start + 'T00:00:00'), b = new Date(today() + 'T00:00:00'); return Math.max(0, Math.round((b - a) / 86400000)); }
+function daysLeft() { const a = new Date(today() + 'T00:00:00'), b = new Date(D.event + 'T00:00:00'); return Math.round((b - a) / 86400000); }
 function state() {
   const td = today();
-  if (!B.days[td]) { const n = dayNo(); B.days[td] = { idx: { g: n % D.G.length, c: n % D.C.length, s: n % D.S.length } }; save(); }
-  const d = B.days[td]; d.adv = d.adv || { g: 0, c: 0, s: 0 };
+  const d = B.days[td] || (B.days[td] = {});
+  d.done = d.done || []; d.adv = d.adv || {};
+  if (d.g && !d.done.includes('read')) d.done.push('read');   // Altbestand vor dem 22.12.2026
+  if (d.c && !d.done.includes('case')) d.done.push('case');
+  if (d.s && !d.done.includes('say')) d.done.push('say');
   return d;
 }
-const LIST = k => ({ g: D.G, c: D.C, s: D.S })[k];
-const pick = k => { const l = LIST(k), s2 = state(); return l[(s2.idx[k] + (s2.adv[k] || 0)) % l.length]; };
-/* nächste Einheit desselben Blocks: zählt weiter, nichts ist auf einen pro Tag begrenzt */
-function next(k) { const s2 = state(); s2.adv[k] = (s2.adv[k] || 0) + 1; save(); }
-const roundsToday = k => (state().adv[k] || 0) + (state()[k] ? 1 : 0);
+const modeOfDay = () => ROT[dayNo() % ROT.length];
+const items = k => MODES[k].list() || [];
+function pick(k) { const l = items(k); if (!l.length) return null; const s = state(); return l[(dayNo() + (s.adv[k] || 0)) % l.length]; }
+function tick(k) { const s = state(); if (!s.done.includes(k)) { s.done.push(k); B.n[k] = (B.n[k] || 0) + 1; save(); } }
+const didToday = k => state().done.includes(k);
+function next(k) { const s = state(); s.adv[k] = (s.adv[k] || 0) + 1; B.n[k] = (B.n[k] || 0) + 1; save(); }
 
-let OPEN = '', SHOW = false, NOTE = '';
+let MODE = modeOfDay(), SHOW = false, NOTE = '', PI = 0, HIT = {}, CLOCK = null, LEFT = 600, RUN = false, MINI = null, MLEFT = 0;
 
-function tick(k) {
-  const s = state();
-  if (!s[k]) { s[k] = true; B.n[k] = (B.n[k] || 0) + 1; save(); }
+/* ---------- Uhr: eine Einheit sind zehn Minuten ---------- */
+function clockTick() {
+  if (!RUN) return;
+  LEFT--;
+  const el = document.getElementById('bc-main');
+  if (el) el.textContent = mmss(Math.max(0, LEFT));
+  if (LEFT <= 0) { RUN = false; clearInterval(CLOCK); CLOCK = null; if (window.toast) toast('⏱ Zehn Minuten durch'); render(); }
 }
-function done(k) { return !!state()[k]; }
+const mmss = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+function startClock() { if (CLOCK) clearInterval(CLOCK); RUN = true; CLOCK = setInterval(clockTick, 1000); }
+function stopClock() { RUN = false; if (CLOCK) clearInterval(CLOCK); CLOCK = null; }
+function startMini(sec, label) {
+  MLEFT = sec; if (MINI) clearInterval(MINI);
+  MINI = setInterval(() => {
+    MLEFT--; const el = document.getElementById('bc-mini');
+    if (!el) { clearInterval(MINI); MINI = null; return; }
+    el.textContent = (label ? label + ' · ' : '') + mmss(Math.max(0, MLEFT));
+    if (MLEFT <= 0) { clearInterval(MINI); MINI = null; el.textContent = 'fertig'; if (window.toast) toast('🗣 Zeit um'); }
+  }, 1000);
+}
 
+/* ---------- Kopf ---------- */
 function head() {
-  const left = daysLeft(), s = state();
-  const n = ['g', 'c', 's'].filter(done).length;
-  return `<div class="topbar"><a class="link" href="index.html">← Echo</a><span class="small muted">${n}/3 heute</span></div>
-  <div class="stack" style="gap:4px"><span class="eyebrow">30 Minuten · Kalundborg 5.–7. Februar</span><h1>🧫 Case Competition</h1>
-  <span class="small muted">${left > 0 ? 'Noch ' + left + ' Tage' : left === 0 ? 'Heute geht es los' : 'Läuft'} · Tag ${dayNo() + 1} der Vorbereitung</span></div>`;
+  const left = daysLeft(), n = state().done.length;
+  return `<div class="topbar"><a class="link" href="index.html">← Echo</a><span class="small muted">${n ? n + ' Einheit' + (n === 1 ? '' : 'en') + ' heute' : '10 Minuten'}</span></div>
+  <div class="stack" style="gap:4px"><span class="eyebrow">10 Minuten am Tag · Kalundborg 5.–7. Februar</span><h1>🧫 Case Competition</h1>
+  <span class="small muted">${left > 0 ? 'Noch ' + left + ' Tage' : left === 0 ? 'Heute geht es los' : 'Läuft'} · Tag ${dayNo() + 1} der Vorbereitung</span></div>
+  <section class="card" style="border:2px solid ${LEFT <= 0 ? 'var(--gold)' : 'var(--calm)'}">
+    <div class="row spread"><div class="stack" style="gap:0"><b>${MODES[MODE].em} ${esc(MODES[MODE].t)}</b><span class="small muted">${MODE === modeOfDay() ? 'Heute dran' : 'frei gewählt'} · ${esc(MODES[MODE].s)}</span></div>
+      <span class="mono" id="bc-main" style="font-size:22px;font-weight:600">${mmss(Math.max(0, LEFT))}</span></div>
+    <div class="row" style="gap:8px"><button class="btn grow" data-act="clock">${RUN ? '⏸ Pause' : LEFT === 600 ? '▶ 10 Minuten' : '▶ Weiter'}</button>${LEFT < 600 ? '<button class="btn sm" data-act="reset">↺</button>' : ''}</div>
+  </section>
+  <div class="chips" style="margin:2px 0 6px">${Object.keys(MODES).map(k => `<button class="chip${k === MODE ? ' on' : ''}" data-act="mode" data-k="${k}">${MODES[k].em} ${esc(MODES[k].t)}${didToday(k) ? ' ✓' : ''}</button>`).join('')}</div>`;
 }
-function blockHead(k, em, t, min) {
-  return `<div class="row spread" style="gap:10px"><span><b>${em} ${esc(t)}</b> <span class="small muted">· ${esc(min)}</span></span>${done(k) ? '<span class="xp">✓</span>' : ''}</div>`;
+const footer = () => {
+  const tot = Object.keys(MODES).reduce((a, k) => a + (B.n[k] || 0), 0);
+  return `${caseBox()}${notes()}<section class="card" style="text-align:center"><span class="small muted">Insgesamt ${tot} Einheiten${Object.keys(MODES).filter(k => B.n[k]).length ? ' · ' + Object.keys(MODES).filter(k => B.n[k]).map(k => MODES[k].em + ' ' + B.n[k]).join(' · ') : ''}</span></section>`;
+};
+const nextBtn = k => `<button class="btn sm" data-act="more" data-k="${k}">➕ Nächste Einheit</button>`;
+
+/* ---------- die sieben Formate ---------- */
+function bodySay() {
+  const s = pick('say'); if (!s) return '';
+  const hits = Object.keys(HIT).filter(x => HIT[x]).length;
+  return `<section class="card"><p style="margin:0 0 6px;font-size:18px"><b>${esc(s.p)}</b></p>
+    <span class="small muted">${esc(s.r)}</span>
+    <div class="stack" style="gap:4px;margin-top:8px"><span class="small"><b>Diese Begriffe sollten vorkommen</b> <span class="muted">· antippen, während du sprichst</span></span>
+      <div class="chips">${s.use.map((u, i) => `<button class="chip${HIT[i] ? ' on' : ''}" data-act="hit" data-i="${i}">${esc(u)}</button>`).join('')}</div></div>
+    <div style="text-align:center;font-size:34px" class="mono" id="bc-mini">1:30</div>
+    <div class="row" style="gap:8px"><button class="btn grow" data-act="mini" data-s="90">▶ 90 Sekunden</button>
+      <button class="btn ${SHOW ? 'sm' : 'primary'} grow" data-act="show">${SHOW ? 'Musterantwort offen' : 'Musterantwort'}</button></div>
+    ${SHOW ? `<div class="ans" style="line-height:1.65">${esc(s.model)}</div>
+      <span class="small muted">Vergleiche nicht den Inhalt, sondern den Bau: Wo setzt sie an, wie viele Sätze, wo steht die Zahl? ${hits}/${s.use.length} Begriffe hattest du.</span>` : ''}
+    <div class="row" style="gap:8px"><button class="btn primary grow" data-act="done">Gesprochen</button>${nextBtn('say')}</div></section>`;
 }
+function bodyPhrase() {
+  const groups = X.PHRASE; if (!groups.length) return '';
+  const s = state(), off = (dayNo() + (s.adv.phrase || 0)) * 6;
+  const flat = []; groups.forEach(g => g.it.forEach(([de, en]) => flat.push([g.g, de, en])));
+  const set = Array.from({ length: 8 }, (_, i) => flat[(off + i * 5) % flat.length]);
+  const cur = set[Math.min(PI, set.length - 1)];
+  return `<section class="card"><div class="row spread"><span class="eyebrow">${esc(cur[0])}</span><span class="small muted">${PI + 1}/${set.length}</span></div>
+    <p style="margin:6px 0;font-size:18px"><b>${esc(cur[1])}</b></p>
+    <span class="small muted">Sag es laut auf Englisch, bevor du aufdeckst.</span>
+    ${SHOW ? `<div class="ans" style="font-size:17px">${esc(cur[2])}</div>
+      <div class="row" style="gap:8px">${PI + 1 < set.length ? '<button class="btn primary grow" data-act="pnext">Nächste Wendung</button>' : '<button class="btn primary grow" data-act="done">Durch — fertig</button>'}
+        <button class="btn sm" data-act="eule">🦉 In die Eule</button></div>`
+      : `<button class="btn primary" data-act="show">Wendung zeigen</button>`}
+    ${PI + 1 >= set.length && SHOW ? '' : `<div class="row" style="gap:8px;margin-top:4px"><button class="btn sm grow" data-act="done">Abbrechen und abhaken</button></div>`}</section>`;
+}
+function bodyPos() {
+  const p = pick('pos'); if (!p) return '';
+  return `<section class="card"><span class="eyebrow">Position beziehen</span>
+    <p style="margin:6px 0;font-size:18px"><b>"${esc(p.c)}"</b></p>
+    <span class="small muted">Erst 60 Sekunden dafür, dann 60 Sekunden dagegen — laut, auf Englisch. Erst danach aufdecken.</span>
+    <div style="text-align:center;font-size:34px" class="mono" id="bc-mini">1:00</div>
+    <div class="row" style="gap:8px"><button class="btn grow" data-act="mini" data-s="60" data-l="dafür">▶ Dafür</button><button class="btn grow" data-act="mini" data-s="60" data-l="dagegen">▶ Dagegen</button></div>
+    ${SHOW ? `<div class="stack" style="gap:8px;margin-top:6px">
+      <div><b class="small">Dafür</b><ul class="small" style="margin:4px 0;padding-left:18px;line-height:1.55">${p.pro.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
+      <div><b class="small">Dagegen</b><ul class="small" style="margin:4px 0;padding-left:18px;line-height:1.55">${p.con.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
+      <span class="small muted">Welches Argument hattest du nicht? Das ist dein Gewinn für heute.</span></div>`
+      : '<button class="btn" data-act="show">Argumente beider Seiten</button>'}
+    <div class="row" style="gap:8px"><button class="btn primary grow" data-act="done">Fertig</button>${nextBtn('pos')}</div></section>`;
+}
+function bodyFermi() {
+  const f = pick('fermi'); if (!f) return '';
+  return `<section class="card"><span class="eyebrow">Zahl schätzen</span>
+    <p style="margin:6px 0;font-size:17px"><b>${esc(f.q)}</b></p>
+    <span class="small muted">Ansatz: ${esc(f.h)} — laut rechnen, Zwischenschritte aufschreiben.</span>
+    <textarea class="input" id="bc-note" rows="4" placeholder="Annahme · Rechnung · Ergebnis mit Einheit">${esc(NOTE)}</textarea>
+    ${SHOW ? `<div class="ans" style="line-height:1.6">${esc(f.s)}</div><span class="small muted">Nicht die Zahl zählt, sondern ob die Größenordnung stimmt und du die Annahme benennen kannst.</span>`
+      : '<button class="btn" data-act="show">Überschlag vergleichen</button>'}
+    <div class="row" style="gap:8px"><button class="btn primary grow" data-act="done">Fertig</button>${nextBtn('fermi')}</div></section>`;
+}
+function bodyCase() {
+  const c = pick('case'); if (!c) return '';
+  return `<section class="card"><span class="eyebrow">${esc(c.t)}</span>
+    <p style="margin:6px 0;line-height:1.6">${esc(c.p)}</p>
+    <p class="small muted" style="margin:0">${esc(c.h)}</p>
+    <textarea class="input" id="bc-note" rows="5" placeholder="Struktur in Stichworten: Frage · Zerlegung · Annahmen · Zahl · Empfehlung">${esc(NOTE)}</textarea>
+    ${SHOW ? `<div class="ans" style="line-height:1.6">${esc(c.s)}</div>` : '<button class="btn" data-act="show">Lösungsskizze</button>'}
+    <div class="row" style="gap:8px"><button class="btn primary grow" data-act="done">Fertig</button>${nextBtn('case')}</div></section>`;
+}
+function bodyRead() {
+  const g = pick('read'); if (!g) return '';
+  return `<section class="card"><span class="eyebrow">${g.em} ${esc(g.t)}</span>
+    ${g.txt.map(([h, t]) => `<h3 style="margin:10px 0 2px;font-size:15px">${esc(h)}</h3><p style="margin:0;line-height:1.6">${esc(t)}</p>`).join('')}
+    <div class="card" style="margin-top:10px;background:var(--surface-2)"><b class="small">Prüffrage</b><p style="margin:4px 0">${esc(g.q[0])}</p>
+      ${SHOW ? `<div class="ans">${esc(g.q[1])}</div>` : '<button class="btn sm" data-act="show">Antwort zeigen</button>'}</div>
+    <div class="row" style="gap:8px"><button class="btn primary grow" data-act="done">${g.cards.length} Karten in die Eule</button>${nextBtn('read')}</div></section>`;
+}
+function bodyBg() {
+  const b = pick('bg'); if (!b) return '';
+  return `<section class="card"><span class="eyebrow">${b.em} ${esc(b.t)}</span>
+    ${b.txt.map(([h, t]) => `<h3 style="margin:10px 0 2px;font-size:15px">${esc(h)}</h3><p style="margin:0;line-height:1.6">${esc(t)}</p>`).join('')}
+    <div class="card" style="margin-top:10px;background:var(--surface-2)"><b class="small">Zum Mitreden</b>
+      <ul class="small" style="margin:6px 0 0;padding-left:18px;line-height:1.6">${b.facts.map(f => `<li>${esc(f)}</li>`).join('')}</ul></div>
+    <span class="small muted">Jetzt zuklappen und die vier Punkte laut aus dem Kopf sagen — erst dann hast du sie.</span>
+    <div class="row" style="gap:8px"><button class="btn primary grow" data-act="done">${b.cards.length} Karten in die Eule</button>${nextBtn('bg')}</div></section>`;
+}
+const BODY = { say: bodySay, phrase: bodyPhrase, pos: bodyPos, fermi: bodyFermi, case: bodyCase, read: bodyRead, bg: bodyBg };
 
 function render() {
   if (!D.G.length) { app.innerHTML = head() + '<section class="card">Keine Inhalte geladen.</section>'; return; }
-  const g = pick('g'), c = pick('c'), s = pick('s');
-  app.innerHTML = `${head()}
-  <section class="card">${blockHead('g', '📚', 'Grundlagen', '12 min')}
-    <span class="small muted">${g.em} ${esc(g.t)}</span>
-    ${OPEN === 'g' ? `${g.txt.map(([h, t]) => `<h3 style="margin:12px 0 2px;font-size:15px">${esc(h)}</h3><p style="margin:0;line-height:1.6">${esc(t)}</p>`).join('')}
-      <div class="card" style="margin-top:10px;background:var(--soft,#0001)"><b class="small">Prüffrage</b><p style="margin:4px 0">${esc(g.q[0])}</p>
-      ${SHOW ? `<div class="ans">${esc(g.q[1])}</div><button class="btn primary" data-act="gdone">Verstanden, ${g.cards.length} Karten in die Eule</button>`
-        : `<button class="btn sm" data-act="gshow">Antwort zeigen</button>`}</div>`
-      : `<button class="btn ${done('g') ? 'sm' : 'primary'}" data-act="open" data-k="g">${done('g') ? 'nochmal lesen' : 'Lesen und prüfen'}</button>${done('g') && OPEN !== 'g' ? `<button class="btn primary" data-act="more" data-k="g">\u2795 N\u00e4chste Einheit (heute ${roundsToday('g')})</button>` : ''}`}
-  </section>
-
-  <section class="card">${blockHead('c', '🧩', 'Case-Denken', '10 min')}
-    <span class="small muted">${esc(c.t)}</span>
-    ${OPEN === 'c' ? `<p style="margin:8px 0;line-height:1.6">${esc(c.p)}</p>
-      <p class="small muted" style="margin:0">${esc(c.h)}</p>
-      <textarea class="input" id="bc-note" rows="5" placeholder="Struktur in Stichworten: Frage · Zerlegung · Annahmen · Zahl · Empfehlung">${esc(NOTE)}</textarea>
-      ${SHOW ? `<div class="ans" style="line-height:1.6">${esc(c.s)}</div>` : ''}
-      <div class="row" style="gap:8px">${SHOW ? '' : '<button class="btn sm grow" data-act="cshow">Lösungsskizze</button>'}<button class="btn primary grow" data-act="cdone">Fertig</button></div>`
-      : `<button class="btn ${done('c') ? 'sm' : 'primary'}" data-act="open" data-k="c">${done('c') ? 'nochmal ansehen' : 'Case öffnen'}</button>${done('c') && OPEN !== 'c' ? `<button class="btn primary" data-act="more" data-k="c">\u2795 N\u00e4chste Einheit (heute ${roundsToday('c')})</button>` : ''}`}
-  </section>
-
-  <section class="card">${blockHead('s', '🗣', 'Sprechen', '90 s je Runde')}
-    ${OPEN === 's' ? `<p style="margin:8px 0;font-size:17px"><b>${esc(s.p)}</b></p>
-      <p class="small muted" style="margin:0">${esc(s.r)}</p>
-      <div style="text-align:center;font-size:44px;font-variant-numeric:tabular-nums" class="mono" id="bc-clock">1:30</div>
-      <div class="row" style="gap:8px"><button class="btn grow" data-act="srun">▶ 90 Sekunden</button><button class="btn primary grow" data-act="sdone">Gesprochen</button></div>
-      <span class="small muted">Laut sprechen, stehend, auf Englisch. Danach ein Satz: Was war unklar?<br>Vier bis fünf Runden ergeben die acht Minuten — nach „Gesprochen" kommst du mit „Nächste Einheit" zum nächsten Prompt.</span>`
-      : `<button class="btn ${done('s') ? 'sm' : 'primary'}" data-act="open" data-k="s">${done('s') ? 'nochmal üben' : 'Prompt zeigen'}</button>${done('s') && OPEN !== 's' ? `<button class="btn primary" data-act="more" data-k="s">\u2795 N\u00e4chste Einheit (heute ${roundsToday('s')})</button>` : ''}`}
-  </section>
-
-  ${['g', 'c', 's'].every(done) ? `<section class="card" style="text-align:center"><b>✓ Tagesrunde erledigt</b><br><span class="small muted">Heute ${roundsToday('g')} Grundlagen, ${roundsToday('c')} Cases, ${roundsToday('s')} Sprechrunden. Insgesamt ${B.n.g || 0} / ${B.n.c || 0} / ${B.n.s || 0}.<br>Weiter geht immer: oben „Nächste Einheit".</span></section>` : ''}
-  ${caseBox()}${notes()}`;
+  app.innerHTML = head() + (BODY[MODE] ? BODY[MODE]() : '') + footer();
 }
 
 function caseBox() {
@@ -98,35 +185,42 @@ function caseBox() {
 function notes() {
   const ds = Object.keys(B.days).filter(d => B.days[d].note).sort().reverse().slice(0, 8);
   if (!ds.length) return '';
-  return `<details class="card"><summary><b>Deine Case-Notizen</b></summary><div class="stack" style="gap:10px;margin-top:8px">
-    ${ds.map(d => `<div><span class="small muted">${d} · ${esc((D.C[B.days[d].idx.c] || {}).t || '')}</span><br><span class="small" style="white-space:pre-wrap">${esc(B.days[d].note)}</span></div>`).join('')}
+  return `<details class="card"><summary><b>Deine Notizen</b></summary><div class="stack" style="gap:10px;margin-top:8px">
+    ${ds.map(d => `<div><span class="small muted">${d}</span><br><span class="small" style="white-space:pre-wrap">${esc(B.days[d].note)}</span></div>`).join('')}
     </div></details>`;
 }
 
-let T = null;
+function pushEule() {
+  if (!window.EULE) return;
+  if (MODE === 'read') { const g = pick('read'); for (const [q, a] of g.cards) EULE.push({ src: 'bcc', ctx: 'Case Competition · ' + g.t, q, a }); }
+  if (MODE === 'bg') { const b = pick('bg'); for (const [q, a] of b.cards) EULE.push({ src: 'bcc', ctx: 'Case Competition · ' + b.t, q, a }); }
+}
+
 app.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const a = b.dataset.act;
   const grab = () => { const el = document.getElementById('bc-note'); if (el) NOTE = el.value; };
-  if (a === 'open') { grab(); OPEN = b.dataset.k; SHOW = false; if (OPEN === 'c') NOTE = state().note || ''; render(); return; }
-  if (a === 'gshow') { SHOW = true; render(); return; }
-  if (a === 'gdone') {
-    const g = pick('g');
-    for (const [q, an] of g.cards) if (window.EULE) EULE.push({ src: 'bcc', ctx: 'Case Competition · ' + g.t, q, a: an });
-    tick('g'); if (done('g')) B.n.g = B.n.g; OPEN = ''; SHOW = false; render(); return;
+  if (a === 'clock') { grab(); if (RUN) stopClock(); else startClock(); render(); return; }
+  if (a === 'reset') { stopClock(); LEFT = 600; render(); return; }
+  if (a === 'mode') { grab(); MODE = b.dataset.k; SHOW = false; PI = 0; HIT = {}; NOTE = ''; render(); scrollTo(0, 0); return; }
+  if (a === 'show') { grab(); SHOW = true; render(); return; }
+  if (a === 'hit') { HIT[b.dataset.i] = !HIT[b.dataset.i]; render(); return; }
+  if (a === 'mini') { startMini(+b.dataset.s, b.dataset.l || ''); return; }
+  if (a === 'pnext') { PI++; SHOW = false; render(); return; }
+  if (a === 'eule') {
+    const groups = X.PHRASE, s = state(), off = (dayNo() + (s.adv.phrase || 0)) * 6;
+    const flat = []; groups.forEach(g => g.it.forEach(([de, en]) => flat.push([g.g, de, en])));
+    const cur = flat[(off + PI * 5) % flat.length];
+    if (window.EULE) { EULE.push({ src: 'bcc', ctx: 'Case Competition · ' + cur[0], q: cur[1], a: cur[2] }); toast('🦉 gemerkt'); }
+    return;
   }
-  if (a === 'more') { const k = b.dataset.k; next(k); if (k !== 'g') B.n[k] = (B.n[k] || 0) + 1; else B.n.g = (B.n.g || 0) + 1; save(); OPEN = k; SHOW = false; NOTE = ''; render(); scrollTo(0, 0); return; }
-  if (a === 'cshow') { grab(); SHOW = true; render(); return; }
-  if (a === 'cdone') { grab(); const s = state(); s.note = NOTE; save(); tick('c'); OPEN = ''; SHOW = false; render(); return; }
-  if (a === 'sdone') { clearInterval(T); tick('s'); OPEN = ''; render(); return; }
-  if (a === 'srun') {
-    let left = 90; clearInterval(T);
-    T = setInterval(() => {
-      const el = document.getElementById('bc-clock'); left--;
-      if (!el) { clearInterval(T); return; }
-      el.textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
-      if (left <= 0) { clearInterval(T); el.textContent = 'fertig'; if (window.toast) toast('🗣 90 Sekunden durch', 'ok'); }
-    }, 1000);
+  if (a === 'done') {
+    grab();
+    if (NOTE && (MODE === 'case' || MODE === 'fermi')) { const s = state(); s.note = (s.note ? s.note + '\n\n' : '') + NOTE; }
+    pushEule(); tick(MODE); SHOW = false; PI = 0; HIT = {}; NOTE = '';
+    if (window.toast) toast('✓ Einheit erledigt');
+    save(); render(); scrollTo(0, 0); return;
   }
+  if (a === 'more') { const k = b.dataset.k; next(k); MODE = k; SHOW = false; PI = 0; HIT = {}; NOTE = ''; render(); scrollTo(0, 0); return; }
 });
 render();
