@@ -626,6 +626,11 @@ function roundMem() {
 // trägt; eine erzwungene Eselsbrücke kostet mehr Gedächtnis, als sie spart.
 function merkKey(it) {
   if (it.kind === 'dis') return 'd.' + it.ref.id;
+  if (it.kind === 'preg') return 'y.reg.' + it.ref.id;
+  if (it.kind === 'pnet') return 'y.net.' + it.ref.id;
+  if (it.kind === 'pnt') return 'y.nt.' + it.ref.id;
+  if (it.kind === 'pdis') return 'y.dis.' + it.ref.id;
+  if (it.kind === 'pdrug') return 'y.drug.' + it.ref.id;
   if (it.kind === 'org') return 'o.' + it.ref;
   if (it.kind === 'sys') return 's.' + it.ref;
   if (it.kind === 'po' || it.kind === 'pd') return 'p.' + it.ref.id;
