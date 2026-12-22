@@ -58,6 +58,7 @@ details summary{cursor:pointer;font-weight:700}
 </header>
 <main id="app"></main>
 <script src="scene.js"></script>
+<script src="lernuhr.js"></script>
 <script src="dansk-data.js"></script>
 <script>
 /* Echo · Dänisch, 10 Minuten am Tag.
@@ -211,6 +212,9 @@ app.addEventListener('click', e => {
 });
 render();
 initScene(document.getElementById('sky'), { hue: 205, fps: 18, speed: 0.7, horizon: 0.66 });
+
+/* Lernuhr: 10 Minuten am Tag, Sekunden landen in echo-dansk.sec */
+if (window.startUhr) startUhr({ key: 'echo-dansk', min: 10, label: 'D\u00e4nisch' });
 </script>
 </body>
 </html>
