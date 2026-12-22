@@ -62,6 +62,7 @@ details summary{cursor:pointer;font-weight:700}
 <script src="lernuhr.js"></script>
 <script src="nl-data.js"></script>
 <script src="nl-freq.js"></script>
+<script src="nl-text.js"></script>
 <script src="nl-gram.js"></script>
 <script src="nl-saetze.js"></script>
 <script>
@@ -155,6 +156,23 @@ function checkAns(drill, given) {
 }
 let GI = 0, GSTATE = null;   // Übungsnummer und letzte Bewertung
 
+/* --- Lesen: ein Text, Vorlesen (auch langsam), Übersetzung auf Klick, dann Fragen ---
+   Lesen ist freiwillig und zählt nicht zu den vier Blöcken: Es soll an guten Tagen dazukommen,
+   nicht an schlechten Tagen den Tag kippen. Der Fortschritt läuft über dieselbe Wiederholungslogik. */
+const TL = window.NL_T || [];
+S.t = S.t || {};
+let TI = 0, TSTATE = null, TTRANS = false;
+function curText() {
+  if (!TL.length) return null;
+  if (day().tid) { const f = TL.find(x => x.id === day().tid); if (f) return f; }
+  const open = TL.filter(x => x.ph <= phase());
+  const pool = (open.length ? open : TL).slice().sort((a, b) => {
+    const ra = S.t[a.id] || {}, rb = S.t[b.id] || {};
+    return (ra.n || 0) - (rb.n || 0) || String(ra.last || '').localeCompare(String(rb.last || ''));
+  });
+  return pool[0];
+}
+
 /* Karten werden vorgelesen, sobald sie erscheinen — in der Rückrichtung erst beim Auflösen,
    sonst wäre die Antwort verraten. Einmal je Karte und Seite, nicht bei jedem Neuzeichnen.
    Stummschalten über den Lautsprecher in der Kopfzeile (S.mute). */
@@ -176,6 +194,7 @@ function render() {
   head();
   if (view === 'cards') return renderCards();
   if (view === 'gram') return renderGram();
+  if (view === 'read') return renderRead();
   if (view === 'hear') return renderHear();
   if (view === 'build') return renderBuild();
   const d = day(), ph = phase(), w = words(ph);
@@ -189,6 +208,9 @@ function render() {
       <div><span>${d.build ? '✓' : '4.'}</span><span class="grow">Sagen und vergleichen <span class="mute">· 2 min</span></span><button class="btn sm ${d.build ? 'sec' : ''}" data-go="build">${d.build ? 'nochmal' : 'start'}</button></div>
     </div>
     <div class="bar"><i style="width:${(BLOCKS.filter(k => d[k]).length / BLOCKS.length * 100)}%"></i></div>
+    ${TL.length ? `<div class="lst small" style="margin-top:10px"><div><span>${d.read ? '✓' : '＋'}</span>
+      <span class="grow">Lesen <span class="mute">· freiwillig · ${esc((curText() || {}).t || '')}</span></span>
+      <button class="btn sm ${d.read ? 'sec' : ''}" data-go="read">${d.read ? 'nochmal' : 'start'}</button></div></div>` : ''}
   </section>
 
   <section class="card">
@@ -303,6 +325,48 @@ function gramCheck() {
   save(); render();
 }
 
+function renderRead() {
+  const T = curText();
+  if (!T) { app.innerHTML = '<section class="card">Kein Text geladen.</section>'; return; }
+  const fr = T.q[TI];
+  if (!fr) {
+    const right = (day().tok || 0);
+    app.innerHTML = `<section class="card done"><h2>${esc(T.t)}</h2>
+      <p class="small mute">${right} von ${T.q.length} richtig. Der Text kommt in ein paar Tagen wieder — beim zweiten Mal verstehst du ihn ohne Übersetzung.</p>
+      <button class="btn" data-fin="read">Zurück</button></section>`;
+    return;
+  }
+  app.innerHTML = `<section class="card">
+    <div class="row spread"><span class="tag">Lesen · Phase ${T.ph}</span><button class="btn sm sec" data-go="home">zurück</button></div>
+    <h2 style="margin:4px 0">${esc(T.t)}</h2>
+    <p style="font-size:17px;line-height:1.6">${esc(T.da)}</p>
+    <div class="row" style="gap:8px;flex-wrap:wrap">
+      <button class="btn sm sec" data-say="${esc(T.da)}">🔊 Vorlesen</button>
+      <button class="btn sm sec" data-slow="${esc(T.da)}">🐢 Langsam</button>
+      <button class="btn sm sec" data-trans="1">${TTRANS ? 'Übersetzung ausblenden' : 'Übersetzung zeigen'}</button></div>
+    ${TTRANS ? `<p class="small mute" style="line-height:1.6">${esc(T.de)}</p>` : ''}
+    <div class="lst small">${T.n.map(([a, b]) => `<div><b>${esc(a)}</b><span class="grow mute">${esc(b)}</span></div>`).join('')}</div>
+    <div style="margin-top:12px"><span class="small mute">Frage ${TI + 1} von ${T.q.length}</span>
+      <p style="margin:6px 0"><b>${esc(fr.q)}</b></p>
+      ${TSTATE
+        ? `<p class="${TSTATE.ok ? 'dede' : 'sp'}" style="font-size:16px;text-align:left">${TSTATE.ok ? '✓ Richtig' : '✗ Richtig wäre: ' + esc(fr.a)}</p>
+           <p class="small mute">${esc(fr.w)}</p>
+           <button class="btn" data-tnext="1">${TI + 1 < T.q.length ? 'Nächste Frage' : 'Fertig'}</button>`
+        : `<input class="btn sec" id="tin" style="text-align:left;font-weight:400;width:100%" placeholder="deine Antwort" autocomplete="off" autocapitalize="off" spellcheck="false">
+           <button class="btn" data-tcheck="1">Prüfen</button>`}
+    </div>
+    <button class="btn sec" data-fin="read">Genug für heute</button>
+  </section>`;
+  const el = document.getElementById('tin'); if (el) { el.focus(); el.onkeydown = ev => { if (ev.key === 'Enter') textCheck(); }; }
+}
+function textCheck() {
+  const T = curText(), fr = T.q[TI], el = document.getElementById('tin');
+  const ok = checkAns(fr, el ? el.value : '');
+  TSTATE = { ok };
+  const d = day(); if (ok) d.tok = (d.tok || 0) + 1; else d.tbad = (d.tbad || 0) + 1;
+  save(); render();
+}
+
 function renderBuild() {
   const T = curTask();
   if (!T) { app.innerHTML = '<section class="card">Keine Aufgabe geladen.</section>'; return; }
@@ -330,11 +394,19 @@ function renderBuild() {
 }
 
 app.addEventListener('click', e => {
-  const b = e.target.closest('[data-go],[data-say],[data-show],[data-grade],[data-fin],[data-gcheck],[data-gnext],[data-sshow],[data-sgrade],[data-extra]'); if (!b) return;
+  const b = e.target.closest('[data-go],[data-say],[data-show],[data-grade],[data-fin],[data-gcheck],[data-gnext],[data-sshow],[data-sgrade],[data-extra],[data-slow],[data-trans],[data-tcheck],[data-tnext]'); if (!b) return;
   const d = b.dataset;
   if (d.say) return say(d.say);
-  if (d.go) { view = d.go; cur = null; SESS = null; shown = false; GSTATE = null; if (d.go === 'gram') { GI = 0; const L = curLesson(); day().gid = L.id; day().gok = 0; save(); } if (d.go === 'build') { const T = curTask(); if (T) { day().sid = T.id; save(); } } return render(); }
+  if (d.go) { view = d.go; cur = null; SESS = null; shown = false; GSTATE = null; if (d.go === 'gram') { GI = 0; const L = curLesson(); day().gid = L.id; day().gok = 0; save(); } if (d.go === 'build') { const T = curTask(); if (T) { day().sid = T.id; save(); } }
+    if (d.go === 'read') { TI = 0; TSTATE = null; TTRANS = false; const T = curText(); if (T) { day().tid = T.id; day().tok = 0; day().tbad = 0; save(); } } return render(); }
   if (d.gcheck) return gramCheck();
+  if (d.slow) { if (window.speechSynthesis) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(d.slow); u.lang = 'nl-NL'; u.rate = 0.6; if (VOICE) u.voice = VOICE; speechSynthesis.speak(u); } return; }
+  if (d.trans) { TTRANS = !TTRANS; return render(); }
+  if (d.tcheck) return textCheck();
+  if (d.tnext) { const T = curText(); TSTATE = null; TI++;
+    if (TI >= T.q.length) { const r = SR.grade(S.t[T.id], (day().tbad || 0) > 1 ? 1 : 2, { graduated: SR.norm(S.t[T.id]).ivl >= 1 });
+      S.t[T.id] = Object.assign(r.rec, { n: (SR.norm(S.t[T.id]).n || 0) + 1, last: today() }); save(); }
+    return render(); }
   if (d.gnext) { const L = curLesson(); GSTATE = null; GI++; if (GI >= L.d.length) { const r = SR.grade(S.g[L.id], (day().gbad || 0) > 1 ? 1 : 2, { graduated: SR.norm(S.g[L.id]).ivl >= 1 }); S.g[L.id] = Object.assign(r.rec, { n: (SR.norm(S.g[L.id]).n || 0) + 1, last: today() }); save(); } return render(); }
   if (d.sshow) { const t = document.getElementById('bld'); if (t) built = t.value; shown = true; return render(); }
   if (d.sgrade) {
@@ -355,7 +427,7 @@ app.addEventListener('click', e => {
   if (d.fin) {
     const t = document.getElementById('bld'); if (t) built = t.value;
     day()[d.fin] = true; S.i = (S.i || 0) + 1; save();
-    view = 'home'; cur = null; SESS = null; shown = false; GSTATE = null; GI = 0;
+    view = 'home'; cur = null; SESS = null; shown = false; GSTATE = null; GI = 0; TSTATE = null; TI = 0; TTRANS = false;
     const dd = day();
     if (BLOCKS.every(k => dd[k])) { try { const G = JSON.parse(localStorage['echo-games'] || '{"days":{}}'); G.days = G.days || {}; const g = G.days[today()] || (G.days[today()] = {}); g.nl = (g.nl || 0) + 1; g.xp = (g.xp || 0) + 20; G.xp = (G.xp || 0) + 20; localStorage['echo-games'] = JSON.stringify(G); } catch (e) {} }
     return render();
