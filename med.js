@@ -153,19 +153,64 @@ const dueList = (pool = ALL) => { const now = Date.now(); return pool.filter(i =
 
 /* ---------- question building ---------- */
 const STOP = new Set(['und', 'oder', 'der', 'die', 'das', 'des', 'mit', 'bei', 'von', 'vom', 'akute', 'akuter', 'akutes', 'akut', 'chronische', 'chronischer', 'chronisches', 'syndrom', 'krankheit', 'erkrankung', 'morbus', 'typ', 'primäre', 'primärer', 'sekundäre', 'sekundärer', 'angeborene', 'angeborener']);
-const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// Allgemeine Anatomie- und Medizinwörter: Teil vieler Namen, aber allein kein Verrat.\nconst GENERIC = new Set(['vorhof', 'kammer', 'klappe', 'klappen', 'arterie', 'arterien', 'vene', 'venen', 'knoten', 'nerv', 'nerven', 'muskel', 'muskeln', 'zelle', 'zellen', 'drüse', 'drüsen', 'haut', 'knochen', 'gelenk', 'lunge', 'leber', 'niere', 'nieren', 'herz', 'darm', 'magen', 'hirn', 'gehirn', 'blut', 'gefäß', 'gefäße', 'bündel', 'ring', 'wand', 'schleimhaut', 'gewebe', 'kreislauf', 'system', 'störung', 'funktion', 'insuffizienz', 'entzündung', 'tumor', 'infektion', 'mangel', 'schwäche', 'bluthochdruck', 'druck', 'rhythmus', 'leitung', 'knorpel', 'sehne', 'band', 'bänder', 'linke', 'linker', 'linkes', 'rechte', 'rechter', 'rechtes', 'obere', 'untere', 'große', 'kleine']);\nconst reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 function mask(text, name) {
+  // Verdeckt den eigenen Namen im Fragetext, damit die Karte sich nicht selbst verrät.
+  // Überarbeitet am 22.12.2026: vorher wurden lange Wörter auf sechs Zeichen gekürzt und jedes
+  // Wort mit diesem Anfang ersetzt — „Vorhof" traf auch „Vorhofflimmern", „Arterie" auch
+  // „A. temporalis". 138 von 693 Krankheitskarten waren dadurch unlösbar. Jetzt gilt:
+  // ganzer Name zuerst, dann einzelne Namensteile; je Teil nur das erste Vorkommen; höchstens
+  // zwei Lücken; generische Anatomiewörter bleiben stehen, wenn sie allein vorkommen.
   let out = String(text || '');
-  const words = String(name).split(/[\s\-/,()]+/).filter(Boolean);
+  let gaps = 0;
+  const hide = (re) => {
+    if (gaps >= 2) return;
+    const before = out;
+    out = out.replace(re, () => '[…]');
+    if (out !== before) gaps++;
+  };
+  const ending = '(?:s|es|n|en|e|er|em|ern)?';
+  const full = String(name).replace(/\s*\(.*?\)\s*/g, ' ').trim();
+  if (full.length > 3) hide(new RegExp('\\b' + reEsc(full) + ending + '\\b', 'iu'));
+  const words = String(name).split(/[\s\-/,()]+/).filter(Boolean)
+    .sort((a, b) => b.length - a.length);
   for (const w of words) {
+    if (gaps >= 2) break;
     const lw = w.toLowerCase();
     const abbr = /^[A-ZÄÖÜ0-9]{2,6}$/.test(w);
-    if (!abbr && (w.length < 4 || STOP.has(lw))) continue;
-    const stem = !abbr && w.length > 7 ? w.slice(0, 6) : w;
-    out = out.replace(new RegExp((abbr ? '\\b' : '') + reEsc(stem) + (abbr ? '\\b' : '[\\p{L}-]*'), abbr ? 'g' : 'giu'), '[…]');
+    if (!abbr && (w.length < 5 || STOP.has(lw) || GENERIC.has(lw))) continue;
+    hide(new RegExp('\\b' + reEsc(w) + (abbr ? '' : ending) + '\\b', abbr ? 'u' : 'iu'));
+  }
+  // Zweiter Durchgang für Wortfamilien: „Aortenklappenstenose" verrät sich auch durch
+  // „Aortenklappe". Ein gemeinsamer Anfang von mindestens sieben Zeichen gilt als Verrat —
+  // kürzere Überschneidungen („Vorhof" in „Vorhofflattern") bleiben als Hinweis stehen.
+  for (const w of words) {
+    if (gaps >= 2) break;
+    if (w.length < 9 || STOP.has(w.toLowerCase())) continue;
+    const pre = w.slice(0, 7);
+    out = out.replace(new RegExp('\\b' + reEsc(pre) + '[\\p{L}-]*\\b', 'giu'), (m) => {
+      if (gaps >= 2 || GENERIC.has(m.toLowerCase()) || m.length < 7) return m;
+      gaps++; return '[…]';
+    });
   }
   return out;
 }
+const gapCount = t => (String(t).match(/\[…\]/g) || []).length;
+// Ein Text taugt als Frage, solange er nicht mit einer Lücke beginnt und höchstens zwei hat.
+const maskOk = t => gapCount(t) <= 2 && !/^\s*\[…\]/.test(t);
+// Sucht das Feld, dessen maskierter Text noch lesbar ist — lieber Leitsymptom als eine
+// zerlöcherte Definition. Reihenfolge: gewünschtes Feld, dann die übrigen in Listenreihenfolge.
+function maskField(d, fields, want) {
+  const order = [want, ...fields.filter(f => f[0] !== want[0])];
+  for (const f of order) {
+    if (!d[f[0]]) continue;
+    const t = mask(d[f[0]], d.name);
+    if (maskOk(t)) return [f, t];
+  }
+  const t = mask(d[want[0]] || d.def, d.name);
+  return [want, t];
+}
+
 function others(list, self, n, key = x => x) {
   const seenK = new Set([key(self)]), out = [];
   for (const x of shuffle(list)) { const k = key(x); if (!k || seenK.has(k)) continue; seenK.add(k); out.push(x); if (out.length >= n) break; }
@@ -221,13 +266,14 @@ function makeQ(it) {
   if (it.kind === 'dis') {
     const d = it.ref, lv = stageOpen(d.organ), vs = FIELDS.filter(([k, , l]) => l <= lv && d[k]).map(([k, lab]) => [k, lab]);
     // fresh: name the disease from its description; stable: also the reverse direction (pick the right description among close neighbours)
-    const [k, lab] = vs[rot % vs.length], rev = tier >= 1 && rot % 2 === 1 && ['def', 'leit', 'dx', 'tx'].includes(k);
+    const want = vs[rot % vs.length], [[k, lab], subText] = maskField(d, vs, want);
+    const rev = tier >= 1 && rot % 2 === 1 && ['def', 'leit', 'dx', 'tx'].includes(k);
     const ds = disDistractors(d, 3);
     if (rev) {
       const w = ds.map(x => mask(x[k] || x.def, x.name));
-      return { it, type: 'mc', eyebrow: lab, prompt: d.name + ': was passt?', opts: mcOpts(mask(d[k], d.name), w), long: true };
+      return { it, type: 'mc', eyebrow: lab, prompt: d.name + ': was passt?', opts: mcOpts(subText, w), long: true };
     }
-    return { it, type: 'mc', eyebrow: lab + ' · ' + short(ORG[d.organ].name), prompt: 'Welche Krankheit ist gemeint?', sub: mask(d[k], d.name), opts: mcOpts(d.name, ds.map(x => x.name)) };
+    return { it, type: 'mc', eyebrow: lab + ' · ' + short(ORG[d.organ].name), prompt: 'Welche Krankheit ist gemeint?', sub: subText, opts: mcOpts(d.name, ds.map(x => x.name)) };
   }
   if (it.kind === 'po') {
     const p = it.ref, fs = [['ort', 'Wo läuft „' + p.name + '“ ab?'], ['bilanz', 'Bilanz von „' + p.name + '“?'], ['schritt', 'Schrittmacher von „' + p.name + '“?'], ['zweck', null]].filter(([f]) => p[f]);
