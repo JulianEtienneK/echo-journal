@@ -352,8 +352,39 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 2px 0; width: 100%; }
 .hcell .hseg i:last-child { margin-bottom: -8%; }
 .hcell .hseg i.leer { background: rgba(255,255,255,.05); box-shadow: none; }
 :root[data-theme="dark"] .hcell .hseg i:not(.leer) { box-shadow: 0 -2px 4px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.35); }
-.hcell.hfull { background: var(--calm); }
-.hcell.hfull .hnum { color: #06090A; font-weight: 700; }
+/* Ein voller Tag ist keine Farbfläche, sondern ein kleiner Nebel: Gaswolken, ein heller Kern und
+   Sternpunkte. Alles aus Verläufen gerechnet, kein Bild — und nur ein paar Kacheln im Monat. */
+.hcell.hfull {
+  background:
+    radial-gradient(58% 46% at 30% 26%, rgba(110,245,220,.95), rgba(110,245,220,0) 70%),
+    radial-gradient(64% 52% at 74% 72%, rgba(150,120,255,.85), rgba(150,120,255,0) 72%),
+    radial-gradient(44% 36% at 56% 46%, rgba(255,215,130,.55), rgba(255,215,130,0) 76%),
+    conic-gradient(from 200deg at 48% 52%, #06302a, #15417a, #3b1d63, #06302a);
+  isolation: isolate; filter: saturate(1.2) brightness(1.12);
+}
+.hcell.hfull::before {   /* Sterne */
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background-image:
+    radial-gradient(1.4px 1.4px at 22% 18%, #fff, transparent),
+    radial-gradient(1.1px 1.1px at 68% 28%, #eafff9, transparent),
+    radial-gradient(1.6px 1.6px at 40% 62%, #fff, transparent),
+    radial-gradient(1px 1px at 82% 58%, #fff, transparent),
+    radial-gradient(1.2px 1.2px at 14% 76%, #e8f0ff, transparent),
+    radial-gradient(1px 1px at 58% 86%, #fff, transparent);
+  opacity: .9; animation: hstars 7s ease-in-out infinite, hswirl 70s linear infinite;
+}
+.hcell.hfull::after {    /* Kernlicht und Rand */
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background:
+    radial-gradient(36% 28% at 44% 40%, rgba(255,255,255,.62), rgba(255,255,255,0) 68%),
+    conic-gradient(from 155deg at 50% 50%, rgba(255,255,255,0) 0deg, rgba(190,255,245,.35) 28deg, rgba(255,255,255,0) 70deg,
+      rgba(255,255,255,0) 180deg, rgba(210,190,255,.28) 212deg, rgba(255,255,255,0) 252deg);
+  mix-blend-mode: screen;
+}
+@keyframes hstars { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+@keyframes hswirl { from { transform: rotate(0deg) scale(1.25); } to { transform: rotate(360deg) scale(1.25); } }
+.hcell.hfull .hnum { color: #fff; font-weight: 800; text-shadow: 0 1px 3px rgba(0,0,0,.75), 0 0 14px rgba(140,255,235,.6); }
+.hcell.hfull .hseg { display: none; }
 .hcell.htoday { outline: 2px solid var(--ink); outline-offset: 1px; }
 .hcell .hnum { position: relative; z-index: 20; font-size: 13px; font-weight: 600; color: var(--ink); opacity: .85; text-shadow: 0 1px 2px rgba(0,0,0,.55); }
 .hrow { border-radius: 10px; padding: 3px 8px; margin: 0 -8px; transition: background .25s, box-shadow .25s; }
@@ -365,7 +396,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 2px 0; width: 100%; }
 :root[data-theme="dark"] .hrow.done { box-shadow: inset 3px 0 0 var(--hc), 0 0 14px var(--hc25); }
 :root[data-theme="dark"] .hrow.done .hdot { box-shadow: 0 0 8px var(--hc), 0 0 16px var(--hc25); }
 :root[data-theme="dark"] .hrow.done .hcount { text-shadow: 0 0 10px var(--hc25); }
-:root[data-theme="dark"] .hcell.hfull { box-shadow: 0 0 12px rgba(27,129,115,.55), inset 0 0 0 1px rgba(255,255,255,.12); }
+:root[data-theme="dark"] .hcell.hfull { box-shadow: 0 0 16px rgba(80,220,200,.45), 0 0 34px rgba(120,110,255,.28), inset 0 0 0 1px rgba(255,255,255,.18); }
 :root[data-theme="dark"] .hcell.htoday { outline-color: var(--calm); box-shadow: 0 0 10px rgba(27,129,115,.45); }
 .hdot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; vertical-align: -1px; margin-right: 2px; }
 .hcell { border: 0; padding: 0; font: inherit; }
