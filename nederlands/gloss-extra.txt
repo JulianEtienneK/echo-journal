@@ -1,0 +1,448 @@
+één|eins (betont)
+ten|zu (ten eerste = erstens)
+half|halb
+zodra|sobald
+probleem|Problem
+effect|Wirkung
+mag|darf (mogen)
+langzamer|langsamer
+kost|kostet (kosten)
+eet|isst (eten)
+nederlanders|Niederländer
+tegelijk|gleichzeitig
+elkaar|einander
+zelden|selten
+leert|lernt; lehrt
+uitspraak|Aussprache
+wijzen|zeigen, hinweisen; Weisen
+cijfers|Zahlen
+signaal|Signal
+data|Daten
+achtergrond|Hintergrund
+ochtends|morgens ('s ochtends)
+dank|Dank
+koop|kaufe (kopen)
+weekend|Wochenende
+dokter|Arzt
+kunt|können Sie (kunnen)
+ding|Ding
+lopen|laufen, gehen
+automatische|automatische
+terminal|Terminal
+systeem|System
+jarenlang|jahrelang
+engels|Englisch
+benoemen|benennen, ansprechen
+zin|Satz; Lust
+werkelijk|wirklich
+kun|kannst (kunnen)
+praktische|praktische
+economisch|wirtschaftlich
+ongemakkelijk|unbequem
+handeling|Handlung
+patroon|Muster
+geruststellend|beruhigend
+erop|darauf
+overleg|Beratung
+zwak|schwach
+keuzes|Entscheidungen
+keuze|Wahl
+onderweg|unterwegs
+vooraf|im Voraus
+vlot|flüssig
+oefenen|üben
+oplevert|erbringt (opleveren)
+sociaal|sozial
+begrip|Begriff; Verständnis
+tempo|Tempo
+gebrek|Mangel
+heet|heiße (heten); heiß
+drieëntwintig|dreiundzwanzig
+kom|komme
+duitsland|Deutschland
+woon|wohne
+grens|Grenze
+student|Student
+drink|trinke
+vind|finde
+volgend|nächster
+café|Café
+tafeltje|Tischchen
+bar|Theke
+begrijp|verstehe (begrijpen)
+herhaalt|wiederholt (herhalen)
+neem|nehme
+appeltaart|Apfelkuchen
+pin|zahle mit Karte (pinnen)
+pakt|nimmt, greift (pakken)
+middags|nachmittags ('s middags)
+boodschappen|Einkäufe
+kookt|kocht (koken)
+automaat|Automat
+weilanden|Weiden
+fietsers|Radfahrer
+plaats|Platz, Ort
+aankomen|ankommen
+opgestaan|aufgestanden
+pakte|nahm (pakken)
+kocht|kaufte (kopen)
+terras|Terrasse
+gekookt|gekocht
+pasta|Nudeln
+glas|Glas
+wijn|Wein
+geleerd|gelernt
+lange|lange
+wandeling|Spaziergang
+keelpijn|Halsschmerzen
+wachtkamer|Wartezimmer
+koorts|Fieber
+ernstig|ernst
+vorig|vorig
+verhuisd|umgezogen
+kreeg|bekam (krijgen)
+verstond|verstand (verstaan)
+verkleinwoorden|Verkleinerungsformen
+gebak|Gebäck
+mist|vermisst; Nebel
+prettig|angenehm
+buitenlanders|Ausländer
+haast|Eile
+eentje|eins (in je eentje = allein)
+afloop|Ende, Ausgang (na afloop = hinterher)
+lof|Lob
+rondvaart|Rundfahrt
+containers|Container
+kranen|Kräne
+verplaatst|bewegt, versetzt
+vrachtwagens|Lastwagen
+chauffeur|Fahrer
+planning|Planung
+controlekamer|Kontrollraum
+kwetsbaar|verletzlich
+storing|Störung
+legt|legt (leggen)
+kolen|Kohle
+bedrijfsterrein|Betriebsgelände
+ingericht|eingerichtet
+waterstof|Wasserstoff
+elektrificatie|Elektrifizierung
+bewegingen|Bewegungen
+spectaculair|spektakulär
+overgang|Übergang
+werkelijkheid|Wirklichkeit
+uitziet|aussieht (eruitzien)
+onbeleefd|unhöflich
+bedoeld|gemeint
+schakelen|umschalten, wechseln
+daardoor|dadurch
+moeite|Mühe
+oefening|Übung
+toe|zu (ergänzt Verben: toekomen)
+vriendelijk|freundlich
+leer|lerne
+schakelt|schaltet um
+truc|Trick
+engelse|englische
+beurten|Züge, Gesprächszüge
+vanzelf|von allein
+supplement|Präparat
+verbeteren|verbessern
+verdeelden|verteilten
+willekeurig|zufällig
+maten|maßen (meten)
+begeleider|Betreuer
+zei|sagte (zeggen)
+onthoud|behalte (onthouden)
+zolang|solange
+deugt|taugt (deugen)
+nuleffect|Nulleffekt
+bespaarden|ersparten
+gang|Gang
+doodlopende|Sackgassen-
+bestuurslaag|Verwaltungsebene
+int|erhebt (innen, Steuern)
+kiest|wählt (kiezen)
+sloten|Gräben; schlossen
+waterpeil|Wasserstand
+constructie|Konstruktion
+samenwerken|zusammenarbeiten
+droog|trocken
+parlement|Parlament
+historici|Historiker
+onderhoudt|unterhält (onderhouden)
+overleggen|beraten
+lijn|Linie
+omstreden|umstritten
+dwingt|zwingt (dwingen)
+aanleggen|anlegen, bauen
+erover|darüber
+eindeloos|endlos
+belastingdruk|Steuerlast
+relatief|relativ
+flink|ordentlich, deutlich
+beschadigd|beschädigt
+toeslagenaffaire|Beihilfenaffäre
+onrechte|Unrecht (ten onrechte = zu Unrecht)
+fraudeur|Betrüger
+behandeld|behandelt
+efficiënt|effizient
+onrecht|Unrecht
+automatisering|Automatisierung
+tegenspraak|Widerspruch
+samenvallen|zusammenfallen
+leerzaam|lehrreich
+fouten|Fehler
+onzichtbaar|unsichtbar
+bleven|blieben
+getroffen|betroffen; getroffen
+route|Weg, Route
+bevestigden|bestätigten
+sindsdien|seitdem
+menselijke|menschliche
+voornemens|Vorsätze
+beperkte|begrenzte
+beweegt|bewegt
+juridisch|juristisch
+helder|klar
+omlaag|hinunter
+verleend|erteilt
+verkeer|Verkehr
+verhoudingen|Verhältnisse
+alternatieven|Alternativen
+verdeling|Verteilung
+boeren|Bauern
+luchtvaart|Luftfahrt
+ontbreekt|fehlt (ontbreken)
+geloofwaardige|glaubwürdige
+verdeelsleutel|Verteilungsschlüssel
+technisch|technisch
+hoeveel|wie viel
+inlevert|abgibt (inleveren)
+opbouwen|aufbauen
+automatisch|automatisch
+aanvoelde|sich anfühlte
+spreiding|Streuung
+interessante|interessante
+getal|Zahl
+koppelde|koppelte
+ochtendkoffie|Morgenkaffee
+slot|Schloss; Schluss
+bereikte|erreichte
+fase|Phase
+vergeten|vergessen
+meetbaar|messbar
+beslist|entscheidet; bestimmt
+mevrouw|Frau (Anrede)
+schrijf|schreibe
+parkeren|parken
+bewonersvergunningen|Anwohnerausweise
+juni|Juni
+vervallen|entfallen, verfallen
+bewoners|Bewohner
+alternatieve|alternative
+meegewogen|mit abgewogen
+heroverwegen|überdenken
+overgangstermijn|Übergangsfrist
+vanzelfsprekend|selbstverständlich
+bereid|bereit
+vriendelijke|freundliche
+groet|Gruß
+buitenland|Ausland
+geroemd|gerühmt
+oordeel|Urteil
+milder|milder
+gemengd|gemischt
+voorstanders|Befürworter
+vakbonden|Gewerkschaften
+werkgevers|Arbeitgeber
+decennialang|jahrzehntelang
+loonafspraken|Lohnabsprachen
+temperden|dämpften
+werkgelegenheid|Beschäftigung
+critici|Kritiker
+vertraagt|verzögert
+storen|stören
+toekomstige|künftige
+generaties|Generationen
+waarnemingen|Beobachtungen
+model|Modell
+conflicten|Konflikte
+forceren|erzwingen
+nodig|nötig
+observationele|Beobachtungs-
+verleiding|Versuchung
+populatie|Population
+tevoorschijn|hervor
+onschuldig|unschuldig
+eenmaal|einmal
+literatuur|Literatur
+spreekt|spricht
+vrijheidsgraden|Freiheitsgrade
+gedocumenteerd|dokumentiert
+integere|integre
+significante|signifikante
+willekeurige|zufällige
+tegengif|Gegengift
+wantrouwen|Misstrauen
+binding|Bindung
+registreren|registrieren
+analyseplan|Analyseplan
+openbare|öffentliche
+scherp|scharf
+onderscheid|Unterscheidung
+verkennende|erkundende
+daarvan|davon
+zichtbaar|sichtbar
+beloofd|versprochen
+duitstaligen|Deutschsprachige
+verraderlijk|verräterisch
+woordenschat|Wortschatz
+overlapt|überlappt
+zinsbouw|Satzbau
+vertrouwd|vertraut
+resterende|verbleibende
+talrijk|zahlreich
+systematisch|systematisch
+gelijkenis|Ähnlichkeit
+gemaskeerd|maskiert, verdeckt
+verplichte|obligatorische
+volgorde|Reihenfolge
+werkwoordelijke|verbale
+eindgroep|Endgruppe
+handvol|Handvoll
+valse|falsche
+opduiken|auftauchen
+bewust|bewusst
+richt|richtet
+bereikt|erreicht
+klinkt|klingt
+onprecies|unpräzise
+zakelijke|geschäftliche
+context|Kontext
+ongunstiger|ungünstiger
+langzaam|langsam
+correct|korrekt
+remedie|Mittel, Abhilfe
+onromantisch|unromantisch
+gericht|gezielt
+constructies|Konstruktionen
+uiteenlopen|auseinandergehen
+schetsen|skizzieren
+toelichten|erläutern
+slotte|Schluss (ten slotte = schließlich)
+bespreken|besprechen
+vergelijkbare|vergleichbare
+protocol|Protokoll
+locaties|Standorte
+toegepast|angewandt
+rechtstreeks|direkt
+vergelijkbaar|vergleichbar
+methodisch|methodisch
+verricht|vorgenommen
+variatie|Variation
+ontstaat|entsteht
+beslaat|umfasst (beslaan)
+kwartaal|Quartal
+voorzichtig|vorsichtig
+herhalen|wiederholen
+herinrichting|Umgestaltung
+overgaan|übergehen
+exportartikel|Exportartikel
+kaarsen|Kerzen
+kussens|Kissen
+bepaald|bestimmt
+inrichtingsbudget|Einrichtungsbudget
+verplichtend|verpflichtend
+onderwerpen|Themen; unterwerfen
+verstoren|stören
+autoritaire|autoritäre
+kern|Kern
+doorbreekt|durchbricht
+dringen|drängen
+overtreedt|verstößt gegen
+norm|Norm
+opgeschreven|aufgeschrieben
+toeval|Zufall
+verzet|Widerstand; wehrt sich
+lettergrepen|Silben
+aangemerkt|angesehen (aanmerken als)
+uitsluitend|ausschließlich
+mondeling|mündlich
+stand|Stand (tot stand komen = zustande kommen)
+uitgangspunt|Ausgangspunkt
+vormvrijheid|Formfreiheit
+ongeacht|ungeachtet
+schriftelijk|schriftlich
+vastgelegd|festgehalten
+bewijslast|Beweislast
+degene|derjenige
+beroept|beruft sich (zich beroepen op)
+onderhavige|vorliegende
+documentatie|Dokumentation
+overgelegd|vorgelegt
+verklaringen|Erklärungen
+opgemerkt|angemerkt
+sprake|Rede (er is sprake van = es handelt sich um)
+aanzienlijk|erheblich
+rechtspraak|Rechtsprechung
+bewijskracht|Beweiskraft
+aangenomen|angenommen
+bezwaarlijk|schwerlich
+ingeroepen|geltend gemacht
+nadere|nähere, weitere
+bijvoorbeeld|zum Beispiel
+correspondentie|Korrespondenz
+lezing|Lesart; Vortrag
+ondersteunt|stützt
+woont|wohnt
+merkt|merkt
+draagt|trägt
+inhoud|Inhalt
+zachte|weiche
+rivieren|Flüsse
+correcte|korrekte
+verraadt|verrät
+onmiddellijk|unmittelbar, sofort
+buitenstaander|Außenstehender
+sociolinguïstiek|Soziolinguistik
+nauwkeurig|genau
+kaart|Karte
+verdwijnen|verschwinden
+regionale|regionale
+kenmerken|Merkmale
+informele|informelle
+standaard|Standard
+verspreidt|verbreitet sich
+paradoxaal|paradox
+dialect|Dialekt
+toegenomen|zugenommen
+naarmate|in dem Maße, wie
+dialecten|Dialekte
+verdwenen|verschwunden
+koestert|hegt, pflegt
+verliezen|verlieren
+volwassene|Erwachsener
+pointe|Pointe, Kernpunkt
+accent|Akzent
+fout|Fehler; falsch
+geoefend|geübt
+langzame|langsame
+scannen|scannen
+trefwoorden|Stichwörter
+achteraf|hinterher
+samenvatten|zusammenfassen
+vreemde|fremde
+onverwacht|unerwartet
+voordeel|Vorteil
+moedertaal|Muttersprache
+glijdt|gleitet
+gedwongen|gezwungen
+zinsdeel|Satzglied
+woordenboek|Wörterbuch
+troost|Trost
+scholier|Schüler
+ongeduldig|ungeduldig
+traagheid|Langsamkeit
+althans|zumindest
+tijdlang|eine Zeit lang
