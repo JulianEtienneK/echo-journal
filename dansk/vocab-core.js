@@ -1,0 +1,2 @@
+/* Thematischer Grundwortschatz. Folgt. */
+(function(){})();

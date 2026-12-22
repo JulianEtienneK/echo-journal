@@ -1,0 +1,2 @@
+/* Weitere Lesetexte. Folgt. */
+(function(){})();
