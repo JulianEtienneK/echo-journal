@@ -14,6 +14,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <script src="theme.js"></script>
 <script src="kurator.js"></script>
+<script src="karte.js"></script>
 <script src="eule.js" defer></script>
 <link rel="stylesheet" href="theme.css">
 </head>
@@ -1349,6 +1350,7 @@ function viewGoals() {
   return `
   <header class="top"><div class="stack" style="gap:4px"><span class="eyebrow">${esc(weekLabel(ws))}</span><h1>${esc(t('goalsTitle'))}</h1></div>
     ${flipBtn()}<button class="icon-btn" data-act="settings" aria-label="${esc(t('settings'))}">${icon('settings')}</button></header>
+  ${(() => { const hh = new Date().getHours(), rd = window.EULE ? EULE.ready() : 0, on = window.EULE && EULE.active(); if (rd) return `<button class="card" onclick="EULE.morning(true)" style="text-align:left;border:2px solid var(--gold)"><div class="row"><span style="font-size:28px">🌅</span><div class="stack grow" style="gap:0"><h3>${S.set.lang === 'de' ? 'Von gestern Abend' : 'From last night'}</h3><span class="small muted">${rd} ${S.set.lang === 'de' ? 'Sachen aus dem Kopf abrufen, 2–4 Minuten' : 'things to recall, 2–4 minutes'}</span></div></div></button>`; if (!on && (hh >= 18 || hh < 4)) return `<button class="card" onclick="EULE.start(5)" style="text-align:left"><div class="row"><span style="font-size:28px">🦉</span><div class="stack grow" style="gap:0"><h3>${S.set.lang === 'de' ? 'Eule: Abendrunde 3 × 5 Minuten' : 'Owl: evening round 3 × 5 minutes'}</h3><span class="small muted">${S.set.lang === 'de' ? "🇪🇸 Spanisch · ⚖️ StB · 🩺 Medizin oder 🧠 Psychologie · 🎭 zum Abschluss" : "Spanish · tax · King's · recalled tomorrow morning"}</span></div></div></button>`; return ''; })()}
   ${lastDaysStrip()}
   <div class="row spread">
     <button class="icon-btn" data-act="gweek" data-v="-1" aria-label="prev">${icon('left')}</button>
@@ -1456,7 +1458,6 @@ function viewToday() {
     <div class="micwrap"><button class="micbtn" data-act="record" aria-label="${esc(t('record'))}">${icon('mic')}</button></div>
     <p class="small muted" style="position:relative;max-width:34ch">${esc(t('recordHint'))}</p>
   </section>
-  ${(() => { const hh = new Date().getHours(), rd = window.EULE ? EULE.ready() : 0, on = window.EULE && EULE.active(); if (rd) return `<button class="card" onclick="EULE.morning(true)" style="text-align:left;border:2px solid var(--gold)"><div class="row"><span style="font-size:28px">🌅</span><div class="stack grow" style="gap:0"><h3>${S.set.lang === 'de' ? 'Von gestern Abend' : 'From last night'}</h3><span class="small muted">${rd} ${S.set.lang === 'de' ? 'Sachen aus dem Kopf abrufen, 2–4 Minuten' : 'things to recall, 2–4 minutes'}</span></div></div></button>`; if (!on && (hh >= 18 || hh < 4)) return `<button class="card" onclick="EULE.start(5)" style="text-align:left"><div class="row"><span style="font-size:28px">🦉</span><div class="stack grow" style="gap:0"><h3>${S.set.lang === 'de' ? 'Eule: Abendrunde 3 × 5 Minuten' : 'Owl: evening round 3 × 5 minutes'}</h3><span class="small muted">${S.set.lang === 'de' ? "🇪🇸 Spanisch · ⚖️ StB · 🩺 Medizin oder 🧠 Psychologie · 🎭 zum Abschluss" : "Spanish · tax · King's · recalled tomorrow morning"}</span></div></div></button>`; return ''; })()}
   <section class="card">
     <div class="row spread"><div class="stack" style="gap:2px"><span class="eyebrow">${esc(t('questsTitle'))}</span><h3>${done === 3 ? esc(t('fullRound')) : done + ' / 3'}</h3></div>
       <div class="ring" style="--p:${Math.round(done / 3 * 100)}"><span>${done}/3</span></div></div>
@@ -1774,11 +1775,20 @@ function viewGames() {
   const wmax = Math.max(20, ...wk.map(w => w.xp)), wsum = wk.reduce((a, w) => a + w.xp, 0);
   const link = (href, em, title, sub, meta, done) => `<a class="card" href="${href}" style="text-align:left;cursor:pointer;text-decoration:none;color:inherit"><div class="row spread"><div class="row"><span style="font-size:28px">${em}</span><div class="stack" style="gap:0"><h3>${esc(title)}</h3><span class="small muted">${esc(sub)}</span></div></div><span class="xp">${done ? '✓' : 'XP'}</span></div><span class="small muted">${esc(meta)}</span></a>`;
   return `<header class="top"><div class="stack" style="gap:4px"><span class="eyebrow">${esc(t('gamesSub'))}</span><h1>${esc(t('tabGames'))}</h1></div></header>
+  <button class="card" onclick="EULE.start(5)" style="text-align:left;border:2px solid var(--gold)"><div class="row"><span style="font-size:28px">🦉</span><div class="stack grow" style="gap:0"><h3>${S.set.lang === 'de' ? 'Eule · Lernen vor dem Schlafen' : 'Owl · learn before sleep'}</h3><span class="small muted">${S.set.lang === 'de' ? '15 Minuten: 3 × 5 (Spanisch, StB, King\'s), morgen früh kommt alles als Abfrage' : '15 minutes: 3 × 5, recalled tomorrow morning'}</span></div></div></button>
   ${(() => { const sp = LS.get('echo-stbpfad', null) || {}, td = dayKey(new Date()), due = Object.values(sp.cards || {}).filter(c => c.due <= td).length, nd = Object.keys(sp.done || {}).length, dd = (((gm.days || {})[td] || {}).stbpfad || 0) > 0; return link('stb-pfad.html', '⚖️', S.set.lang === 'de' ? 'StB-Pfad' : 'Tax adviser path', S.set.lang === 'de' ? 'Ein Jahr roter Faden zur Steuerberaterprüfung, 25 min am Tag' : 'A year-long path to the tax adviser exam, 25 min a day', (due ? due + ' ⏰ · ' : '') + (sp.meta ? (S.set.lang === 'de' ? `Modul ${sp.meta.mod} von ${sp.meta.mods} · Lektion ${sp.meta.lesson}/${sp.meta.of} · gesamt ${sp.meta.done}/${sp.meta.total}` : `module ${sp.meta.mod} of ${sp.meta.mods} · lesson ${sp.meta.lesson}/${sp.meta.of} · total ${sp.meta.done}/${sp.meta.total}`) : (S.set.lang === 'de' ? 'Lektionen ' : 'lessons ') + nd), dd).replace('style="text-align:left', 'style="border:2px solid var(--calm);text-align:left'); })()}
   ${(() => { const ws = new Date(weekStart() + 'T12:00'), days = Array.from({ length: 7 }, (_, i) => dayKey(addDays(ws, i))), td = dayKey(new Date()), ks = ['echo-wiwi-31021', 'echo-wiwi-31071', 'echo-wiwi-55207', 'echo-wiwi-free'];
     const sec = d => ks.reduce((a, k) => a + ((((LS.get(k, null) || {}).days || {})[d] || {}).sec || 0), 0), wk = Math.round(days.reduce((a, d) => a + sec(d), 0) / 60);
     return link('wiwi.html', '🎓', 'WiWi', S.set.lang === 'de' ? 'Klausurvorbereitung FernUni: Pfade, Rechentrainer, Probeklausuren, Lern-Timer' : 'FernUni exam prep: paths, drills, mock exams, study timer', (S.set.lang === 'de' ? 'Diese Woche ' : 'This week ') + wk + ' / 120 min', wk >= 120 || sec(td) > 0); })()}
-  <button class="card" onclick="EULE.start(5)" style="text-align:left;border:2px solid var(--gold)"><div class="row"><span style="font-size:28px">🦉</span><div class="stack grow" style="gap:0"><h3>${S.set.lang === 'de' ? 'Eule · Lernen vor dem Schlafen' : 'Owl · learn before sleep'}</h3><span class="small muted">${S.set.lang === 'de' ? '15 Minuten: 3 × 5 (Spanisch, StB, King\'s), morgen früh kommt alles als Abfrage' : '15 minutes: 3 × 5, recalled tomorrow morning'}</span></div></div></button>
+  ${(() => { const K = LS.get('echo-labor', null) || {}, td = dayKey(new Date()), n = Object.values(K.t || {}).filter(x => x.last === td).length, min = Math.round(((K.sec || {})[td] || 0) / 60);
+    return link('labor.html', '\u{1FAC0}', S.set.lang === 'de' ? 'Kardiologie-Vorbereitung' : 'Cardiology prep', S.set.lang === 'de' ? 'Makrophagen, Efferocytose, Methoden \u00b7 dein Tempo' : 'Macrophages, efferocytosis, methods', (n ? n + (S.set.lang === 'de' ? ' Themen heute' : ' topics today') : (S.set.lang === 'de' ? 'Thema w\u00e4hlen' : 'pick a topic')) + (min ? ' \u00b7 ' + min + ' min' : ''), n > 0); })()}
+  ${(() => { if (today() > '2027-02-07') return ''; const K = LS.get('echo-bcc', null) || {}, d = (K.days || {})[dayKey(new Date())] || {}, n = ['g', 'c', 's'].filter(k => d[k]).length;
+    const left = Math.round((new Date('2027-02-05T00:00:00') - new Date(today() + 'T00:00:00')) / 86400000);
+    return link('bcc.html', '\u{1F9EB}', 'Kalundborg', S.set.lang === 'de' ? 'Case Competition: Grundlagen, Case, Sprechen' : 'Case competition: basics, case, speaking', n + '/3 ' + (S.set.lang === 'de' ? 'heute' : 'today') + (left > 0 ? ' \u00b7 noch ' + left + ' Tage' : ''), n === 3); })()}
+  ${(() => { const es = LS.get('echo-es', null) || {}, gd = (gm.days || {})[dayKey(new Date())] || {};
+    return link('spanisch.html', '\u{1F1EA}\u{1F1F8}', t('toolsEs'), t('toolsEsSub'), es.th == null ? t('toolsEsNew') : '', !!(gd.es_vok || gd.es_gram)); })()}
+  ${(() => { const dk2 = LS.get('echo-dansk', null) || { w: {}, days: {} }, dd = (dk2.days || {})[today()] || {}, n = ['hear', 'cards', 'build'].filter(k => dd[k]).length;
+    return link('dansk.html', '\u{1F1E9}\u{1F1F0}', 'Dansk', S.set.lang === 'de' ? 'H\u00f6ren, Karten, einen Satz bauen \u2013 bis Kalundborg' : 'Listen, cards, build a sentence', n === 3 ? (S.set.lang === 'de' ? 'heute erledigt' : 'done today') : n + '/3', n === 3); })()}
   <div class="grid2" style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><button class="card" data-act="tab" data-v="recap" style="text-align:left"><span style="font-size:24px">📖</span><h3>${esc(t('recapTitle'))}</h3><span class="small muted">${S.set.lang === 'de' ? 'Tag und Woche zusammengefasst' : 'Day and week summed up'}</span></button><button class="card" data-act="tab" data-v="history" style="text-align:left"><span style="font-size:24px">🗂️</span><h3>${esc(t('tabHistory'))}</h3><span class="small muted">${S.set.lang === 'de' ? 'Alle Memos durchsuchen' : 'Search all memos'}</span></button></div>
   <section class="card"><div class="row spread"><div class="row"><div class="ring" style="--p:${Math.round(grest / gneed * 100)}"><span>${gl}</span></div><div class="stack" style="gap:0"><h3>${esc(t('gamesLevel', gl))}</h3><span class="small muted mono">${grest} / ${gneed} XP</span></div></div><span class="small muted">${esc(t('gamesWeek', wsum))}</span></div>
     <div class="row" style="align-items:flex-end;gap:6px;height:70px">${wk.map(w => `<div class="stack grow" style="gap:3px;align-items:center"><i style="display:block;width:100%;height:${Math.max(3, Math.round(w.xp / wmax * 54))}px;border-radius:6px 6px 2px 2px;background:${w.k === today() ? 'var(--gold)' : 'var(--calm)'}"></i><span class="small muted" style="font-size:11px">${esc(new Date(w.k + 'T12:00').toLocaleDateString(locale(), { weekday: 'narrow' }))}</span></div>`).join('')}</div></section>
@@ -1804,10 +1814,7 @@ function viewGames() {
   ${(() => { const tl = LS.get('echo-tools', null) || {}, es = LS.get('echo-es', null) || {}, gd = (gm.days || {})[today()] || {}, iats = (tl.iat || []).filter(r => r.valid).length, due = (tl.dec || []).filter(d => d.decided && !d.reviewed && d.due <= today()).length, L = (tl.soc || {}).lvl || 1, ew = Object.values(es.w || {}), edue = ew.filter(x => x.s === 'learning' && x.due <= Date.now()).length, lv = es.th == null ? '?' : ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'][Math.max(0, Math.min(5, Math.floor(es.th - 0.5)))];
     const bk = tl.bucket || [];
     return link('werkzeuge.html#liste', '🗺️', t('toolsList'), t('toolsListSub'), t('toolsListN', bk.length ? bk.filter(x => !x.done).length : 10, bk.filter(x => x.done).length), !!gd.erlebnis)
-      + link('spanisch.html', '🇪🇸', t('toolsEs'), t('toolsEsSub'), es.th == null ? t('toolsEsNew') : t('toolsEsMeta', lv, ew.filter(x => x.s === 'known').length, edue), !!(gd.es_vok || gd.es_gram))
       + link('habla.html', '🌎', '¡Habla español!', 'Karten, Rollenspiele, Lesen – A1 bis C2', 'eigene App, läuft offline', false)
-      + (() => { const dk = LS.get('echo-dansk', null) || { w: {}, days: {} }, dd = (dk.days || {})[today()] || {}, n = ['hear','cards','build'].filter(k => dd[k]).length;
-        return link('dansk.html', '🇩🇰', 'Dansk', 'Hören, Karten, einen Satz bauen – bis Kalundborg', n === 3 ? 'heute erledigt' : n + '/3 heute', n === 3); })()
       + link('werkzeuge.html#sozial', '💬', t('toolsSoc'), t('toolsSocSub'), t('toolsLvl', L), !!gd.smalltalk)
       + link('werkzeuge.html#entscheiden', '🧭', t('toolsDec'), t('toolsDecSub'), due ? t('toolsDue', due) : t('toolsDecN', (tl.dec || []).length), !!gd.decide)
       + link('werkzeuge.html#ruhe', '😴', t('toolsRest'), t('toolsRestSub'), t('toolsRestN', (tl.rest || []).length), !!gd.rest)
@@ -2604,16 +2611,16 @@ function werteCard() {
 function bccCard() { // daily 30 min prep for the Biotech Case Competition (bcc.html), until the event
   if (today() > '2027-02-07') return '';
   const K = LS.get('echo-bcc', null) || {}, d = (K.days || {})[today()] || {};
-  const n = ['g', 'c', 's'].filter(k => d[k]).length;
-  if (n === 3) return '';
+  const n = ['g', 'c', 's'].filter(k => d[k]).length; // 22.12.2026: bleibt stehen, weitere Einheiten sind jederzeit möglich
   const left = Math.round((new Date('2027-02-05T00:00:00') - new Date(today() + 'T00:00:00')) / 86400000);
-  return `<a class="card" href="bcc.html" style="text-align:left;text-decoration:none;color:inherit;padding:14px 16px"><div class="row spread"><span><b>\u{1F9EB} Case Competition</b> <span class="small muted">\u00b7 ${n ? n + '/3 Bl\u00f6cke' : 'Grundlagen, Case, Sprechen'}</span></span><span class="small muted">${left > 0 ? 'noch ' + left + ' Tage' : '30 min'} \u2192</span></div></a>`;
+  return `<a class="card" href="bcc.html" style="text-align:left;text-decoration:none;color:inherit;padding:14px 16px"><div class="row spread"><span><b>\u{1F9EB} Case Competition</b> <span class="small muted">\u00b7 ${n === 3 ? 'Runde durch \u00b7 weitere Einheiten m\u00f6glich' : n ? n + '/3 Bl\u00f6cke' : 'Grundlagen, Case, Sprechen'}</span></span><span class="small muted">${left > 0 ? 'noch ' + left + ' Tage' : '30 min'} \u2192</span></div></a>`;
 }
-function laborCard() { // mornings from 19.12.2026: 20 minutes of lab background knowledge (labor.html)
-  if (today() < '2026-12-19' || new Date().getHours() >= 14) return '';
-  const K = LS.get('echo-labor', null) || {}, id = (K.days || {})[today()], st = (K.t || {})[id];
-  if (st && st.last === today()) return '';
-  return `<a class="card" href="labor.html" style="text-align:left;text-decoration:none;color:inherit;padding:14px 16px"><div class="row spread"><span><b>\u{1FAC0} Kardiologie-Vorbereitung</b> <span class="small muted">\u00b7 Makrophagen, Efferocytose, Methoden</span></span><span class="small muted">20 min \u2192</span></div></a>`;
+function laborCard() { // 22.12.2026: freies Tempo, die Kachel bleibt den ganzen Tag stehen
+  if (today() < '2026-12-19') return '';
+  const K = LS.get('echo-labor', null) || {}, td = today();
+  const n = Object.values(K.t || {}).filter(x => x.last === td).length;
+  const min = Math.round(((K.sec || {})[td] || 0) / 60);
+  return `<a class="card" href="labor.html" style="text-align:left;text-decoration:none;color:inherit;padding:14px 16px"><div class="row spread"><span><b>\u{1FAC0} Kardiologie-Vorbereitung</b> <span class="small muted">\u00b7 ${n ? n + ' Thema' + (n === 1 ? '' : 'en') + ' heute' : 'Makrophagen, Efferocytose, Methoden'}</span></span><span class="small muted">${min ? min + ' min' : 'dein Tempo'} \u2192</span></div></a>`;
 }
 function pruefCard() { // Sundays: the weekly multiple-choice test across all tracks (pruefung.html)
   const d = new Date(); if (d.getDay() !== 0) return '';
@@ -2694,7 +2701,7 @@ async function buildBackup() {
   const memos = [];
   for (const m of S.memos) memos.push(Object.assign({}, m, { blob: m.blob ? await blobToDataURL(m.blob) : null, status: '' }));
   const settings = Object.assign({}, S.set); delete settings.anthropicKey; delete settings.openaiKey; // keys never leave the browser
-  const data = { app: 'echo-journal', version: 1, exportedAt: new Date().toISOString(), memos, dialogs: S.dialogs, recaps: Object.values(S.recaps), goals: Object.values(S.goals), commitments: S.commitments, xw: Object.values(S.xw), played: played(), geo: LS.get('echo-geo', null), games: LS.get('echo-games', null), notes: notesRead(), noteAns: noteAnswers(), fails: fails(), plans: plans(), phone: LS.get('echo-phone', null), med: LS.get('echo-med', null), xwGen: LS.get('echo-xw-gen', []), xwReview: xwReview(), xwRx: xwRx(), tools: LS.get('echo-tools', null), boerse: LS.get('echo-boerse', null), kompass: LS.get('echo-kompass', null), comedy: LS.get('echo-comedy', null), kcl: LS.get('echo-kcl', null), komm: LS.get('echo-komm', null), witz: LS.get('echo-witz', null), labor: LS.get('echo-labor', null), bcc: LS.get('echo-bcc', null), habits: LS.get('echo-habits', null), pruef: LS.get('echo-pruef', null), dansk: LS.get('echo-dansk', null), flip: LS.get('echo-flip', null), wirkstoffe: LS.get('echo-wirkstoffe', null), ausloeser: LS.get('echo-ausloeser', null), esslot: LS.get('echo-es-slot', null), stammbaum: LS.get('echo-stammbaum', null), wege: LS.get('echo-wege', null), verlauf: LS.get('echo-verlauf', null), rueckblick: LS.get('echo-rueckblick', null), eule: LS.get('echo-eule', null), stbpfad: LS.get('echo-stbpfad', null), wiwi31021: LS.get('echo-wiwi-31021', null), wiwi31071: LS.get('echo-wiwi-31071', null), wiwifree: LS.get('echo-wiwi-free', null), klang: LS.get('echo-klang', null), kurator: LS.get('echo-kurator', null), es: LS.get('echo-es', null), settings };
+  const data = { app: 'echo-journal', version: 1, exportedAt: new Date().toISOString(), memos, dialogs: S.dialogs, recaps: Object.values(S.recaps), goals: Object.values(S.goals), commitments: S.commitments, xw: Object.values(S.xw), played: played(), geo: LS.get('echo-geo', null), games: LS.get('echo-games', null), notes: notesRead(), noteAns: noteAnswers(), fails: fails(), plans: plans(), phone: LS.get('echo-phone', null), med: LS.get('echo-med', null), xwGen: LS.get('echo-xw-gen', []), xwReview: xwReview(), xwRx: xwRx(), tools: LS.get('echo-tools', null), boerse: LS.get('echo-boerse', null), kompass: LS.get('echo-kompass', null), comedy: LS.get('echo-comedy', null), kcl: LS.get('echo-kcl', null), komm: LS.get('echo-komm', null), witz: LS.get('echo-witz', null), labor: LS.get('echo-labor', null), bcc: LS.get('echo-bcc', null), habits: LS.get('echo-habits', null), pruef: LS.get('echo-pruef', null), dansk: LS.get('echo-dansk', null), flip: LS.get('echo-flip', null), wirkstoffe: LS.get('echo-wirkstoffe', null), ausloeser: LS.get('echo-ausloeser', null), esslot: LS.get('echo-es-slot', null), stammbaum: LS.get('echo-stammbaum', null), wege: LS.get('echo-wege', null), verlauf: LS.get('echo-verlauf', null), rueckblick: LS.get('echo-rueckblick', null), eule: LS.get('echo-eule', null), karten: LS.get('echo-karten', null), stbpfad: LS.get('echo-stbpfad', null), wiwi31021: LS.get('echo-wiwi-31021', null), wiwi31071: LS.get('echo-wiwi-31071', null), wiwifree: LS.get('echo-wiwi-free', null), klang: LS.get('echo-klang', null), kurator: LS.get('echo-kurator', null), es: LS.get('echo-es', null), settings };
   return new Blob([JSON.stringify(data)], { type: 'application/json' });
 }
 async function exportBackup() {
@@ -2729,7 +2736,7 @@ async function importBackup(file) {
     if (data.noteAns) LS.set('echo-note-ans', Object.assign({}, data.noteAns, noteAnswers()));
     if (data.med && (data.med.updated || 0) > ((LS.get('echo-med', null) || {}).updated || 0)) LS.set('echo-med', data.med);
     if (data.games && (data.games.xp || 0) > ((LS.get('echo-games', null) || {}).xp || 0)) LS.set('echo-games', data.games);
-    for (const [k, key] of [['tools', 'echo-tools'], ['es', 'echo-es'], ['boerse', 'echo-boerse'], ['kompass', 'echo-kompass'], ['comedy', 'echo-comedy'], ['kcl', 'echo-kcl'], ['komm', 'echo-komm'], ['witz', 'echo-witz'], ['labor', 'echo-labor'], ['bcc', 'echo-bcc'], ['habits', 'echo-habits'], ['pruef', 'echo-pruef'], ['dansk', 'echo-dansk'], ['flip', 'echo-flip'], ['wirkstoffe', 'echo-wirkstoffe'], ['ausloeser', 'echo-ausloeser'], ['esslot', 'echo-es-slot'], ['stammbaum', 'echo-stammbaum'], ['wege', 'echo-wege'], ['verlauf', 'echo-verlauf'], ['rueckblick', 'echo-rueckblick'], ['stbpfad', 'echo-stbpfad'], ['eule', 'echo-eule'], ['wiwi31021', 'echo-wiwi-31021'], ['wiwi31071', 'echo-wiwi-31071', 'echo-wiwi-55207'], ['wiwifree', 'echo-wiwi-free'], ['klang', 'echo-klang'], ['kurator', 'echo-kurator']]) if (data[k] && (data[k].updated || 0) > ((LS.get(key, null) || {}).updated || 0)) LS.set(key, data[k]);
+    for (const [k, key] of [['tools', 'echo-tools'], ['es', 'echo-es'], ['boerse', 'echo-boerse'], ['kompass', 'echo-kompass'], ['comedy', 'echo-comedy'], ['kcl', 'echo-kcl'], ['komm', 'echo-komm'], ['witz', 'echo-witz'], ['labor', 'echo-labor'], ['bcc', 'echo-bcc'], ['habits', 'echo-habits'], ['pruef', 'echo-pruef'], ['dansk', 'echo-dansk'], ['flip', 'echo-flip'], ['wirkstoffe', 'echo-wirkstoffe'], ['ausloeser', 'echo-ausloeser'], ['esslot', 'echo-es-slot'], ['stammbaum', 'echo-stammbaum'], ['wege', 'echo-wege'], ['verlauf', 'echo-verlauf'], ['rueckblick', 'echo-rueckblick'], ['stbpfad', 'echo-stbpfad'], ['eule', 'echo-eule'], ['karten', 'echo-karten'], ['wiwi31021', 'echo-wiwi-31021'], ['wiwi31071', 'echo-wiwi-31071', 'echo-wiwi-55207'], ['wiwifree', 'echo-wiwi-free'], ['klang', 'echo-klang'], ['kurator', 'echo-kurator']]) if (data[k] && (data[k].updated || 0) > ((LS.get(key, null) || {}).updated || 0)) LS.set(key, data[k]);
     if (data.played) { const pl = played(); for (const [d, ids] of Object.entries(data.played)) pl[d] = [...new Set([...(pl[d] || []), ...ids])]; LS.set('echo-played', pl); }
     if (data.settings) { const keep = { anthropicKey: S.set.anthropicKey, openaiKey: S.set.openaiKey }; S.set = Object.assign({}, S.set, data.settings, keep); saveSettings(); applyTheme(); }
     await loadAll(); toast(t('imported', n), 'ok'); closeSheet(); afterChange();
@@ -2901,6 +2908,8 @@ const HABITS = [
       const pd = LS.get('echo-phone', null) || { list: [] };
       return (pd.list || []).some(c => c.start <= dd && dd <= c.end && (c.days || {})[dd] && (c.days || {})[dd].box); } },
 ];
+/* Wohin die Legende führt; ohne Eintrag bleibt die Zeile Text (manuell abgehakte Spuren wie Hinge) */
+const HLINK = { stb: 'stb-pfad.html', wiwi: 'wiwi.html', labor: 'labor.html', bcc: 'bcc.html', dansk: 'dansk.html', es: 'spanisch.html', medit: 'kompass.html', eule: 'index.html#games', handy: '#tracking', nm: 'medizin.html' };
 const hActive = (h, dd) => dd >= (h.from || HSTART) && (!h.to || dd <= h.to);
 /* Jede Spur lässt sich zusätzlich von Hand abhaken — erledigt zählt auch, wenn es außerhalb von Echo lief. */
 const hManual = (id, dd) => !!((hLog().log || {})[id] || {})[dd];
@@ -2955,7 +2964,12 @@ function habitGrid(inner) {
       ${HABITS.map(h => { const st = H.stat[h.id]; if (!st.of) return '';
         const on = h.ok(today(), H.G);
         const man = hManual(h.id, today());
-        return `<div class="row spread" style="gap:8px"><span class="small"><i class="hdot" style="background:${h.c}"></i> ${h.em} ${esc(h.t)} <span class="muted">· ${esc(h.sub || '')}</span></span>
+        /* 22.12.2026: Legende größer und anklickbar — der Name führt direkt in den passenden Teil der App */
+        const name = `<i class="hdot" style="background:${h.c}"></i> ${h.em} ${esc(h.t)} <span class="muted" style="font-weight:400">· ${esc(h.sub || '')}</span>`;
+        const inner = HLINK[h.id]
+          ? `<a href="${HLINK[h.id]}" style="text-decoration:none;color:inherit">${name} <span class="muted">→</span></a>`
+          : name;
+        return `<div class="row spread" style="gap:8px"><span style="font-size:15px;line-height:1.5">${inner}</span>
           <span class="row" style="gap:6px"><button class="chip" data-act="hmark" data-v="${h.id}" style="padding:1px 8px;${on && !man ? 'opacity:.45' : ''}">${on ? '✓' : 'heute?'}</button><span class="small muted mono">${st.n}/${st.of}</span></span></div>`; }).join('')}
     </div>
     <span class="small muted">${de ? 'Ein Streifen je Gewohnheit, volles Quadrat heißt: an dem Tag alles durchgezogen.' : 'One stripe per habit; a full square means everything done that day.'}</span>`;

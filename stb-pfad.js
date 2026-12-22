@@ -32,10 +32,10 @@ function ctxOf(lid) { const l = LBY[lid]; return [l ? l.t : '', l && l.norms && 
 function cardDef(id) {
   const [lid, k] = id.split(':'), l = LBY[lid]; if (!l) return null;
   const i = +k.slice(1);
-  if (k[0] === 'q') { const c = (P.qcards || {})[id]; return c && { id, lid, type: 'recall', q: c.q, a: c.a, own: true }; }
-  if (k[0] === 'c') { const c = l.cards[i]; return c && { id, lid, type: 'recall', q: c[0], a: c[1] }; }
+  if (k[0] === 'q') { const c = (P.qcards || {})[id]; return c && { id, lid, type: 'recall', q: KARTE.q(c.q, c.a), a: c.a, own: true }; }
+  if (k[0] === 'c') { const c = l.cards[i]; return c && { id, lid, type: 'recall', q: KARTE.q(c[0], c[1]), a: c[1] }; }
   if (!CFG.navReview) return null; // Fundstellen werden nachgeschlagen, nicht auswendig gelernt (in der StB-Prüfung liegt das Gesetz offen)
-  const n = (l.nav || [])[i]; return n && { id, lid, type: 'nav', q: n[0], a: n[1] };
+  const n = (l.nav || [])[i]; return n && { id, lid, type: 'nav', q: KARTE.q(n[0], n[1]), a: n[1] };
 }
 const lessonCards = l => [...l.cards.map((_, i) => l.id + ':c' + i), ...(CFG.navReview ? (l.nav || []).map((_, i) => l.id + ':n' + i) : [])];
 const dueIds = () => Object.entries(P.cards).filter(([id, c]) => c.due <= today() && cardDef(id)).map(([id]) => id);
@@ -275,6 +275,7 @@ function viewHome() {
   ${CFG.extraCard ? `<a class="card" href="spiele.html#stb" style="text-decoration:none;color:inherit"><div class="row"><span class="big">🎮</span><div class="stack grow" style="gap:0"><h3>Steuer-Akademie</h3><span class="small muted">Die Spiele als Zusatztraining: Sortieren, Fristen, Paragrafen-Jagd</span></div></div></a>` : ''}${drillCard()}${examCard()}${radarCard()}${pastCard()}`;
 }
 
+const cardBtn = (c, shown) => KARTE.btn({ q: c.q, a: c.a, ctx: ctxOf(c.lid), shown: !!shown });
 function viewReview() {
   const it = SS.queue[SS.i], c = cardDef(it.id), l = LBY[c.lid];
   const head = `<div class="topbar"><a class="link" href="#" data-act="home">← ${esc(CFG.short)}</a><button class="link" data-act="ask" style="background:none;border:0;cursor:pointer;font:inherit;color:var(--calm)">❓ Frage</button><span class="small muted mono">${Math.min(SS.i + 1, SS.queue.length)} / ${SS.queue.length}</span></div>
@@ -282,11 +283,11 @@ function viewReview() {
   if (!SS.shown) {
     return `${head}<section class="card"><h2 style="line-height:1.35">${mf(c.q)}</h2>
       <input type="text" id="typed" placeholder="${c.type === 'nav' ? 'z. B. § 9 Abs. 1 EStG' : 'Deine Antwort (Tippen hilft beim Erinnern)'}" value="${esc(SS.typed)}" autocomplete="off">
-      ${c.type === 'nav' ? `<button class="btn primary" data-act="check">Prüfen</button>` : `<span class="small muted">Wie sicher bist du?</span><div class="conf"><button class="btn" data-act="conf" data-v="unsure">Unsicher</button><button class="btn" data-act="conf" data-v="sure">Sicher</button></div>`}</section>`;
+      ${c.type === 'nav' ? `<button class="btn primary" data-act="check">Prüfen</button>` : `<span class="small muted">Wie sicher bist du?</span><div class="conf"><button class="btn" data-act="conf" data-v="unsure">Unsicher</button><button class="btn" data-act="conf" data-v="sure">Sicher</button></div>`}${cardBtn(c)}</section>`;
   }
   const res = c.type === 'nav' ? ['❌ Nicht ganz', '🟡 Richtige Norm, Absatz oder Satz fehlt oder weicht ab', '✅ Genau'][SS.navRes] : '';
   return `${head}<section class="card"><span class="small muted">${mf(c.q)}</span>${SS.typed ? `<span class="small">Du: ${esc(SS.typed)}</span>` : ''}${res ? `<b>${res}</b>` : ''}
-    <div class="ans">${mf(c.a)}</div>${whyBtn()}${rateBtns()}</section>`;
+    <div class="ans">${mf(c.a)}</div>${whyBtn()}${rateBtns()}${cardBtn(c, true)}</section>`;
 }
 
 function viewPlan() {
@@ -412,7 +413,7 @@ function viewLesson() {
     const R = SS.recall, it = R.queue[R.i], c = cardDef(it.id);
     return `${head}<section class="card"><span class="eyebrow">Sofort-Abruf ${Math.min(R.i + 1, R.queue.length)}/${R.queue.length}${it.retry ? ' · noch einmal' : ''}</span><h2 style="line-height:1.35">${mf(c.q)}</h2>
       ${R.shown ? `<div class="ans">${mf(c.a)}</div>${whyBtn()}${R3('rrate')}`
-        : `<span class="small muted">Nicht zurückblättern: aus dem Kopf.</span><button class="btn primary" data-act="rshow">Aufdecken</button>`}</section>`;
+        : `<span class="small muted">Nicht zurückblättern: aus dem Kopf.</span><button class="btn primary" data-act="rshow">Aufdecken</button>`}${cardBtn(c, R.shown)}</section>`;
   }
   return `${head}<section class="card" style="text-align:center"><span style="font-size:44px">✅</span><h2>Lektion geschafft</h2>
     <span class="small muted">Die ${lessonCards(l).length} Karten kommen morgen zum ersten Mal wieder, dann in wachsenden Abständen.</span>
@@ -485,10 +486,14 @@ function ctxText(l, item) {
   return [l ? `Lektion „${l.t}“ (${l.norms.join(', ')}).\nRoter Faden: ${l.why}\nKern: ${l.core.join(' ')}\nPrüfschema: ${l.schema.join(' → ')}\nFall: ${l.case.sv} Ergebnis: ${l.case.res}` : 'Keine bestimmte Lektion offen.', item, done ? 'Bereits gelernt: ' + done : ''].filter(Boolean).join('\n\n');
 }
 const WHY = 'Erklär mir diesen Schritt ausführlich und Schritt für Schritt, als hätte ich ihn nicht verstanden: 1. Was genau ist hier gefragt? 2. Welche Regel, Formel oder Norm greift, und warum gerade diese? 3. Wie kommt man auf jede Zahl oder jedes Argument der Lösung (bei Rechnungen: Formel, eingesetzte Werte, Ergebnis)? 4. Welcher typische Fehler passiert hier, und woran erkenne ich in der Klausur, dass dieser Schritt dran ist? Diesmal gern bis 350 Wörter.';
+// the card must answer the learner's own question, not a side aspect of the explanation
+const CARD = 'Beende die Antwort mit einer eigenen letzten Zeile im Format „KARTE: <Frage des Lernenden> || <direkte Antwort in ein bis zwei Sätzen>“. ' +
+  'Die Karte gehört zur Frage des Lernenden, nicht zu einem Nebenaspekt deiner Antwort: Vorderseite ist seine Frage selbst, nur so weit geglättet, dass sie ohne Kontext verständlich ist (aus „Was meint X?“ wird „Was bedeutet X?“ mit dem Fachgebiet, nicht eine Anwendung von X auf den Fall); Rückseite ist die direkte Antwort genau darauf. Bei einer Nachfrage gilt die neueste inhaltliche Frage. Ist die letzte Nachricht keine Fachfrage, sondern ein Wunsch oder Kritik zur Karte, setze das um und nimm die inhaltliche Frage davor. ' +
+  'Nur wenn allgemein um die Erklärung eines Schritts gebeten wird, fragt die Karte den Kern dieses Schritts ab. ';
 const SYS = 'Du bist ein erfahrener Tutor für die deutsche Steuerberaterprüfung. Rechtsstand 2026. Der Lernende arbeitet sich mit einem Lernpfad ins Steuerrecht ein und stellt eine Verständnisfrage. ' +
   'Antworte auf Deutsch, präzise und knapp (höchstens etwa 200 Wörter), mit Fundstellen (Gesetz, Paragraf, Absatz, Satz; ggf. R/H der Richtlinien oder BFH). Erkläre zuerst das Warum: die Systematik und den Zweck der Regel, dann die Folge, gern mit einem Mini-Beispiel. ' +
   'Erfinde keine Beträge, Fristen oder Urteile. Wenn du dir bei einer Zahl oder einem aktuellen Rechtsstand nicht sicher bist, sag das ausdrücklich und nenne, wo man es nachprüft. ' +
-  'Beende die Antwort mit einer eigenen letzten Zeile im Format „KARTE: <kurze Abruffrage> || <Antwort in ein bis zwei Sätzen>“, die den Kern deiner Erklärung als Lernkarte festhält. Kein Markdown außer Absätzen.';
+  CARD + 'Kein Markdown außer Absätzen.';
 // "Warum so?" without AI: what is asked, the solution in steps, and the lesson's reasoning (roter Faden, Kern, Prüfschema)
 function whyHTML() {
   let q = '', a = '', mine = '', l = null, fx = '';
@@ -520,7 +525,7 @@ function askDraw() {
     ${ASK.static ? ASK.static + (hasAI() && !ASK.msgs.length ? '<button class="btn" data-q="deep">🤖 Noch tiefer: KI erklärt Schritt für Schritt</button>' : '') : ''}
     ${thread || (ASK.static ? '' : '<span class="small muted">Frag, was dir unklar ist, z. B. warum etwas an dieser Stelle im Schema steht. Die Antwort kennt die Lektion, die gerade offen ist, und wird gespeichert.</span>')}
     ${ASK.busy ? '<span class="small muted">Denkt nach …</span>' : ''}${ASK.err ? `<span class="small" style="color:var(--warn,#b45309)">${esc(ASK.err)}</span>${ASK.retry ? '<button class="btn" data-q="retry">Nochmal versuchen</button>' : ''}` : ''}
-    ${ASK.card && !ASK.saved ? `<div class="card flat" style="gap:6px"><span class="eyebrow">Als Lernkarte übernehmen?</span><b class="small">${mf(ASK.card[0])}</b><span class="small muted">${mf(ASK.card[1])}</span><button class="btn" data-q="card">＋ In die Wiederholungen</button></div>` : ASK.saved ? '<span class="small muted">✓ Karte ist in deinen Wiederholungen, zum ersten Mal morgen.</span>' : ''}
+    ${ASK.card && !ASK.saved ? `<div class="card flat" style="gap:6px"><span class="eyebrow">Als Lernkarte übernehmen?</span><b class="small">${mf(KARTE.q(...ASK.card))}</b><span class="small muted">${mf(ASK.card[1])}</span><button class="btn" data-q="card">＋ In die Wiederholungen</button>${KARTE.btn({ q: KARTE.q(...ASK.card), a: ASK.card[1], ctx: ASK.title, shown: true })}</div>` : ASK.saved ? '<span class="small muted">✓ Karte ist in deinen Wiederholungen, zum ersten Mal morgen.</span>' : ''}
     ${key ? `<textarea id="askin" placeholder="${ASK.msgs.length ? 'Nachfrage …' : 'Deine Frage …'}" rows="3"></textarea><div class="row" style="gap:8px"><button class="btn" data-q="mic" aria-label="Diktieren">🎤</button><button class="btn primary grow" data-q="send" ${ASK.busy ? 'disabled' : ''}>Fragen</button></div>`
       : `<span class="small">Für Antworten braucht Echo deinen Anthropic-Schlüssel (Echo → Einstellungen). Bis dahin kannst du die Frage hier notieren; sie wird gespeichert und du kannst sie später stellen.</span><textarea id="askin" placeholder="Deine Frage …" rows="3"></textarea><button class="btn primary" data-q="note">Frage notieren</button>`}</div>`;
   const ta = o.querySelector('#askin'), box = o.querySelector('.askbox');
@@ -535,17 +540,23 @@ async function askSend(text) {
   askDraw();
   try {
     const s = LS.get('echo-settings', {});
-    const ans = await askAI(CFG.sys ? CFG.sys + ' Beende die Antwort mit einer eigenen letzten Zeile im Format „KARTE: <kurze Abruffrage> || <Antwort in ein bis zwei Sätzen>“, die den Kern deiner Erklärung als Lernkarte festhält. Kein Markdown.' : SYS, ASK.msgs.map(m => ({ role: m.role, content: m.content })), text === WHY ? 4000 : 3000, s.model || s.fastModel);
+    const ans = await askAI(CFG.sys ? CFG.sys + ' ' + CARD + 'Kein Markdown.' : SYS, ASK.msgs.map(m => ({ role: m.role, content: m.content })), text === WHY ? 4000 : 3000, s.model || s.fastModel);
     if (!ans || !ans.trim()) throw new Error('Die Antwort kam leer zurück (vermutlich zu lang abgebrochen). Bitte nochmal tippen.');
     const m = ans.match(/\n?\s*KARTE:\s*(.+?)\s*\|\|\s*([\s\S]+?)\s*$/);
     const shown = (m ? ans.slice(0, m.index).trim() : ans) || ans;
     ASK.msgs.push({ role: 'assistant', content: ans, shown });
-    if (m) { ASK.card = [m[1].trim(), m[2].trim()]; ASK.saved = false; }
+    ASK.card = m ? [m[1].trim(), m[2].trim()] : null; ASK.saved = false;
     P.qa.push({ d: today(), lid: ASK.lid, q: text, a: shown }); save(); gainXP(CFG.xp + '-frage', 10);
     window.EULE && EULE.push({ src: CFG.src, q: m ? ASK.card[0] : text, a: m ? ASK.card[1] : shown.slice(0, 600), ctx: ASK.lid ? ctxOf(ASK.lid) : '' });
   } catch (e) { ASK.err = 'Keine Antwort: ' + e.message; ASK.msgs.pop(); ASK.retry = text; }
   ASK.busy = false; askDraw();
 }
+// a card was reworded: redraw, but keep what is typed right now
+addEventListener('karte', () => {
+  if (ASK) { const v = val('askin'); askDraw(); const el = document.getElementById('askin'); if (el) el.value = v; return; }
+  if (SS && SS.stage === 'review' && !SS.shown) SS.typed = val('typed');
+  render();
+});
 function askClick(e) {
   if (e.target.id === 'askov') { ASK = null; askDraw(); return; }
   const b = e.target.closest("[data-q]"); if (!b) return; const k = b.dataset.q;

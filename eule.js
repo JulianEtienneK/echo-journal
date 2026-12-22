@@ -35,7 +35,9 @@
   const MIN = 60000;
   // evening round: three blocks of 5 minutes; the window moves on block by block (Julian, 01.12.2026: 4 × 5 incl. Comedy; 06.12.2026: Comedy out, 3 × 5)
   const BLOCK = 5;
-  const ROUND = [['es', 'spanisch.html', '🇪🇸', 'Spanisch', 'Vokabeln oder Grammatik'], ['stb', 'stb-pfad.html#heute', '⚖️', 'Steuerberater', 'StB-Pfad: fällige Karten oder nächste Lektion'], // 12.12.2026: King's College prep left the round; Medizin and Psychologie alternate by day instead
+  const ROUND = [[...(Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 864e5) % 2
+    ? ['da', 'dansk.html', '🇩🇰', 'Dänisch', 'Hören, Karten, einen Satz bauen – bis Kalundborg']
+    : ['es', 'spanisch.html', '🇪🇸', 'Spanisch', 'Vokabeln oder Grammatik'])], ['stb', 'stb-pfad.html#heute', '⚖️', 'Steuerberater', 'StB-Pfad: fällige Karten oder nächste Lektion'], // 12.12.2026: King's College prep left the round; Medizin and Psychologie alternate by day instead
     ...(Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 864e5) % 2
       ? [['med', 'medizin.html#round-psy', '🧠', 'Psychologie', 'Erst die Grundlagen, dann Gehirn, Botenstoffe und Störungen']]
       : [['med', 'medizin.html#round-med', '🩺', 'Medizin', 'Erst die Grundlagen, dann Organe und Krankheiten']]),
@@ -111,7 +113,9 @@
   }
   function choose() {
     const E = get(), done = E.cur ? (E.cur.done || []).concat(E.cur.topic && E.cur.end <= Date.now() ? [E.cur.topic] : []) : [], now = E.cur && E.cur.end > Date.now() ? E.cur.topic : null;
-    const L = [['medizin.html', '🩺', 'Medizin', 'Lernrunde Anatomie, Krankheiten, Stoffwechsel'],       ['spiele.html#quiz-ernmed', '🥗', 'Ernährungsmedizin-Quiz', ''], ['spiele.html#quiz-steuer', '🧾', 'Steuer-Fallquiz', ''], ['wege.html', '🪷', 'Buddhismus und Stoa', '']];
+    const L = [['medizin.html', '🩺', 'Medizin', 'Lernrunde Anatomie, Krankheiten, Stoffwechsel'],
+      ['dansk.html', '🇩🇰', 'Dänisch', 'Hören, Karten, einen Satz bauen'], ['spanisch.html', '🇪🇸', 'Spanisch', 'Vokabeln oder Grammatik'],
+      ['labor.html', '🫀', 'Kardiologie', 'Ein Thema in deinem Tempo'], ['bcc.html', '🧫', 'Kalundborg', 'Grundlagen, Case, Sprechen'],       ['spiele.html#quiz-ernmed', '🥗', 'Ernährungsmedizin-Quiz', ''], ['spiele.html#quiz-steuer', '🧾', 'Steuer-Fallquiz', ''], ['wege.html', '🪷', 'Buddhismus und Stoa', '']];
     const o = ov(`<h2>🦉 Abendrunde · 3 × 5 Minuten</h2><span class="eu-muted">Was du dabei neu lernst oder falsch hast, fragt Echo dich morgen früh ab. Nach 5 Minuten schlägt Eule den nächsten Block vor. 🎭 zum Abschluss ist freiwillig und landet nicht in der Abfrage.</span>
       ${ROUND.map(r => `<a class="eu-opt hi" href="${r[1]}" data-topic="${r[0]}" style="${done.includes(r[0]) ? 'opacity:.55' : ''}"><span style="font-size:30px">${r[2]}</span><span><b>${r[3]} · 5 min${r[0] === 'witz' ? ' · freiwillig' : ''}${done.includes(r[0]) ? ' ✓' : now === r[0] ? ' · läuft' : ''}</b><small>${r[4]}</small></span></a>`).join('')}
       <details><summary class="eu-muted" style="cursor:pointer">Stattdessen etwas anderes</summary><div style="display:grid;gap:8px;margin-top:8px">
@@ -169,7 +173,7 @@
     const by = {}; for (const it of items.sort(() => Math.random() - 0.5)) (by[it.src] = by[it.src] || []).push(it);
     const lists = Object.values(by), q = []; while (lists.some(l => l.length)) for (const l of lists) if (l.length) q.push(l.shift());
     const M = { q: q.slice(0, 25).map(it => ({ it })), i: 0, shown: false, ok: 0, miss: new Set() };
-    const label = s => s === 'stb' ? '⚖️ StB-Pfad' : s.startsWith('pfad:echo-wiwi-') ? '🎓 WiWi ' + s.slice(15) : s === 'med' ? '🩺 Medizin' : s.startsWith('quiz:') ? '🎯 Quiz' : s === 'wege' ? '🪷 Wege' : s === 'comedy' ? '😂 Comedy' : s === 'kcl' ? "🎓 King's College" : s === 'es' ? '🇪🇸 Spanisch' : '✍️ Eigene Notiz';
+    const label = s => s === 'stb' ? '⚖️ StB-Pfad' : s.startsWith('pfad:echo-wiwi-') ? '🎓 WiWi ' + s.slice(15) : s === 'med' ? '🩺 Medizin' : s.startsWith('quiz:') ? '🎯 Quiz' : s === 'wege' ? '🪷 Wege' : s === 'comedy' ? '😂 Comedy' : s === 'kcl' ? "🎓 King's College" : s === 'es' ? '🇪🇸 Spanisch' : s === 'da' ? '🇩🇰 Dänisch' : s === 'labor' ? '🫀 Kardiologie' : s === 'bcc' ? '🧫 Kalundborg' : '✍️ Eigene Notiz';
     const o = ov(''), box = o.querySelector('.eu-box');
     o.onclick = null;
     // Phone challenge (Echo, 'echo-phone'): ask about yesterday first, if it is still open.
@@ -193,15 +197,15 @@
     function draw() {
       if (VQ && !VQ.done) return vplanCard();
       if (M.i >= M.q.length) return finish();
-      const c = M.q[M.i], it = c.it;
+      const c = M.q[M.i], it = c.it, KT = window.KARTE, qt = KT ? KT.q(it.q, it.a) : it.q;
       box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><span class="eu-muted">🌅 Guten Morgen · ${Math.min(M.i + 1, M.q.length)}/${M.q.length}${c.again ? ' · noch einmal' : ''}</span><button class="eu-btn" style="padding:6px 10px" data-eu="later">Später</button></div>
-        <span class="eu-muted">${label(it.src)}${it.ctx ? ` · <b style="font-weight:600">${e(it.ctx)}</b>` : ''}</span><h2 style="font-size:19px;line-height:1.35">${fm(it.q)}</h2>
+        <span class="eu-muted">${label(it.src)}${it.ctx ? ` · <b style="font-weight:600">${e(it.ctx)}</b>` : ''}</span><h2 style="font-size:19px;line-height:1.35">${fm(qt)}</h2>
         ${it.opts ? (c.pick == null
             ? `<div style="display:grid;gap:8px">${(c.order = c.order || it.opts.slice().sort(() => Math.random() - 0.5)).map((x, j) => `<button class="eu-btn" style="text-align:left" data-eu-pick="${j}">${fm(x)}</button>`).join('')}</div>`
             : `<div class="eu-a">${c.pick === it.a ? '✓ Richtig: ' : '✗ Du hattest: ' + fm(c.pick) + '<br>Richtig: '}${fm(it.a)}</div><button class="eu-btn p" data-eu="${c.pick === it.a ? 'yes' : 'no'}">Weiter</button>`)
           : M.shown ? `<div class="eu-a">${fm(it.a)}</div><div class="eu-row"><button class="eu-btn" data-eu="no">Nicht gewusst</button><button class="eu-btn p" data-eu="yes">Gewusst</button></div>`
           : `<span class="eu-muted">Erst aus dem Kopf beantworten, am besten halblaut, dann aufdecken.</span><button class="eu-btn p" data-eu="show">Aufdecken</button>`}
-        <button data-eu="del" style="align-self:flex-start;background:none;border:0;color:var(--muted,#888);font:inherit;font-size:13px;cursor:pointer;padding:4px 0">🗑 Karte löschen</button>`;
+        ${KT ? KT.btn({ q: qt, a: it.a, ctx: it.ctx || label(it.src), opts: it.opts ? it.opts.join(' | ') : '', shown: M.shown || c.pick != null }) : ''}<button data-eu="del" style="align-self:flex-start;background:none;border:0;color:var(--muted,#888);font:inherit;font-size:13px;cursor:pointer;padding:4px 0">🗑 Karte löschen</button>`;
       box.querySelector('[data-eu=later]').onclick = () => { const E2 = get(); E2.snooze = Date.now() + 2 * 60 * MIN; put(E2); o.remove(); };
       const sh = box.querySelector('[data-eu=show]'); if (sh) sh.onclick = () => { M.shown = true; draw(); };
       box.querySelectorAll('[data-eu-pick]').forEach(bt => bt.onclick = () => { c.pick = c.order[+bt.dataset.euPick]; draw(); });
@@ -221,6 +225,7 @@
         <span class="eu-muted">+${10 + M.ok * 2} XP</span>${wsDue() ? `<a class="eu-btn" href="wirkstoffe.html#review" style="text-align:center;text-decoration:none">💊 Extra: ${wsDue()} Wirkstoff-Karte${wsDue() === 1 ? '' : 'n'} (freiwillig)</a>` : ''}<button class="eu-btn p" data-eu="x">Fertig</button>`;
       box.querySelector('[data-eu=x]').onclick = () => o.remove();
     }
+    const redraw = () => { if (!o.isConnected) removeEventListener('karte', redraw); else if (M.i < M.q.length) draw(); }; addEventListener('karte', redraw);
     draw();
   }
   // Wirkstoff-Karten (wirkstoffe.html): optionales Morgen-Extra, bewusst nicht Teil der Abendrunde und der Pflichtabfrage
@@ -240,6 +245,7 @@
       else if (it.src === 'med' && it.ref) { const M = lsj('echo-med', null); if (M && M.c && M.c[it.ref]) { M.c[it.ref].d = Date.now(); M.updated = Date.now(); lsset('echo-med', M); } }
       else if (it.src.startsWith('quiz:') && it.ref) { const G = lsj('echo-games', null), bank = it.src.slice(5); const s = G && G.quiz && G.quiz[bank] && G.quiz[bank][it.ref]; if (s) { s.b = 0; s.d = Date.now(); G.updated = Date.now(); lsset('echo-games', G); } }
       else if (it.src === 'kcl' && it.ref) { const C = lsj('echo-kcl', null); if (C && C.cards && C.cards[it.ref]) { const c = C.cards[it.ref]; c.b = 0; c.due = dk(new Date()); C.updated = Date.now(); lsset('echo-kcl', C); } }
+      else if (it.src === 'da' && it.ref) { const K = lsj('echo-dansk', null); if (K && K.w && K.w[it.ref]) { K.w[it.ref].b = 0; K.w[it.ref].due = dk(new Date()); K.updated = Date.now(); lsset('echo-dansk', K); } }
       else if (it.src === 'wege' && it.ref) { const W = lsj('echo-wege', null); if (W) { W.rev = W.rev || {}; W.rev[it.ref] = { b: 0, due: dk(new Date()) }; W.updated = Date.now(); lsset('echo-wege', W); } }
     } catch { /* the morning review still counts */ }
   }

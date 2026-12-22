@@ -84,8 +84,8 @@ function review() {
   if (!REV || REV.i >= REV.q.length) { const n = REV ? REV.ok : 0, t = REV ? REV.q.length : 0; REV = null; V.view = 'home'; toast(`${n} von ${t} gewusst`); return home(); }
   const id = REV.q[REV.i], c = S.cards[id], p = PBY[c.pmid];
   return `<div class="topbar"><button class="link" data-act="home">← Paper-Abend</button><span class="small muted">${REV.i + 1}/${REV.q.length}</span></div>
-  <section class="card"><span class="eyebrow">${esc(p ? p.a.split(',')[0] + ' ' + p.y : 'eigene Karte')}</span><h2 style="font-size:19px;line-height:1.35">${esc(c.q)}</h2>
-    ${REV.shown ? `<div class="ans" style="white-space:pre-wrap">${esc(c.a)}</div><div class="row" style="gap:8px"><button class="btn grow" data-act="r0">Nicht gewusst</button><button class="btn primary grow" data-act="r1">Gewusst</button></div>` : `<span class="small muted">Erst aus dem Kopf, dann aufdecken.</span><button class="btn primary" data-act="show">Aufdecken</button>`}</section>`;
+  <section class="card"><span class="eyebrow">${esc(p ? p.a.split(',')[0] + ' ' + p.y : 'eigene Karte')}</span><h2 style="font-size:19px;line-height:1.35">${esc(KARTE.q(c.q, c.a))}</h2>
+    ${REV.shown ? `<div class="ans" style="white-space:pre-wrap">${esc(c.a)}</div><div class="row" style="gap:8px"><button class="btn grow" data-act="r0">Nicht gewusst</button><button class="btn primary grow" data-act="r1">Gewusst</button></div>` : `<span class="small muted">Erst aus dem Kopf, dann aufdecken.</span><button class="btn primary" data-act="show">Aufdecken</button>`}${KARTE.btn({ q: KARTE.q(c.q, c.a), a: c.a, ctx: p ? p.t : '', shown: REV.shown })}</section>`;
 }
 
 /* ---------- Gesprächsvorbereitung (kcl-prep.js): Tagesplan, Forschung kompakt, Pitch, Fragen, Orga ---------- */
@@ -184,4 +184,5 @@ app.addEventListener('click', async ev => {
 });
 app.addEventListener('input', ev => { const pk = { pitch: 'pitch', ideen: 'ideen', pnotes: 'notes' }[ev.target.id]; if (pk) { pst()[pk] = ev.target.value; save(); return; }
  if (ev.target.id === 'notes' && V.pmid) { (S.papers[V.pmid] = S.papers[V.pmid] || {}).notes = ev.target.value; save(); } });
+addEventListener('karte', () => { if (V.view === 'rev') render(); });
 render();

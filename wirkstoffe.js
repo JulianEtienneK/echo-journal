@@ -44,7 +44,7 @@ function drug() {
     ? `<div class="row spread"><b>🃏 ${k.n} Karten in der Wiederholung</b><span class="small muted">${k.sitzt} sitzen</span></div><div class="row" style="gap:8px"><button class="btn grow" data-act="cards">Karten ansehen</button>${w.karten.some((_, i) => !S.cards[w.id + ':' + i]) ? `<button class="btn grow" data-act="more">+ ${w.karten.filter((_, i) => !S.cards[w.id + ':' + i]).length} weitere (optional)</button>` : ''}</div>`
     : `<b>Gelesen?</b><span class="small muted">Dann gehen die ${(w.kern || [0, 1, 2, 3]).length} wichtigsten Karten in die Wiederholung, erste Abfrage morgen früh. ${w.karten.length - (w.kern || [0, 1, 2, 3]).length} weitere kannst du danach freiwillig dazunehmen.</span><button class="btn primary" data-act="read">🧠 Gelesen, Karten starten</button>`}</section>
   <section class="card"><h3>Rückfrage</h3><span class="small muted">Was ist unklar oder interessiert dich dahinter? Die Antwort endet mit einer Karte, die automatisch in die Wiederholung geht.</span>
-    ${asks.map((x, i) => `<div class="card flat" style="gap:6px"><b class="small">${esc(x.q)}</b><div class="small" style="white-space:pre-wrap;line-height:1.55">${esc(x.a)}</div>${x.cid && S.cards[x.cid] ? `<div class="row spread"><span class="small muted">🃏 ${esc(S.cards[x.cid].q)}</span><button class="link small" data-act="unask" data-v="${i}">Karte entfernen</button></div>` : ''}</div>`).join('')}
+    ${asks.map((x, i) => `<div class="card flat" style="gap:6px"><b class="small">${esc(x.q)}</b><div class="small" style="white-space:pre-wrap;line-height:1.55">${esc(x.a)}</div>${x.cid && S.cards[x.cid] ? `<div class="row spread"><span class="small muted">🃏 ${esc(KARTE.q(S.cards[x.cid].q, S.cards[x.cid].a))}</span><button class="link small" data-act="unask" data-v="${i}">Karte entfernen</button></div>` : ''}</div>`).join('')}
     ${ASK && ASK.busy ? '<span class="small muted">Antwort kommt …</span>' : ''}${ASK && ASK.err ? `<span class="small" style="color:var(--rec)">${esc(ASK.err)}</span>` : ''}
     ${hasAI() ? `<textarea id="aq" rows="2" placeholder="z. B. Warum wirkt das nicht bei Vorhofflimmern?"></textarea><div class="row" style="gap:8px"><button class="btn" data-act="mic">🎙</button><button class="btn primary grow" data-act="ask" ${ASK && ASK.busy ? 'disabled' : ''}>Fragen</button></div>`
       : '<span class="small muted">Für Rückfragen in den Echo-Einstellungen einen Anthropic-Schlüssel eintragen. Eigene Karten gehen auch ohne:</span>'}
@@ -56,17 +56,18 @@ function cards() {
   const w = BY[V.did], cs = Object.entries(S.cards).filter(([, c]) => c.did === w.id);
   return `<div class="topbar"><button class="link" data-act="open" data-v="${w.id}">← ${esc(w.name)}</button></div>
   <h2 style="margin:0 4px">${cs.length} Karten</h2>
-  ${cs.map(([id, c]) => `<div class="card" style="gap:6px"><span class="eyebrow">${c.src === 'frage' ? 'aus Rückfrage' : 'vorbereitet'} · fällig ${esc(c.due.split('-').reverse().join('.'))}</span><b class="small">${esc(c.q)}</b><span class="small muted">${esc(c.a)}</span>
-    <button class="link small" data-act="del" data-v="${id}" style="justify-self:start">entfernen</button></div>`).join('')}`;
+  ${cs.map(([id, c]) => `<div class="card" style="gap:6px"><span class="eyebrow">${c.src === 'frage' ? 'aus Rückfrage' : 'vorbereitet'} · fällig ${esc(c.due.split('-').reverse().join('.'))}</span><b class="small">${esc(KARTE.q(c.q, c.a))}</b><span class="small muted">${esc(c.a)}</span>
+    ${kBtn(c, true)}<button class="link small" data-act="del" data-v="${id}" style="justify-self:start">entfernen</button></div>`).join('')}`;
 }
 
+const kBtn = (c, shown) => KARTE.btn({ q: KARTE.q(c.q, c.a), a: c.a, ctx: (BY[c.did] || {}).name || 'Wirkstoff', shown: !!shown });
 function review() {
   if (!REV || REV.i >= REV.q.length) { const r = REV || { ok: 0, q: [] }; REV = null; V = { view: 'home' }; if (r.q.length) toast(`${r.ok} von ${r.q.length} gewusst`); return home(); }
   const id = REV.q[REV.i], c = S.cards[id], w = BY[c.did];
   return `<div class="topbar"><button class="link" data-act="home">← Wirkstoffe</button><span class="small muted">${REV.i + 1}/${REV.q.length}</span></div>
-  <section class="card"><span class="eyebrow">💊 ${esc(w ? w.name + ' · ' + w.thema : 'Wirkstoff')}</span><h2 style="font-size:19px;line-height:1.35">${esc(c.q)}</h2>
+  <section class="card"><span class="eyebrow">💊 ${esc(w ? w.name + ' · ' + w.thema : 'Wirkstoff')}</span><h2 style="font-size:19px;line-height:1.35">${esc(KARTE.q(c.q, c.a))}</h2>
     ${REV.shown ? `<div class="ans">${esc(c.a)}</div><div class="row" style="gap:6px"><button class="btn grow" data-act="r" data-v="0">Nicht gewusst</button><button class="btn grow" data-act="r" data-v="1">Teilweise</button><button class="btn primary grow" data-act="r" data-v="2">Gewusst</button></div>`
-      : '<span class="small muted">Erst aus dem Kopf beantworten, dann aufdecken.</span><button class="btn primary" data-act="show">Aufdecken</button>'}</section>`;
+      : '<span class="small muted">Erst aus dem Kopf beantworten, dann aufdecken.</span><button class="btn primary" data-act="show">Aufdecken</button>'}${kBtn(c, REV.shown)}</section>`;
 }
 
 function render() { app.innerHTML = V.view === 'drug' ? drug() : V.view === 'cards' ? cards() : V.view === 'rev' ? review() : home(); }
@@ -77,7 +78,7 @@ const SYS = w => `Du erklärst einem Masterstudenten der Ernährungsmedizin (Pra
 Steckbrief (Stand ${w.mtitel}):
 ${w.name} (${w.marke}, ${w.firma}), ${w.zulassung}.
 ${w.abschnitte.map(([t, x]) => t + ': ' + x).join('\n')}
-Beende die Antwort mit einer eigenen letzten Zeile im Format „KARTE: <kurze Abruffrage> || <Antwort in ein bis zwei Sätzen>“, die den Kern deiner Antwort als Lernkarte festhält.`;
+Beende die Antwort mit einer eigenen letzten Zeile im Format „KARTE: <Frage des Lernenden> || <direkte Antwort in ein bis zwei Sätzen>“. Die Karte gehört zur Frage des Lernenden, nicht zu einem Nebenaspekt deiner Antwort: Vorderseite ist seine Frage selbst, nur so weit geglättet, dass sie ohne Kontext verständlich ist (aus „Was meint X?“ wird „Was bedeutet X?“ mit dem Fachgebiet, nicht eine Anwendung von X auf den Fall); Rückseite ist die direkte Antwort genau darauf. Bei einer Nachfrage gilt die neueste inhaltliche Frage. Ist die letzte Nachricht keine Fachfrage, sondern ein Wunsch oder Kritik zur Karte, setze das um und nimm die inhaltliche Frage davor.`;
 
 app.addEventListener('click', async ev => {
   const b = ev.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act, v = b.dataset.v;
@@ -123,5 +124,6 @@ app.addEventListener('click', async ev => {
     const d = today(); S.days[d] = (S.days[d] || 0) + 1; save(); gainXP('wirkstoffe', r === 2 ? 3 : 1); REV.i++; REV.shown = false; render(); return;
   }
 });
+addEventListener('karte', render);
 addEventListener('hashchange', route);
 route();

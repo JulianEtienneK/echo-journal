@@ -1,10 +1,11 @@
 /* Echo · Laborgrundlagen — 30 Minuten am Morgen, ab 19.12.2026.
-   Ablauf je Tag: Hintergrund lesen, drei Fragen frei beantworten, Karten wandern in die Eule,
-   eine Frage fürs Labor notieren. Reihenfolge: Grundlagen zuerst, dann Methoden, dann Versuchsplanung;
-   was länger nicht dran war, kommt zuerst. */
+   Ablauf je Thema: Hintergrund lesen, Fragen frei beantworten, Karten wandern in die Eule,
+   eine Frage fürs Labor notieren.
+   22.12.2026: freies Tempo. Du wählst das Thema selbst und machst so viele am Tag, wie du willst;
+   oben steht ein Vorschlag (am längsten nicht dran, Stufen der Reihe nach). Eine Lernuhr zählt die Minuten. */
 'use strict';
 const KEY = 'echo-labor';
-const C = Object.assign({ t: {}, asks: [], days: {}, log: {} }, LS.get(KEY, {}) || {});
+const C = Object.assign({ t: {}, asks: [], days: {}, log: {}, sec: {} }, LS.get(KEY, {}) || {});
 const save = () => { C.updated = Date.now(); LS.set(KEY, C); };
 const app = document.getElementById('app');
 const D = window.LABOR || { weeks: [], topics: [] };
@@ -14,18 +15,39 @@ function curWeek() {
   const td = today();
   return D.weeks.find(w => td >= w[1] && td <= w[2]) || D.weeks.find(w => td < w[1]) || null;
 }
-/* topic of the day: stays the same all day; otherwise the one seen least and longest ago, stages in order */
-function todaysTopic() {
-  const td = today();
-  if (C.days[td] && TBY[C.days[td]]) return TBY[C.days[td]];
+/* suggestion only, never a lock: least often done, longest ago, stages in order */
+function suggested() {
   const st = id => C.t[id] || { n: 0, last: '' };
   const pool = D.topics.slice().sort((a, b) => (st(a.id).n - st(b.id).n) || (st(a.id).last < st(b.id).last ? -1 : 1) || (a.s - b.s));
-  const pick = pool[0] || D.topics[0];
-  if (pick) { C.days[td] = pick.id; save(); }
-  return pick;
+  return pool[0] || D.topics[0];
 }
+const STAGE = { 1: 'Grundlagen', 2: 'Methoden', 3: 'Projekt und Praxis' };
+const doneToday = () => D.topics.filter(x => done(x.id)).length;
 
-let STEP = 0, SHOW = {}, ANS = {}, ASK = '';
+/* learning clock (22.12.2026), same rules as in the StB-Pfad: runs while the page is visible, pauses after 3 minutes without input,
+   stops once the topic is finished. Seconds per day in C.sec; reloading the page continues today's total. */
+const DAYMIN = 30;
+let CLK = null, lastInput = Date.now();
+['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(ev => addEventListener(ev, () => { lastInput = Date.now(); }, { passive: true }));
+const secToday = () => C.sec[today()] || 0;
+const mmss = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+function clock(on) {
+  if (!on) { if (CLK) { clearInterval(CLK.iv); CLK.el.remove(); CLK = null; save(); toast('Heute ' + mmss(secToday()) + ' gelernt'); } return; }
+  if (CLK) return;
+  const el = document.createElement('div'); el.id = 'clk';
+  el.style.cssText = 'position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));left:12px;z-index:50;background:var(--surface);border:2px solid var(--calm);border-radius:99px;padding:6px 12px;font:600 14px var(--f-mono);box-shadow:0 4px 16px rgba(0,0,0,.15)';
+  document.body.appendChild(el);
+  const draw = pause => { const s = secToday(); el.innerHTML = `${pause ? '⏸' : '⏱'} ${mmss(s)} <span style="color:var(--muted);font-weight:500">/ ${DAYMIN} min</span>`; el.style.borderColor = s >= DAYMIN * 60 ? 'var(--gold)' : 'var(--calm)'; };
+  CLK = { el, iv: setInterval(() => {
+    const pause = document.visibilityState !== 'visible' || Date.now() - lastInput > 180000;
+    if (!pause) { const s = C.sec[today()] = secToday() + 1; if (s % 15 === 0) save(); if (s === DAYMIN * 60) toast(`🎯 ${DAYMIN} Minuten geschafft`); }
+    draw(pause);
+  }, 1000) };
+  draw(false);
+}
+addEventListener('pagehide', () => { if (CLK) save(); });
+
+let CUR = null, STEP = 0, SHOW = {}, ANS = {}, ASK = '';
 const done = id => (C.t[id] || {}).last === today();
 
 function finish(topic, score) {
@@ -35,25 +57,36 @@ function finish(topic, score) {
   save();
 }
 
-function head() {
+function head(inner) {
   const w = curWeek(), n = Object.values(C.t).filter(x => x.n).length;
-  return `<div class="topbar"><a class="link" href="index.html">← Echo</a><span class="small muted">${n}/${D.topics.length} Themen</span></div>
-  <div class="stack"><span class="eyebrow">Morgens · 30 Minuten</span><h1>🫀 Kardiologie-Vorbereitung</h1>
-  ${w ? `<p class="muted">KW ${w[0]} · ${esc(w[3])}<br><span class="small">${esc(w[4])}</span></p>` : '<p class="muted">Makrophagen, Efferocytose und die Methoden drumherum \u2014 ein Thema am Tag.</p>'}</div>`;
+  return `<div class="topbar">${inner ? '<button class="link" data-act="list">← Themen</button>' : '<a class="link" href="index.html">← Echo</a>'}<span class="small muted">${n}/${D.topics.length} Themen</span></div>
+  ${inner ? '' : `<div class="stack"><span class="eyebrow">Dein Tempo · Vorschlag 30 Minuten</span><h1>🫀 Kardiologie-Vorbereitung</h1>
+  ${w ? `<p class="muted">KW ${w[0]} · ${esc(w[3])}<br><span class="small">${esc(w[4])}</span></p>` : '<p class="muted">Makrophagen, Efferocytose und die Methoden drumherum. Wähle selbst, wie weit du heute kommst.</p>'}</div>`}`;
+}
+
+/* ---------- Themenliste: alles offen, nichts gesperrt ---------- */
+function list() {
+  const sug = suggested(), dt = doneToday();
+  const row = x => { const st = C.t[x.id] || { n: 0 }, hot = done(x.id);
+    return `<button class="card" data-act="go" data-v="${x.id}" style="text-align:left;padding:12px 14px;${x.id === sug.id && !hot ? 'border:2px solid var(--calm)' : ''}">
+      <div class="row spread" style="gap:10px"><span><b>${x.em} ${esc(x.t)}</b>${x.id === sug.id && !hot ? ' <span class="small" style="color:var(--calm)">· Vorschlag</span>' : ''}</span>
+      <span class="small muted">${hot ? '✓ heute' : st.n ? st.n + '×' : st.n === 0 ? 'neu' : ''}</span></div>
+      <span class="small muted">${x.txt.length} Abschnitte · ${x.q.length} Fragen · ${x.cards.length} Karten</span></button>`; };
+  return `${head()}
+  <section class="card flat"><span class="small muted">${dt ? dt + ' Thema' + (dt === 1 ? '' : 'en') + ' heute geschafft. Weiter, solange du magst.' : 'Such dir aus, womit du anfängst. Du kannst beliebig viele Themen hintereinander machen.'}</span></section>
+  ${[1, 2, 3].map(s => { const xs = D.topics.filter(x => x.s === s); if (!xs.length) return '';
+    return `<h2 style="margin:16px 4px 2px;font-size:17px">${esc(STAGE[s])}</h2>${xs.map(row).join('')}`; }).join('')}
+  ${askList()}${plan()}${overview()}`;
 }
 
 function render() {
-  const topic = todaysTopic();
-  if (!topic) { app.innerHTML = head() + '<section class="card">Keine Themen geladen.</section>'; return; }
-  if (done(topic.id) && !STEP) {
-    app.innerHTML = `${head()}<section class="card"><div class="row spread"><b>${topic.em} ${esc(topic.t)}</b><span class="xp">✓ heute</span></div>
-      <span class="small muted">Die Karten liegen heute Abend in der Eule. Morgen kommt das nächste Thema.</span></section>
-      ${askList()}${plan()}${overview()}`;
-    return;
-  }
+  if (!D.topics.length) { app.innerHTML = head() + '<section class="card">Keine Themen geladen.</section>'; clock(false); return; }
+  const topic = CUR && TBY[CUR];
+  clock(!!topic);
+  if (!topic) { app.innerHTML = list(); return; }
   const n = topic.q.length;
   if (STEP === 0) {
-    app.innerHTML = `${head()}
+    app.innerHTML = `${head(1)}
     <section class="card"><span class="eyebrow">${topic.em} Thema ${esc(['', 'Grundlage', 'Methode', 'Projekt'][topic.s])}</span><h2 style="margin:4px 0">${esc(topic.t)}</h2>
       ${topic.txt.map(([h, t]) => `<h3 style="margin:14px 0 2px;font-size:16px">${esc(h)}</h3><p style="margin:0;line-height:1.6">${esc(t)}</p>`).join('')}</section>
     <section class="card"><span class="small muted">Erst lesen, dann ohne Nachschauen antworten. Das Abrufen aus dem Gedächtnis ist der Teil, der hängen bleibt.</span>
@@ -61,7 +94,7 @@ function render() {
     return;
   }
   if (STEP === 1) {
-    app.innerHTML = `${head()}<section class="card"><span class="eyebrow">${topic.em} ${esc(topic.t)} · Fragen</span>
+    app.innerHTML = `${head(1)}<section class="card"><span class="eyebrow">${topic.em} ${esc(topic.t)} · Fragen</span>
       <span class="small muted">Antworte laut oder tippe stichwortartig, dann aufdecken und ehrlich bewerten.</span></section>
     ${topic.q.map(([q, a], i) => `<section class="card"><b>${i + 1}. ${esc(q)}</b>
       <textarea class="input" data-a="${i}" rows="3" placeholder="Deine Antwort">${esc(ANS[i] || '')}</textarea>
@@ -73,9 +106,12 @@ function render() {
       <button class="btn primary" data-act="fin">Fertig für heute</button></section>`;
     return;
   }
-  app.innerHTML = `${head()}<section class="card" style="text-align:center"><span style="font-size:40px">🔬</span>
-    <h2>${esc(topic.t)} ✓</h2><span class="small muted">${topic.cards.length} Karten sind in der Eule. Deine Frage steht unten auf der Liste.</span>
-    <a class="btn primary" href="index.html">Zurück zu Echo</a></section>${askList()}${plan()}`;
+  const nx = D.topics.filter(x => !done(x.id)).sort((a, b) => (a.s - b.s) || 0)[0];
+  app.innerHTML = `${head(1)}<section class="card" style="text-align:center"><span style="font-size:40px">🔬</span>
+    <h2>${esc(topic.t)} ✓</h2><span class="small muted">${topic.cards.length} Karten sind in der Eule. Heute ${doneToday()} ${doneToday() === 1 ? 'Thema' : 'Themen'} geschafft.</span>
+    ${nx ? `<button class="btn primary" data-act="go" data-v="${nx.id}">Weiter: ${nx.em} ${esc(nx.t)}</button>` : ''}
+    <button class="btn" data-act="list">Themen ansehen</button>
+    <a class="btn" href="index.html" style="text-align:center;text-decoration:none">Zurück zu Echo</a></section>${askList()}${plan()}`;
 }
 
 function askList() {
@@ -100,9 +136,11 @@ function overview() {
 
 app.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
-  const a = b.dataset.act, topic = todaysTopic();
+  const a = b.dataset.act, topic = CUR && TBY[CUR];
   const grab = () => { app.querySelectorAll('[data-a]').forEach(t => { ANS[t.dataset.a] = t.value; }); const el = document.getElementById('ask'); if (el) ASK = el.value; };
-  if (a === 'toq') { STEP = 1; render(); return; }
+  if (a === 'go') { CUR = b.dataset.v; STEP = 0; ANS = {}; SHOW = {}; ASK = ''; render(); scrollTo(0, 0); return; }
+  if (a === 'list') { CUR = null; STEP = 0; ANS = {}; SHOW = {}; ASK = ''; render(); scrollTo(0, 0); return; }
+  if (a === 'toq') { STEP = 1; render(); scrollTo(0, 0); return; }
   if (a === 'show') { grab(); SHOW[b.dataset.i] = true; render(); return; }
   if (a === 'grade') { grab(); ANS['g' + b.dataset.i] = +b.dataset.v; render(); return; }
   if (a === 'fin') {
@@ -110,7 +148,7 @@ app.addEventListener('click', e => {
     const g = topic.q.map((_, i) => ANS['g' + i]).filter(x => x === 1).length;
     finish(topic, g);
     if (ASK.trim()) { C.asks.push({ d: today(), topic: topic.t, text: ASK.trim(), done: false }); save(); }
-    STEP = 2; ANS = {}; SHOW = {}; ASK = ''; render(); return;
+    STEP = 2; ANS = {}; SHOW = {}; ASK = ''; render(); scrollTo(0, 0); return;
   }
   if (a === 'askdone') { const k = +b.dataset.k; if (C.asks[k]) { C.asks[k].done = true; save(); } render(); return; }
 });

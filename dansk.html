@@ -97,6 +97,9 @@ function grade(da, g) {
   r.b = g === 0 ? 0 : Math.min(6, r.b + (g === 2 ? 1 : 0));
   const d = new Date(today()); d.setDate(d.getDate() + (g === 0 ? 1 : GAP[r.b] || 1));
   r.due = d.toISOString().slice(0, 10); r.seen = today(); save();
+  // 22.12.2026: Dänisch gehört zur Abendrunde — was nicht saß, fragt Eule morgen früh ab
+  if (g < 2 && window.EULE) { const w = (window.DANSK ? DANSK.w : []).find(x => x[0] === da);
+    if (w) EULE.push({ src: 'da', q: 'Dänisch: ' + w[1], a: w[0] + (w[2] ? ' (Aussprache etwa: ' + w[2] + ')' : ''), ref: w[0] }); }
 }
 function due() { const w = words(); return w.filter(x => { const r = S.w[x[0]]; return r && r.due && r.due <= today(); }); }
 function fresh() { const w = words(); return w.filter(x => !S.w[x[0]]); }
