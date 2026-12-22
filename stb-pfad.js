@@ -12,7 +12,7 @@ if (!document.getElementById('trk-css')) { const st = document.createElement('st
 const D = window.STB_PFAD;
 const CFG = Object.assign({ key: 'echo-stbpfad', title: '⚖️ StB-Pfad', short: 'StB-Pfad', back: 'index.html#games', backLabel: 'Spiele', xp: 'stbpfad', src: 'stb',
   dayMin: 30, extraCard: true, askTopic: 'Steuerrecht allgemein', sys: null, exam: null, examLabel: '', note: null, progress: null }, window.PFAD_CFG || {});
-const P = Object.assign({ done: {}, cards: {}, days: {}, boss: {}, notes: {}, cal: { n: 0, hit: 0, over: 0 }, caseLast: {}, qa: [], qcards: {} }, LS.get(CFG.key, {}));
+const P = Object.assign({ done: {}, cards: {}, days: {}, boss: {}, notes: {}, cal: { n: 0, hit: 0, over: 0 }, caseLast: {}, qa: [], qcards: {}, pod: { log: [] } }, LS.get(CFG.key, {}));
 const save = () => {
   const ms = D.ROADMAP.filter(m => (D.LESSONS[m.id] || []).length), cur = ms.find(m => D.LESSONS[m.id].some(l => !P.done[l.id])) || ms[ms.length - 1];
   const ls = D.LESSONS[cur.id], n = ls.filter(l => P.done[l.id]).length;
@@ -25,6 +25,42 @@ const LESSONS = []; for (const m of D.ROADMAP) for (const l of (D.LESSONS[m.id] 
 const LBY = Object.fromEntries(LESSONS.map(l => [l.id, l]));
 const doneL = () => LESSONS.filter(l => P.done[l.id]);
 for (const l of LESSONS) if (P.done[l.id]) for (const id of l.cards.map((_, i) => l.id + ':c' + i)) if (!P.cards[id]) P.cards[id] = { b: 0, due: new Date().toISOString().slice(0, 10), n: 0, lapses: 0 };
+
+/* ---------- gehoerte Podcasts (NotebookLM) ----------
+   Minuten werden als Lernzeit dieses Moduls gezaehlt (P.days[day].sec) und zusaetzlich als P.days[day].pod festgehalten,
+   damit sichtbar bleibt, welcher Teil gehoert und welcher gearbeitet wurde. Ein Thema wird nicht abgefragt:
+   die Zeit verteilt sich gleichmaessig auf die Themen des Pfades (bei vier Themen also je ein Viertel). */
+const POD_ON = /^echo-wiwi-/.test(CFG.key);
+const podLog = () => ((P.pod = P.pod || { log: [] }).log = P.pod.log || []);
+const podToday = () => podLog().filter(x => x.d === today()).reduce((a, x) => a + x.min, 0);
+const podTotal = () => podLog().reduce((a, x) => a + x.min, 0);
+const podTopics = () => D.ROADMAP.filter(m => (D.LESSONS[m.id] || []).length).length || 1;
+const podPerTopic = () => podTotal() / podTopics();
+function podAdd(min) {
+  min = Math.max(1, Math.min(600, Math.round(min)));
+  podLog().push({ d: today(), min });
+  const d = P.days[today()] || (P.days[today()] = { sec: 0, rev: 0 });
+  d.sec = (d.sec || 0) + min * 60; d.pod = (d.pod || 0) + min;
+  save(); gainXP(CFG.xp, min);
+  return min;
+}
+function podUndo() {
+  const l = podLog(); if (!l.length) return 0;
+  const last = l.pop(), d = P.days[last.d];
+  if (d) { d.sec = Math.max(0, (d.sec || 0) - last.min * 60); d.pod = Math.max(0, (d.pod || 0) - last.min); }
+  save(); return last.min;
+}
+function podCard() {
+  if (!POD_ON) return '';
+  const t = podToday(), tot = podTotal(), n = podTopics(), share = podPerTopic();
+  const pre = [10, 20, 30, 45];
+  return `<section class="card"><div class="row spread"><h3>\u{1F3A7} Podcast geh\u00f6rt</h3><span class="mono small muted">${t ? t + ' min heute' : 'heute noch nichts'}</span></div>
+    <span class="small muted">Folge geh\u00f6rt? Minuten eintragen \u2014 sie z\u00e4hlen als Lernzeit dieses Moduls. Das Thema brauchst du nicht anzugeben: Die Zeit verteilt sich gleichm\u00e4\u00dfig auf die ${n} Themen des Pfades (je ${n === 4 ? 'ein Viertel' : '1/' + n}).</span>
+    <div class="chips">${pre.map(m => `<button class="chip" data-act="pod" data-v="${m}">+${m} min</button>`).join('')}</div>
+    <div class="row" style="gap:8px"><input type="number" id="podmin" min="1" max="600" placeholder="Min." style="max-width:100px"><button class="btn" data-act="podadd">Eintragen</button></div>
+    ${tot ? `<div class="row spread"><span class="small muted">Insgesamt ${hmPod(tot)} geh\u00f6rt \u00b7 rechnerisch ${share.toFixed(share < 10 ? 1 : 0).replace('.', ',')} min je Thema</span><button class="link small" data-act="podundo" style="background:none;border:0;cursor:pointer;font:inherit;color:var(--muted)">\u21ba letzter Eintrag</button></div>` : ''}</section>`;
+}
+const hmPod = min => min >= 60 ? Math.floor(min / 60) + ' h ' + (min % 60 ? (min % 60) + ' min' : '') : min + ' min';
 
 /* ---------- cards ---------- */
 // context line for Eule cards (07.12.2026: "Was hemmt den Ablauf?" alone was ambiguous): path, lesson title, norms
@@ -239,7 +275,7 @@ function viewHome() {
   const h = hoursTotal(), cal = P.cal.n >= 5 ? Math.round(P.cal.hit / P.cal.n * 100) + ' %' : '–';
   const bosses = D.ROADMAP.filter(m => D.BOSS[m.id] && (D.LESSONS[m.id] || []).length && D.LESSONS[m.id].every(l => P.done[l.id])).sort((a, b) => !!P.boss[a.id] - !!P.boss[b.id]);
   const modRow = m => { const ls = D.LESSONS[m.id] || [], n = ls.filter(l => P.done[l.id]).length, cur = m.id === m0.id;
-    return `<div class="mod${ls.length ? '' : ' lock'}"><span class="big">${m.em}</span><div class="stack" style="gap:0;min-width:0"><b>${esc(m.n)}</b><span class="small muted">${m.w ? 'Woche ' + m.w + ' · ' : ''}${esc(m.goal)}</span>${!cur && ls.length ? `<details style="margin-top:4px"><summary class="small muted">${ls.length} Lektionen ansehen</summary><div class="stack" style="gap:2px;margin-top:6px">${ls.map((l, i) => `<a class="small" href="#l-${l.id}" style="color:${P.done[l.id] ? 'var(--ink)' : 'var(--muted)'};text-decoration:none">${P.done[l.id] ? lvDots(l) : '○'} ${i + 1}. ${esc(l.t)}</a>`).join('')}</div></details>` : ''}${cur && ls.length ? `<div class="stack" style="gap:2px;margin-top:6px">${ls.map((l, i) => `<a class="small" href="#l-${l.id}" style="color:${P.done[l.id] ? 'var(--ink)' : 'var(--muted)'};text-decoration:none">${P.done[l.id] ? lvDots(l) : '○'} ${i + 1}. ${esc(l.t)}</a>`).join('')}${D.BOSS[m.id] ? `<span class="small" style="color:${P.boss[m.id] ? 'var(--ink)' : 'var(--muted)'}">${P.boss[m.id] ? '🏆' : '🔒'} Abschlussfall: ${esc(D.BOSS[m.id].t)}</span>` : ''}</div>` : ''}</div><span class="mono small muted">${ls.length ? n + '/' + ls.length : 'bald'}</span></div>`; };
+    return `<div class="mod${ls.length ? '' : ' lock'}"><span class="big">${m.em}</span><div class="stack" style="gap:0;min-width:0"><b>${esc(m.n)}</b><span class="small muted">${m.w ? 'Woche ' + m.w + ' · ' : ''}${esc(m.goal)}${POD_ON && podTotal() && ls.length ? ' · \u{1F3A7} ' + Math.round(podPerTopic()) + ' min' : ''}</span>${!cur && ls.length ? `<details style="margin-top:4px"><summary class="small muted">${ls.length} Lektionen ansehen</summary><div class="stack" style="gap:2px;margin-top:6px">${ls.map((l, i) => `<a class="small" href="#l-${l.id}" style="color:${P.done[l.id] ? 'var(--ink)' : 'var(--muted)'};text-decoration:none">${P.done[l.id] ? lvDots(l) : '○'} ${i + 1}. ${esc(l.t)}</a>`).join('')}</div></details>` : ''}${cur && ls.length ? `<div class="stack" style="gap:2px;margin-top:6px">${ls.map((l, i) => `<a class="small" href="#l-${l.id}" style="color:${P.done[l.id] ? 'var(--ink)' : 'var(--muted)'};text-decoration:none">${P.done[l.id] ? lvDots(l) : '○'} ${i + 1}. ${esc(l.t)}</a>`).join('')}${D.BOSS[m.id] ? `<span class="small" style="color:${P.boss[m.id] ? 'var(--ink)' : 'var(--muted)'}">${P.boss[m.id] ? '🏆' : '🔒'} Abschlussfall: ${esc(D.BOSS[m.id].t)}</span>` : ''}</div>` : ''}</div><span class="mono small muted">${ls.length ? n + '/' + ls.length : 'bald'}</span></div>`; };
   return `<div class="topbar">${back(CFG.back)}<button class="link" data-act="ask" style="background:none;border:0;cursor:pointer;font:inherit;color:var(--calm)">❓ Frage</button></div>
   <header class="stack" style="gap:4px"><span class="eyebrow">${esc(r.name)}${r.next ? ' · nächster Rang bei ' + r.next[0] + ' sicheren Karten' : ''}</span><h1>${CFG.title}</h1>${CFG.exam ? `<span class="small" style="color:var(--gold)">📅 ${esc(CFG.examLabel)} in ${examDays()} Tagen</span>` : ''}</header>
   <section class="card" style="border:2px solid var(--calm)"><div class="row spread"><h3>Heute</h3><span class="mono" style="font-size:20px;font-weight:600">⏱ ${mmss(sec)}</span></div>
@@ -248,6 +284,7 @@ function viewHome() {
     ${sec >= CFG.dayMin * 60 && !due ? '<div class="ans" style="text-align:center"><b>🎉 Tagesziel geschafft.</b><br><span class="small">Der Rest des Tages gehört dir. Alles Weitere ist freiwillig.</span></div>' : ''}
     ${focusPct() != null ? `<span class="small muted">Fokus heute ${focusPct()} %${focusPct() < 80 ? ' · viele Antworten sehr schnell aufgedeckt' : ''}${(dayRec().combo || 0) >= 3 ? ' · beste Serie 🔥' + dayRec().combo : ''}</span>` : ''}
     <button class="btn ${sec >= CFG.dayMin * 60 && !due ? '' : 'primary big'}" data-act="today">${sec >= CFG.dayMin * 60 && !due ? 'Freiwillig weiter' : minToday() ? 'Weitermachen' : 'Starten'}</button></section>
+  ${podCard()}
   <section class="card"><div class="row" style="justify-content:space-around;text-align:center">
     <div class="stack" style="gap:0"><b style="font-size:24px">🔥 ${st}</b><span class="small muted">Tage am Stück${P.freeze ? ' · ' + '❄️'.repeat(P.freeze) : ''}</span></div>
     <div class="stack" style="gap:0"><b style="font-size:24px">${mastered()}</b><span class="small muted">Karten sitzen</span></div>
@@ -772,6 +809,9 @@ app.addEventListener('click', e => {
     (P.exams || (P.exams = {}))[e.id] = [...((P.exams || {})[e.id] || []), { d: today(), pts, max }];
     EX.weak = weak; EX.phase = 'done'; act(); save(); gainXP(CFG.xp, Math.round(pts * 2) + 100); toast('+' + (Math.round(pts * 2) + 100) + ' XP'); render(); return;
   }
+  if (a === 'pod') { const m = podAdd(+b.dataset.v); toast(`\u{1F3A7} ${m} min eingetragen`); render(); return; }
+  if (a === 'podadd') { const el = document.getElementById('podmin'); const v = parseInt(el && el.value, 10) || 0; if (!v) { toast('Minuten eintragen'); return; } const m = podAdd(v); toast(`\u{1F3A7} ${m} min eingetragen`); render(); return; }
+  if (a === 'podundo') { const m = podUndo(); toast(m ? `${m} min zur\u00fcckgenommen` : 'Nichts einzutragen'); render(); return; }
   if (a === 'resetday') { if (!RESET) { RESET = true; render(); setTimeout(() => { RESET = false; if (!SS) render(); }, 4000); return; } RESET = false; const d = P.days[today()]; if (d) { d.sec = 0; save(); } toast('Zeit für heute auf 0:00'); render(); return; }
   if (a === 'home') { e.preventDefault(); SS = null; history.replaceState(null, '', location.pathname); save(); render(); return; }
   if (a === 'today') { startToday(); return; }
