@@ -2884,6 +2884,8 @@ const HABITS = [
     ok: (dd, G) => ((G.days || {})[dd] || {}).dansk >= 1 },
   { id: 'es', em: '🇪🇸', t: 'Spanisch', sub: '10 min', c: '#E8C547', from: '2026-12-22',
     ok: dd => { const r = ((LS.get('echo-es', null) || {}).days || {})[dd] || {}; return !!(r.vok || r.gram || r.ia); } },
+  { id: 'medit', em: '🧘', t: 'Meditation oder Wertearbeit', sub: 'täglich', c: '#B8A1E8',
+    ok: dd => ((LS.get('echo-kompass', null) || {}).steps || []).some(x => x.date === dd) },
   { id: 'hinge', em: '💚', t: 'Hinge nur 18–19 Uhr, draußen', sub: '30 min', c: '#E86BA8', manual: true, from: '2026-12-22',
     ok: dd => !!((hLog().log || {}).hinge || {})[dd] },
   { id: 'handy', em: '📵', t: 'Handy nach Plan', sub: 'unter 1 h', c: '#FF6A3D',
@@ -2892,6 +2894,9 @@ const HABITS = [
       return (pd.list || []).some(c => c.start <= dd && dd <= c.end && (c.days || {})[dd] && (c.days || {})[dd].box); } },
 ];
 const hActive = (h, dd) => dd >= (h.from || HSTART) && (!h.to || dd <= h.to);
+/* Jede Spur lässt sich zusätzlich von Hand abhaken — erledigt zählt auch, wenn es außerhalb von Echo lief. */
+const hManual = (id, dd) => !!((hLog().log || {})[id] || {})[dd];
+for (const h of HABITS) { const auto = h.ok; h.ok = (dd, G) => hManual(h.id, dd) || auto(dd, G); }
 function habitMonth() {
   const td = today(), m = HGM || td.slice(0, 7);
   const y = +m.slice(0, 4), mo = +m.slice(5, 7);
@@ -2941,8 +2946,9 @@ function habitGrid(inner) {
     <div class="stack" style="gap:5px;margin-top:4px">
       ${HABITS.map(h => { const st = H.stat[h.id]; if (!st.of) return '';
         const on = h.ok(today(), H.G);
+        const man = hManual(h.id, today());
         return `<div class="row spread" style="gap:8px"><span class="small"><i class="hdot" style="background:${h.c}"></i> ${h.em} ${esc(h.t)} <span class="muted">· ${esc(h.sub || '')}</span></span>
-          <span class="row" style="gap:6px">${h.manual ? `<button class="chip" data-act="hmark" data-v="${h.id}" style="padding:1px 8px">${on ? '✓ heute' : 'heute?'}</button>` : ''}<span class="small muted mono">${st.n}/${st.of}</span></span></div>`; }).join('')}
+          <span class="row" style="gap:6px"><button class="chip" data-act="hmark" data-v="${h.id}" style="padding:1px 8px;${on && !man ? 'opacity:.45' : ''}">${on ? '✓' : 'heute?'}</button><span class="small muted mono">${st.n}/${st.of}</span></span></div>`; }).join('')}
     </div>
     <span class="small muted">${de ? 'Ein Streifen je Gewohnheit, volles Quadrat heißt: an dem Tag alles durchgezogen.' : 'One stripe per habit; a full square means everything done that day.'}</span>`;
   return inner ? body : `<section class="card">${body}</section>`;
@@ -3427,11 +3433,13 @@ if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListen
   // Standing goals: added once to every week (the current one when Echo opens), unless that week already has a goal for them.
   // Deleting one in a week keeps it deleted for that week; the next week gets it again.
   {
-    const STANDING = [[/StB|Steuerberat/i, '+ ⚖️ StB-Pfad · 30 min täglich'], [/Eule/i, '+ 🦉 Eule-Abendrunde · täglich 3 × 5 min (Spanisch, StB, Medizin/Psychologie)'], ...(weekStart() >= '2026-11-30' && weekStart() <= '2026-12-28' ? [[/Videos nach Plan/i, '+ 🎬 Videos nach Plan · täglich']] : []),
-      [/\bNM\b|Nutrition/i, '+ 🥗 NM · 30 min täglich'], [/Meditation/i, '+ 🧘 Meditation oder 🧭 Wertearbeit · täglich'], [/WiWi/i, '+ 🎓 WiWi · 20 min täglich'], [/Aktienbriefing/i, '📈 Aktienbriefing gelesen [Samstag]'],
-      [/🫀/, '+ 🫀 Kardio-Vorbereitung · 30 min täglich'], [/Dänisch/i, '+ 🇩🇰 Dänisch · 10 min täglich'], [/🇪🇸 Spanisch/, '+ 🇪🇸 Spanisch · 10 min täglich'], [/🧠 Medizin/, '+ 🧠 Medizin & Psychologie · täglich'],
-      ...(weekStart() <= '2027-02-01' ? [[/Kalundborg/i, '+ 🧫 Kalundborg · 30 min täglich']] : [])];
+    const STANDING = [[/Aktienbriefing/i, '📈 Aktienbriefing gelesen [Samstag]']]; // Tägliches lebt seit 22.12.2026 im Plan-Tab, nicht mehr hier
     const wk = weekStart(), sf = 'echo-standing2-' + wk;
+    { const w = S.goals[wk], f10 = 'echo-standing10-' + wk; // 22.12.2026: Dailies sind in den Plan-Tab gewandert
+      if (!LS.get(f10, false)) { if (w) { const was = w.items.length;
+          w.items = w.items.filter(x => !/täglich|Videos nach Plan/i.test(x.text));
+          if (w.items.length !== was) await DB.put('goals', w); }
+        LS.set(f10, true); } }
     { const w = S.goals[wk], f9 = 'echo-standing9-' + wk; // 21.12.2026: Kardio, Kalundborg und Medizin/Psychologie als eigene Tagesziele, WiWi täglich statt wöchentlich
       if (!LS.get(f9, false)) { if (w) { let ch = false; for (const x of w.items) if (/WiWi/i.test(x.text) && /2 h/.test(x.text)) { x.text = '🎓 WiWi · 20 min täglich'; ch = true; } if (ch) await DB.put('goals', w); }
         LS.set(sf, false); LS.set(f9, true); } }
