@@ -1,0 +1,433 @@
+klokken|die Uhr; um … Uhr
+ord|Wort
+langsommere|langsamer
+kaffe|Kaffee
+sjældent|selten
+ordet|das Wort
+lettere|leichter
+peger|zeigt, weist (pege)
+cyklen|das Fahrrad
+betyder|bedeutet (betyde)
+kop|Tasse
+oplysninger|Informationen, Angaben
+mønsteret|das Muster
+beslutning|Entscheidung
+effekten|die Wirkung
+hensyn|Rücksicht
+studerende|Studierende(r)
+forklaringen|die Erklärung
+konsonanter|Konsonanten
+daglig|täglich
+lyder|klingt (lyde)
+grund|Grund
+ordene|die Wörter
+deltagere|Teilnehmer
+forskellen|der Unterschied
+effekt|Wirkung
+vej|Weg
+aftenen|der Abend
+morgenen|der Morgen
+sætning|Satz
+koster|kostet (koste)
+systemet|das System
+forhånd|im Voraus (på forhånd)
+bygget|gebaut (bygge)
+fejl|Fehler
+modstanden|der Widerstand
+debatten|die Debatte
+afgør|entscheidet (afgøre)
+tallet|die Zahl
+signal|Signal
+tal|Zahl(en)
+spørgsmålet|die Frage
+undervejs|unterwegs
+bære|tragen
+vanskeligt|schwierig
+indholdet|der Inhalt
+læsningen|das Lesen
+industrielle|industrielle
+enkel|einfach
+kraftværk|Kraftwerk
+medicinalfirma|Pharmaunternehmen
+overskudsvarmen|die Abwärme
+opvarmer|heizt (opvarme)
+gips|Gips
+røgrensningen|die Rauchgasreinigung
+gipsplader|Gipsplatten
+slam|Schlamm
+gødning|Dünger
+markerne|die Felder
+anlægget|die Anlage
+modellen|das Modell
+personligt|persönlich
+blødes|werden weicher (bløde op)
+forsvinder|verschwindet (forsvinde)
+endelser|Endungen
+sluges|werden verschluckt (sluge)
+smelter|schmilzt, verschmilzt
+lyd|Laut, Klang
+dertil|dazu
+strubelyd|Kehlkopflaut
+skille|trennen
+svenske|schwedische
+trøsten|der Trost
+vænner|gewöhnt (vænne sig)
+mønstrene|die Muster
+plads|Platz
+tilskuddet|das Präparat, der Zuschuss
+forbedre|verbessern
+fordelte|verteilte (fordele)
+deltagerne|die Teilnehmer
+fjerde|vierte
+betød|bedeutete (betyde)
+vejleder|Betreuer(in)
+sagde|sagte (sige)
+artiklen|der Artikel
+offentliggjort|veröffentlicht
+nulvirkning|Nullwirkung
+tilsammen|zusammen
+sparede|ersparte (spare)
+blinde|blinde
+janteloven|das Jantegesetz
+stammer|stammt (stamme)
+løntilbageholdenhed|Lohnzurückhaltung
+skolekultur|Schulkultur
+afløst|abgelöst
+præstationskultur|Leistungskultur
+karakterer|Noten; Charaktere
+karriere|Karriere
+bygger|baut; beruht (bygge på)
+stiller|stellt (stille)
+dygtig|tüchtig, gut
+vejret|das Wetter
+hjemme|zu Hause
+simpel|einfach
+pastaret|Nudelgericht
+glas|Glas
+vin|Wein
+gik|ging (gå)
+lang|lang
+weekend|Wochenende
+ondt|Schmerz (have ondt i)
+halv|halb
+venteværelset|das Wartezimmer
+hvornår|wann
+feber|Fieber
+alvorligt|ernst
+hvile|ruhen, sich ausruhen
+værre|schlimmer
+weekenden|das Wochenende
+laboratoriet|das Labor
+begyndelsen|der Anfang
+forstod|verstand (forstå)
+kollegers|der Kollegen
+slugte|verschluckte (sluge)
+endelserne|die Endungen
+udlændinge|Ausländer
+situation|Situation
+travlhed|Hektik, Geschäftigkeit
+hel|ganz
+aften|Abend
+sidst|zuletzt (til sidst)
+treogtyve|dreiundzwanzig
+bor|wohnt (bo)
+svært|schwer, schwierig
+disken|der Tresen
+smiler|lächelt (smile)
+kaffen|der Kaffee
+femoghalvtreds|fünfundfünfzig
+eftermiddagen|der Nachmittag
+fjernsyn|Fernsehen
+længe|lange
+hovedbanegård|Hauptbahnhof
+automaten|der Automat
+toogtyve|zweiundzwanzig
+halvanden|anderthalb
+marker|Felder
+pladsen|der Platz
+ankommer|kommt an (ankomme)
+højeste|höchste
+skattetryk|Steuerquote, Steuerlast
+delvis|teilweise
+gennemsigtigheden|die Transparenz
+skattemappen|das Steuerportal
+automatik|Automatik
+individuelle|individuelle
+opgørelser|Aufstellungen
+kritikere|Kritiker
+borgerne|die Bürger
+passive|passiv
+udfyldt|ausgefüllt
+reglerne|die Regeln
+færre|weniger (Anzahl)
+havvindmøllepark|Offshore-Windpark
+begrænset|begrenzt
+teknologien|die Technologie
+placeringen|der Standort
+godkende|genehmigen
+projekterne|die Projekte
+udsigt|Aussicht
+støj|Lärm
+faldende|fallende
+huspriser|Hauspreise
+energiselskaberne|die Energieunternehmen
+overskuddet|der Gewinn, Überschuss
+andel|Anteil
+udbydes|wird angeboten
+beboere|Bewohner
+nærheden|die Nähe
+fænomenet|das Phänomen
+procesretfærdighed|Verfahrensgerechtigkeit
+ulempe|Nachteil
+indflydelse|Einfluss
+beslutningen|die Entscheidung
+teknisk|technisch
+fulgte|folgte, begleitete (følge)
+indarbejde|einarbeiten, aufbauen
+gennemsnittet|der Durchschnitt
+handlingen|die Handlung
+føltes|fühlte sich an (føles)
+automatisk|automatisch
+spredningen|die Streuung
+enorm|enorm
+knyttede|knüpfte (knytte)
+fast|fest
+morgenkaffen|der Morgenkaffee
+låser|schließt ab (låse)
+nåede|erreichte (nå)
+automatikken|die Automatik
+hurtigere|schneller
+satsede|setzte auf (satse)
+glemt|vergessen
+målbar|messbar
+beroligende|beruhigend
+viljestyrken|die Willenskraft
+tydeligt|deutlich
+signalet|das Signal
+skridt|Schritt
+handling|Handlung
+teknik|Technik
+miljøforvaltning|Umweltverwaltung
+vedrørende|bezüglich
+parkering|Parken
+havnegade|Hafenstraße (Straßenname)
+fremgår|geht hervor (fremgå)
+beboerlicenser|Anwohnerlizenzen
+bortfalder|entfallen (bortfalde)
+opmærksom|aufmerksam
+beboerne|die Bewohner
+alternative|alternative
+pladser|Plätze
+betragtning|Betrachtung (tage i betragtning = berücksichtigen)
+anmoder|ersucht, beantragt (anmode)
+genovervejes|wird überdacht
+subsidiært|hilfsweise
+fastsættes|wird festgesetzt
+overgangsperiode|Übergangsfrist
+rådighed|Verfügung (stå til rådighed)
+venlig|freundlich
+hilsen|Gruß
+toppen|die Spitze
+målinger|Messungen
+almindelighed|Allgemeinheit (i almindelighed = im Allgemeinen)
+kuriositet|Kuriosität
+sænker|senkt (sænke)
+transaktionsomkostningerne|die Transaktionskosten
+kortere|kürzer
+kontrollen|die Kontrolle
+håndværker|Handwerker
+forudbetaling|Vorauszahlung
+økonomer|Ökonomen
+betydelig|erheblich
+nordiske|nordische
+tilskrives|wird zugeschrieben
+estimaterne|die Schätzungen
+behæftet|behaftet
+årsagsretningen|die Wirkungsrichtung
+velfærdsstaten|der Wohlfahrtsstaat
+overhovedet|überhaupt
+bygge|bauen
+forsigtigt|vorsichtig
+tilfredsstiller|stellt zufrieden
+parterne|die Parteien
+observationsdata|Beobachtungsdaten
+fristelsen|die Versuchung
+populationen|die Population
+træder|tritt (træde)
+uskyldigt|unschuldig
+litteraturen|die Literatur
+forskerens|des Forschers
+frihedsgrader|Freiheitsgrade
+veldokumenteret|gut belegt
+redelige|redliche
+signifikante|signifikante
+træffe|treffen
+modtrækket|das Gegenmittel
+mistillid|Misstrauen
+bindinger|Bindungen
+forhåndsregistrering|Vorabregistrierung
+analyseplan|Analyseplan
+tilgængelige|zugängliche
+skelnen|Unterscheidung
+bekræftende|bestätigend
+udforskende|erkundend
+svag|schwach
+forskningsfelt|Forschungsfeld
+afstanden|der Abstand
+skrift|Schrift
+usædvanlig|ungewöhnlich
+svækkes|werden geschwächt
+systematisk|systematisch
+lenition|Lenition (Konsonantenschwächung)
+bløde|weiche
+vokal|Vokal
+lærende|Lernende(r)
+skriftbilledet|das Schriftbild
+omvendt|umgekehrt
+ordstillingen|die Wortstellung
+stram|streng, straff
+ordforrådet|der Wortschatz
+overskueligt|überschaubar
+praktiske|praktische
+lyttetræning|Hörtraining
+læsetræning|Lesetraining
+rækkefølge|Reihenfolge
+strider|widerspricht (stride mod)
+lærebøger|Lehrbücher
+bestille|bestellen
+genkende|wiedererkennen
+redegøre|darlegen
+dernæst|danach
+præsentere|vorstellen
+sammenlignelige|vergleichbare
+tværs|quer (på tværs af = über … hinweg)
+anvendt|angewendet
+protokol|Protokoll
+enheder|Einheiten
+datagrundlag|Datengrundlage
+sammenlignes|werden verglichen
+metodisk|methodisch
+målingerne|die Messungen
+foretaget|vorgenommen (foretage)
+introducerer|führt ein
+variation|Variation
+kvartal|Quartal
+forsigtig|vorsichtig
+tallene|die Zahlen
+tyder|deutet hin (tyde på)
+foreslår|schlägt vor (foreslå)
+gentager|wiederholt (gentage)
+målingen|die Messung
+træffes|wird getroffen
+omlægning|Umstellung
+eksportvare|Exportware
+eksportvarer|Exportwaren
+tabt|verloren
+stearinlys|Kerzen
+uldsokker|Wollsocken
+indretningsbudget|Einrichtungsbudget
+fremmest|vorderst (først og fremmest = vor allem)
+mildt|mild
+forpligtende|verpflichtend
+undlader|unterlässt (undlade)
+emner|Themen
+ødelægge|zerstören
+rummer|enthält (rumme)
+begrebet|der Begriff
+autoritær|autoritär
+kerne|Kern
+antropologen|der Anthropologe
+beskrevet|beschrieben
+bryder|bricht (bryde)
+insistere|bestehen auf
+ubehagelig|unangenehm
+norm|Norm
+formuleret|formuliert
+modstår|widersteht (modstå)
+begreb|Begriff
+stavelser|Silben
+anses|wird angesehen
+indgået|geschlossen (indgå)
+mundtligt|mündlich
+udgangspunktet|der Ausgangspunkt
+formfrihed|Formfreiheit
+skriftlig|schriftlich
+aftalelovens|des Vertragsgesetzes
+principper|Prinzipien
+hertil|hierzu (hertil kommer = hinzu kommt)
+bevisbyrden|die Beweislast
+påhviler|obliegt (påhvile)
+påberåber|beruft sich (påberåbe sig)
+foreliggende|vorliegend
+fremlagt|vorgelegt
+dokumentation|Dokumentation
+parternes|der Parteien
+forklaringer|Erklärungen
+endvidere|ferner
+retspraksis|Rechtsprechung
+skærper|verschärft (skærpe)
+bevisets|des Beweises
+gældende|geltend (gøre gældende)
+medmindre|es sei denn
+fremkommer|kommt hinzu, tritt hervor
+eksempelvis|beispielsweise
+korrespondance|Korrespondenz
+understøtter|stützt (understøtte)
+ene|eine (den ene = die eine)
+parts|Partei- (den ene parts = der einen Partei)
+boet|gewohnt (bo)
+opdager|entdeckt (opdage)
+bærer|trägt (bære)
+information|Information
+blødt|weich
+placerer|verortet (placere)
+taleren|der Sprecher
+geografisk|geografisch
+korrekt|korrekt
+afslører|verrät (afsløre)
+tilflyttede|der Zugezogene
+sociolingvistikken|die Soziolinguistik
+kortlagt|kartiert
+detaljer|Details
+regionale|regionale
+forsvundet|verschwunden
+hastighed|Geschwindigkeit
+bredt|breit; hat sich ausgebreitet
+uformel|informell
+standard|Standard
+paradoksalt|paradoxerweise
+bevidstheden|das Bewusstsein
+dialekt|Dialekt
+dialekterne|die Dialekte
+forsvandt|verschwanden (forsvinde)
+dyrker|pflegt (dyrke)
+miste|verlieren
+voksen|erwachsen
+praktisk|praktisch
+danskere|Dänen
+læsning|Lesen
+øver|übt (øve)
+langsomme|langsame
+skimmer|überfliegt (skimme)
+nøgleord|Schlüsselwort
+referere|referieren
+hængende|hängend (blive hængende = hängen bleiben)
+fremmedsprog|Fremdsprache
+uventet|unerwartet
+gevinst|Gewinn
+modersmålet|die Muttersprache
+glider|gleitet (glide)
+blikket|der Blick
+tvinges|wird gezwungen
+mærke|spüren, merken
+ordbog|Wörterbuch
+fornemmelsen|das Gefühl, die Ahnung
+teksten|der Text
+trøst|Trost
+halvt|halb
+øvelse|Übung
+tempo|Tempo
+irritere|irritieren, nerven
+gymnasieelev|Gymnasiast
+langsomheden|die Langsamkeit
+mangel|Mangel
