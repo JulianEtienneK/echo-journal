@@ -61,6 +61,7 @@ details summary{cursor:pointer;font-weight:700}
 <script src="sr.js"></script>
 <script src="lernuhr.js"></script>
 <script src="nl-data.js"></script>
+<script src="nl-freq.js"></script>
 <script src="nl-gram.js"></script>
 <script src="nl-saetze.js"></script>
 <script>
@@ -70,6 +71,12 @@ details summary{cursor:pointer;font-weight:700}
    Speicher 'echo-nl' = { w:{nl:{ef,rep,ivl,due}}, days:{'YYYY-MM-DD':{hear,cards,build}}, i:0 } */
 'use strict';
 const D = window.NL, KEY = 'echo-nl';
+/* Nach dem thematischen Grundstock kommen die häufigsten Wörter des Korpus — in dieser Reihenfolge
+   werden neue Karten gezogen. Dubletten bleiben draußen. */
+(function () {
+  const F = window.NL_F || [], have = new Set(D.w.map(x => x[0]));
+  for (const x of F) if (!have.has(x[0])) { have.add(x[0]); D.w.push(x); }
+})();
 const PH = [['2027-01-31', 1, 'Klang & Verständigung'], ['2027-03-15', 2, 'Alltag & Reise'], ['9999', 3, 'Arbeit & Meinung']];
 const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 const load = () => { try { return Object.assign({ w: {}, days: {}, i: 0 }, JSON.parse(localStorage[KEY] || '{}')); } catch (e) { return { w: {}, days: {}, i: 0 }; } };

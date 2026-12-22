@@ -61,6 +61,7 @@ details summary{cursor:pointer;font-weight:700}
 <script src="sr.js"></script>
 <script src="lernuhr.js"></script>
 <script src="dansk-data.js"></script>
+<script src="dansk-freq.js"></script>
 <script src="dansk-gram.js"></script>
 <script src="dansk-saetze.js"></script>
 <script>
@@ -70,6 +71,12 @@ details summary{cursor:pointer;font-weight:700}
    Speicher 'echo-dansk' = { w:{da:{b,due}}, days:{'YYYY-MM-DD':{hear,cards,build}}, i:0 } */
 'use strict';
 const D = window.DANSK, KEY = 'echo-dansk';
+/* Nach dem thematischen Grundstock kommen die häufigsten Wörter des Korpus — in dieser Reihenfolge
+   werden neue Karten gezogen. Dubletten bleiben draußen. */
+(function () {
+  const F = window.DANSK_F || [], have = new Set(D.w.map(x => x[0]));
+  for (const x of F) if (!have.has(x[0])) { have.add(x[0]); D.w.push(x); }
+})();
 const EVENT = '2027-02-05', PH = [['2026-12-31', 1, 'Klang & Höflichkeit'], ['2027-01-20', 2, 'Alltag & Reise'], ['9999', 3, 'Konferenz & Smalltalk']];
 const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 const load = () => { try { return Object.assign({ w: {}, days: {}, i: 0 }, JSON.parse(localStorage[KEY] || '{}')); } catch (e) { return { w: {}, days: {}, i: 0 }; } };
