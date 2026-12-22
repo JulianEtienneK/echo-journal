@@ -39,7 +39,7 @@
   --rec: #FF7647; --rec-soft: rgba(255,118,71,.15); --calm: #3DC2AD; --calm-soft: rgba(61,194,173,.14);
   --gold: #E5B84C; --gold-soft: rgba(229,184,76,.15);
   --shadow: 0 1px 0 rgba(255,255,255,.05) inset, 0 18px 40px rgba(0,0,0,.45);
-  --glass: saturate(140%) blur(18px); --amb: .9;
+  --glass: saturate(140%) blur(18px); --amb: 1;
   color-scheme: dark;
 } }
 :root[data-theme="dark"] {
@@ -47,13 +47,12 @@
   --rec: #FF7647; --rec-soft: rgba(255,118,71,.15); --calm: #3DC2AD; --calm-soft: rgba(61,194,173,.14);
   --gold: #E5B84C; --gold-soft: rgba(229,184,76,.15);
   --shadow: 0 1px 0 rgba(255,255,255,.05) inset, 0 18px 40px rgba(0,0,0,.45);
-  --glass: saturate(140%) blur(18px); --amb: .9;
+  --glass: saturate(140%) blur(18px); --amb: 1;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
-#amb { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -2; opacity: var(--amb); pointer-events: none;
-  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 46%, transparent 92%); mask-image: linear-gradient(180deg, #000 0%, #000 46%, transparent 92%); }
+#amb { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -2; opacity: var(--amb); pointer-events: none; }
 body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background: radial-gradient(120% 52% at 50% -8%, var(--calm-soft), transparent 62%), radial-gradient(80% 36% at 86% 4%, var(--gold-soft), transparent 70%); }
 body {
@@ -3565,7 +3564,7 @@ if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListen
   }
 })();
 </script>
-<script src="scene.js" defer></script>
+<script src="bg.js" defer></script>
 <script>
 /* Ambiente: die prozedurale Szene läuft nur im dunklen Theme und nur, wenn die Seite sichtbar ist.
    Ohne scene.js bleibt der Verlauf aus body::before stehen — die Oberfläche funktioniert auch dann. */
@@ -3574,8 +3573,8 @@ if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListen
   const want = () => getComputedStyle(document.documentElement).getPropertyValue('--amb').trim() !== '0';
   const sync = () => {
     const cv = document.getElementById('amb');
-    if (!cv || !window.initScene) return;
-    if (want() && !stop) stop = initScene(cv, { hue: 168, fps: 18, speed: .55, horizon: .78 });
+    if (!cv || !window.initEchoBg) return;
+    if (want() && !stop) stop = initEchoBg(cv, { fps: 24, speed: 1, intensity: 1, warm: .5 });
     else if (!want() && stop) { stop(); stop = null; cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); }
   };
   addEventListener('load', sync);
