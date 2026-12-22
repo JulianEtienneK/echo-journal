@@ -385,6 +385,14 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 2px 0; width: 100%; }
 @keyframes hswirl { from { transform: rotate(0deg) scale(1.25); } to { transform: rotate(360deg) scale(1.25); } }
 .hcell.hfull .hnum { color: #fff; font-weight: 800; text-shadow: 0 1px 3px rgba(0,0,0,.75), 0 0 14px rgba(140,255,235,.6); }
 .hcell.hfull .hseg { display: none; }
+/* Starker Tag: derselbe Nebel, aber gedämpft und hinter den Wellenbändern */
+.hcell.hstrong { background:
+    radial-gradient(58% 46% at 30% 26%, rgba(110,245,220,.5), rgba(110,245,220,0) 70%),
+    radial-gradient(64% 52% at 74% 72%, rgba(150,120,255,.45), rgba(150,120,255,0) 72%),
+    conic-gradient(from 200deg at 48% 52%, #07231f, #0e2847, #241540, #07231f); }
+.hcell.hstrong .hseg i:not(.leer) { opacity: .92; }
+.hcell.hstrong .hseg i.leer { background: rgba(255,255,255,.07); }
+:root[data-theme="dark"] .hcell.hstrong { box-shadow: 0 0 10px rgba(80,220,200,.22), inset 0 0 0 1px rgba(255,255,255,.1); }
 .hcell.htoday { outline: 2px solid var(--ink); outline-offset: 1px; }
 .hcell .hnum { position: relative; z-index: 20; font-size: 13px; font-weight: 600; color: var(--ink); opacity: .85; text-shadow: 0 1px 2px rgba(0,0,0,.55); }
 .hrow { border-radius: 10px; padding: 3px 8px; margin: 0 -8px; transition: background .25s, box-shadow .25s; }
@@ -3035,6 +3043,9 @@ function habitCell(c) {
   if (!c) return '<div></div>';
   if (!c.act.length) return `<div class="hcell" style="opacity:.25"><span class="hnum">${c.k}</span></div>`;
   const all = c.past && c.done.length === c.act.length;
+  /* Ein voller Tag ist mit elf Spuren selten — deshalb bekommt auch ein starker Tag (drei Viertel)
+     schon den Nebel, nur schwächer und mit den Wellen davor. Sonst bliebe die Galaxie unerreichbar. */
+  const strong = !all && c.past && c.act.length >= 4 && c.done.length / c.act.length >= .75;
   const ids = new Set(c.done.map(h => h.id));
   /* Der Tag baut sich von unten auf: erledigte Spuren sammeln sich unten, offene bleiben als
      kaum sichtbares Band darüber stehen. Jedes Band liegt auf dem darunterliegenden. */
@@ -3043,7 +3054,7 @@ function habitCell(c) {
     + fertig.map((h, i) => `<i style="background:${h.c};z-index:${i + 2}"></i>`).join('');
   const tap = c.past && c.dd >= VPLAN.start && c.dd <= VPLAN.end; // Tippen trägt den Video-Tag nach, wie bisher im Handy-Kalender
   const inner = `${all ? '' : `<div class="hseg">${seg}</div>`}<span class="hnum">${c.k}</span>`;
-  const cls = `hcell${all ? ' hfull' : ''}${c.today ? ' htoday' : ''}`;
+  const cls = `hcell${all ? ' hfull' : ''}${strong ? ' hstrong' : ''}${c.today ? ' htoday' : ''}`;
   const ttl = `${c.dd}: ${c.done.map(h => h.em).join('') || '—'} ${c.done.length}/${c.act.length}`;
   return tap ? `<button class="${cls}" data-act="vplan-cycle" data-v="${c.dd}" title="${ttl}">${inner}</button>`
     : `<div class="${cls}" title="${ttl}">${inner}</div>`;
