@@ -58,6 +58,7 @@ details summary{cursor:pointer;font-weight:700}
 </header>
 <main id="app"></main>
 <script src="scene.js"></script>
+<script src="voice.js"></script>
 <script src="sr.js"></script>
 <script src="lernuhr.js"></script>
 <script src="dansk-data.js"></script>
@@ -94,12 +95,13 @@ const words = ph => D.w.filter(x => x[3] <= (ph || phase()));
 let VOICE = null;
 function pickVoice() { const v = speechSynthesis.getVoices() || []; VOICE = v.find(x => /^da(-|_|$)/i.test(x.lang)) || null; }
 if (window.speechSynthesis) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
-function say(txt) {
+function say(txt, opt) {
+  /* Stimmenwahl und Satzmelodie liegen in voice.js, damit alle Sprachseiten gleich klingen */
+  if (window.Voice) return Voice.say(txt, 'da', opt);
   if (!window.speechSynthesis) return;
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(txt.replace(/…/g, ''));
-  u.lang = 'da-DK'; u.rate = 0.85; if (VOICE) u.voice = VOICE;
-  speechSynthesis.speak(u);
+  u.lang = 'da-DK'; u.rate = 0.9; speechSynthesis.speak(u);
 }
 
 /* Wiederholung: SM-2 aus sr.js. Eine verhauene Karte kommt in derselben Runde zurück,
@@ -400,7 +402,7 @@ app.addEventListener('click', e => {
   if (d.go) { view = d.go; cur = null; SESS = null; shown = false; GSTATE = null; if (d.go === 'gram') { GI = 0; const L = curLesson(); day().gid = L.id; day().gok = 0; save(); } if (d.go === 'build') { const T = curTask(); if (T) { day().sid = T.id; save(); } }
     if (d.go === 'read') { TI = 0; TSTATE = null; TTRANS = false; const T = curText(); if (T) { day().tid = T.id; day().tok = 0; day().tbad = 0; save(); } } return render(); }
   if (d.gcheck) return gramCheck();
-  if (d.slow) { if (window.speechSynthesis) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(d.slow); u.lang = 'da-DK'; u.rate = 0.6; if (VOICE) u.voice = VOICE; speechSynthesis.speak(u); } return; }
+  if (d.slow) { say(d.slow, { slow: true }); return; }
   if (d.trans) { TTRANS = !TTRANS; return render(); }
   if (d.tcheck) return textCheck();
   if (d.tnext) { const T = curText(); TSTATE = null; TI++;

@@ -1895,7 +1895,7 @@ function viewGames() {
   ${(() => { const tl = LS.get('echo-tools', null) || {}, es = LS.get('echo-es', null) || {}, gd = (gm.days || {})[today()] || {}, iats = (tl.iat || []).filter(r => r.valid).length, due = (tl.dec || []).filter(d => d.decided && !d.reviewed && d.due <= today()).length, L = (tl.soc || {}).lvl || 1, ew = Object.values(es.w || {}), edue = ew.filter(x => x.s === 'learning' && x.due <= Date.now()).length, lv = es.th == null ? '?' : ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'][Math.max(0, Math.min(5, Math.floor(es.th - 0.5)))];
     const bk = tl.bucket || [];
     return link('werkzeuge.html#liste', '🗺️', t('toolsList'), t('toolsListSub'), t('toolsListN', bk.length ? bk.filter(x => !x.done).length : 10, bk.filter(x => x.done).length), !!gd.erlebnis)
-      + link('habla.html', '🌎', '¡Habla español!', 'Karten, Rollenspiele, Lesen – A1 bis C2', 'eigene App, läuft offline', false)
+      + link('https://claude.ai/artifact/FhcX5cqgUgxAQ48cAuTi9p', '🌎', '¡Habla español!', 'Kurs A1 bis C2 — Karten, Rollenspiele, Lesen', 'eigene App')
       + link('werkzeuge.html#sozial', '💬', t('toolsSoc'), t('toolsSocSub'), t('toolsLvl', L), !!gd.smalltalk)
       + link('werkzeuge.html#entscheiden', '🧭', t('toolsDec'), t('toolsDecSub'), due ? t('toolsDue', due) : t('toolsDecN', (tl.dec || []).length), !!gd.decide)
       + link('werkzeuge.html#ruhe', '😴', t('toolsRest'), t('toolsRestSub'), t('toolsRestN', (tl.rest || []).length), !!gd.rest)
@@ -2570,10 +2570,10 @@ function openPlan() {
   setTimeout(() => { const i = $('#plan0'); if (i && !i.disabled) i.focus(); }, 50);
 }
 /* Spanish, 10 min a day, alternating (asked for on 23.11.2026: A2 in about four months). 3× words, 2× speaking, 1× listening, 1× grammar. */
-const ES_ROT = { 1: ['vocab', '📒', 'Vokabeln', 'Eine Runde im Spanisch-Programm', 'spanisch.html#vocab'], 2: ['talk', '🗣️', 'Sprechen', '5 Minuten mit deinem Sparringspartner (Stufe A2)', 'quest-es'],
-  3: ['listen', '🎧', 'Hören', '5 Minuten verständlicher Input, z. B. ein Podcast für Lernende', ''], 4: ['vocab', '📒', 'Vokabeln', 'Eine Runde im Spanisch-Programm', 'spanisch.html#vocab'],
-  5: ['talk', '🗣️', 'Sprechen', '5 Minuten mit deinem Sparringspartner (Stufe A2)', 'quest-es'], 6: ['gram', '📐', 'Grammatik', 'Das empfohlene Thema im Spanisch-Programm', 'spanisch.html#gram'],
-  0: ['vocab', '📒', 'Vokabeln + Rückblick', 'Fällige Wörter, dann kurz: Was ging diese Woche leichter?', 'spanisch.html#vocab'] };
+const ES_ROT = { 1: ['vocab', '📒', 'Vokabeln', 'Eine Runde im Spanisch-Programm', 'spanisch-training.html#vocab'], 2: ['talk', '🗣️', 'Sprechen', '5 Minuten mit deinem Sparringspartner (Stufe A2)', 'quest-es'],
+  3: ['listen', '🎧', 'Hören', '5 Minuten verständlicher Input, z. B. ein Podcast für Lernende', ''], 4: ['vocab', '📒', 'Vokabeln', 'Eine Runde im Spanisch-Programm', 'spanisch-training.html#vocab'],
+  5: ['talk', '🗣️', 'Sprechen', '5 Minuten mit deinem Sparringspartner (Stufe A2)', 'quest-es'], 6: ['gram', '📐', 'Grammatik', 'Das empfohlene Thema im Spanisch-Programm', 'spanisch-training.html#gram'],
+  0: ['vocab', '📒', 'Vokabeln + Rückblick', 'Fällige Wörter, dann kurz: Was ging diese Woche leichter?', 'spanisch-training.html#vocab'] };
 const esToday = () => ES_ROT[new Date().getDay()];
 const esSlotDone = () => !!(LS.get('echo-es-slot', {})[today()]);
 function esSlotCard() {
@@ -3000,7 +3000,7 @@ for (const h of HABITS) { const auto = h.ok; h.ok = (dd, G) => hManual(h.id, dd)
 /* Welche Teile der App zuletzt benutzt wurden — aus echo-use, siehe tools-common.js */
 const USE_NAMES = { 'index': '🏠 Startseite', 'stb-pfad': '⚖️ StB-Pfad', 'wiwi': '📚 WiWi', 'wiwi-31021': '📚 WiWi 31021', 'wiwi-31071': '📚 WiWi 31071',
   'wiwi-31681': '📚 WiWi 31681', 'wiwi-55207': '📚 WiWi 55207', 'labor': '🫀 Kardiologie', 'bcc': '🧫 Kalundborg', 'dansk': '🇩🇰 Dänisch', 'nederlands': '🇳🇱 Niederländisch',
-  'spanisch': '🇪🇸 Spanisch', 'habla': '🇪🇸 Habla', 'pruefung': '📝 Sonntagsprüfung', 'medizin': '🧠 Medizin-Atlas', 'wirkstoffe': '💊 Wirkstoffe',
+  'spanisch': '🇪🇸 Spanisch', 'spanisch-training': '🇪🇸 Spanisch-Training', 'pruefung': '📝 Sonntagsprüfung', 'medizin': '🧠 Medizin-Atlas', 'wirkstoffe': '💊 Wirkstoffe',
   'kompass': '🧭 Wertearbeit', 'witz': '🎭 Sprechen & Witz', 'comedy': '😄 Comedy', 'kcl': '🎓 King\'s College', 'komm': '💬 Kommunikation',
   'boerse': '📈 Börse', 'zulassungen': '💉 Zulassungen', 'rueckblick': '🗓️ Rückblick', 'verlauf': '📜 Verlauf', 'werkzeuge': '🧰 Werkzeuge',
   'spiele': '🎮 Spiele', 'ausloeser': '🎯 Auslöser', 'stammbaum': '🌳 Stammbaum', 'wege': '🛤️ Wege', 'klangwerk': '🎵 Klangwerk', 'laender': '🌍 Länder', 'duell': '⚔️ Duell' };
@@ -3179,7 +3179,31 @@ function viewPath() {
   <a class="card" href="wege.html#nidra" style="text-align:left;text-decoration:none;color:inherit"><div class="row"><span style="font-size:28px">🛌</span><div class="stack grow" style="gap:0"><h3>Yoga Nidra</h3><span class="small muted">${de ? '10 Minuten, Echo liest vor' : '10 minutes, Echo reads it to you'}</span></div></div></a>
   ${course('budd', '☸️', de ? 'Buddhismus' : 'Buddhism', de ? 'Durst, Vergänglichkeit, Mitgefühl' : 'craving, impermanence, compassion')}
   ${course('stoa', '🏛️', de ? 'Stoa' : 'Stoicism', de ? 'Was in deiner Hand liegt' : 'what is in your control')}
-  ${(W.lapses || []).length || surfed ? `<a class="link" href="wege.html#log" style="text-align:center">${de ? 'Verlauf der Anker-Momente' : 'Anchor history'}</a>` : ''}`;
+  ${(W.lapses || []).length || surfed ? `<a class="link" href="wege.html#log" style="text-align:center">${de ? 'Verlauf der Anker-Momente' : 'Anchor history'}</a>` : ''}
+  ${langSection()}`;
+}
+/* Sprachen an einem Ort (22.12.2026): vorher lagen Spanisch, Dänisch und Niederländisch
+   an drei verschiedenen Stellen zwischen Werkzeugen und Spielen. */
+function langSection() {
+  const de = S.set.lang === 'de', td = today();
+  const min = (key, days) => { const C = LS.get(key, null) || {}; const s = (C.sec || {})[td] || 0; return Math.round(s / 60); };
+  const G = LS.get('echo-games', null) || { days: {} };
+  const row = (href, em, name, sub, done) => `<a class="card flat" href="${href}" style="text-align:left;text-decoration:none;color:inherit;padding:13px 15px">
+    <div class="row" style="gap:12px;align-items:center"><span style="font-size:22px">${em}</span>
+      <span class="stack grow" style="gap:1px"><b>${esc(name)}</b><span class="small muted">${esc(sub)}</span></span>
+      <span class="small mono ${done ? '' : 'muted'}">${done ? '✓' : '›'}</span></div></a>`;
+  const esDone = (() => { const E = LS.get('echo-es', null) || {}, d = (E.days || {})[td] || {}; return !!(d.vok || d.gram || d.ia) || ((E.sec || {})[td] || 0) >= 600; })();
+  const daDone = ((G.days || {})[td] || {}).dansk >= 1 || min('echo-dansk') >= 10;
+  const nlDone = ((G.days || {})[td] || {}).nl >= 1 || min('echo-nl') >= 10;
+  return `<section class="card" style="margin-top:4px">
+    <span class="eyebrow">${de ? 'Sprachen' : 'Languages'}</span>
+    <p class="small muted" style="margin:0">${de ? 'Zehn Minuten je Sprache am Tag. Was heute steht, ist abgehakt.' : 'Ten minutes per language a day.'}</p>
+    <div class="stack" style="gap:8px;margin-top:4px">
+      ${row('spanisch.html', '🇪🇸', 'Spanisch', de ? 'Kurs und Training' + (min('echo-es') ? ' · ' + min('echo-es') + ' min heute' : '') : 'course and trainer', esDone)}
+      ${row('dansk.html', '🇩🇰', 'Dänisch', de ? 'bis Kalundborg' + (min('echo-dansk') ? ' · ' + min('echo-dansk') + ' min heute' : '') : 'until Kalundborg', daDone)}
+      ${row('nederlands.html', '🇳🇱', 'Niederländisch', de ? 'ohne Frist' + (min('echo-nl') ? ' · ' + min('echo-nl') + ' min heute' : '') : 'no deadline', nlDone)}
+    </div>
+  </section>`;
 }
 function renderTabs() {
   const tabs = [['today', 'home', 'tabToday'], ['goals', 'target', 'tabGoals'], ['tracking', 'chart', 'tabTracking'], ['games', 'game', 'tabGames'], ['socratic', 'socrates', 'tabSocratic'], ['path', 'path', 'tabPath']];
