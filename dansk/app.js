@@ -126,14 +126,14 @@ function design(){mode("look");home_=false;const w=Math.max(innerWidth,640)*.6;s
 
 // ================== RAHMEN ==================
 const app=$("app");let V=0,back=()=>go("home");
-const NAV=[["home","sun","Start"],["review","cards","Karten"],["talk","talk","Sprechen"],["gram","gram","Grammatik"],["read","read","Lesen"]];
+const NAV=[["home","sun","Start"],["review","cards","Karten"],["byg","talk","Bauen"],["gram","gram","Grammatik"],["read","read","Lesen"]];
 $("nav").innerHTML="<div>"+NAV.map(n=>`<button data-go="${n[0]}">${ic(n[1])}${n[2]}</button>`).join("")+"</div>";
 $("pal").innerHTML=ic("pal");$("pal").onclick=()=>design();$("x").innerHTML=ic("x");$("x").onclick=()=>back();$("stats").onclick=()=>me();
 function mode(m,tab){V++;home_=m==="home";document.body.className=m;document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.go===tab));scrollTo(0,0);LOOK=false;tipOff();hush()}
 function focus(b){mode("focus");back=b;prog(0)}
 // Die Sonne steigt mit jeder gelösten Aufgabe
 function prog(p,txt=""){$("track").style.width=p*100+"%";$("count").textContent=txt;scene(74-36*p,0,14)}
-function go(v){({home,review:hub,lernen:()=>review(),talk,gram,read,me:()=>me(),setup,own,aim,refranes})[v]()}
+function go(v){({home,review:hub,lernen:()=>review(),talk,byg,gram,read,me:()=>me(),setup,own,aim,refranes})[v]()}
 const cur=()=>LV.find(x=>x.lvl===S.cur),nextOf=L=>LV[LV.indexOf(L)+1];
 const lvBar=()=>`<div class="lv">${LV.map(L=>{const o=S.open.includes(L.lvl);return`<button class="${L.lvl===S.cur?"on":""} ${o?"":"lock"}" data-lv="${L.lvl}" aria-label="Stufe ${L.lvl}${o?"":", gesperrt"}">${L.lvl}</button>`}).join("")}</div>`;
 function bindLv(view){app.querySelectorAll("[data-lv]").forEach(b=>b.onclick=()=>{const l=b.dataset.lv;if(S.open.includes(l)){S.cur=l;save();view()}else pop("Erst "+LV[LV.findIndex(x=>x.lvl===l)-1].lvl+" abschließen")})}
@@ -223,6 +223,43 @@ let built=0;function build(){const okS=c=>{const n=c.da.split(" ").length;return
   $("res").innerHTML=`<div class="fb ${ok?"ok":"bad"}">${ok?"¡Correcto! +8 XP":"Richtig ist: "+esc(w.join(" "))}</div>`;$("chk").textContent="Nächster Satz";$("chk").onclick=build}};draw()}
 
 // ================== GRAMMATIK, LESEN ==================
+// ================== BAUEN: selbst formulieren ==================
+// Zwei Aufgabenarten. "open": frei formulieren, dann mit Mustern vergleichen — Produktion ohne
+// Rückmeldung festigt auch Fehler, darum kommt die Lösung erst nach dem eigenen Versuch.
+// "exact": eine richtige Lösung, die geprüft wird (Umformungen aus der Grammatik).
+const BYGG=()=>(window.BYG||[]).filter(b=>b.lvl===S.cur);
+function byg(){const L=BYGG();
+ listView("byg","Bauen","Erst selbst formulieren, dann vergleichen. Das ist der Schritt, den Wiedererkennen nicht ersetzt.",
+  L.length?L.map(b=>row(b.id,b.kind==="open"?b.t:(b.g||"Umformen"),S.byg&&S.byg[b.id]?"Gemacht, gern nochmal":(b.kind==="open"?"Frei formulieren":"Umformen"),S.byg&&S.byg[b.id]?100:null,S.byg&&S.byg[b.id]?0:15)).join("")
+   :`<div class="panel"><p>Für diese Stufe sind noch keine Bauaufgaben hinterlegt.</p></div>`,
+  (cur().talks||[]).length?`<div class="panel"><h2>Rollenspiele</h2><p>Dialoge mit Auswahlantworten.</p><button class="btn sec" id="tlk">Sprechen üben${ic("go")}</button></div>`:"",
+  bygOpen);
+ if($("tlk"))$("tlk").onclick=()=>go("talk")}
+function bygOpen(id){const b=(window.BYG||[]).find(x=>x.id===id);if(!b)return;focus(()=>go("byg"));prog(.4);
+ const hint=b.kind==="open"&&b.w&&b.w.length?`<p class="ans">Hilfswörter: ${b.w.map(esc).join(", ")}</p>`:"";
+ app.innerHTML=`<div class="stage"><div class="word"><p class="ask">${b.kind==="open"?"Formuliere auf Dänisch":"Forme um"}</p>
+  <div class="da rise" style="--fs:${b.t.length<60?30:24}px;line-height:1.3">${esc(b.t)}</div>${hint}</div>
+  <div class="dock"><div class="panel"><input class="txt" id="bt" aria-label="Dein Satz auf Dänisch" placeholder="Auf Dänisch tippen" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <button class="btn" id="bgo" style="margin-top:10px">${b.kind==="open"?"Vergleichen":"Prüfen"}${ic("go")}</button></div></div></div>`;
+ const inp=$("bt");inp.focus();
+ const done=()=>{const mine=inp.value.trim();
+  if(b.kind==="exact"){const ok=[b.a].concat(b.alt||[]).some(x=>norm(x)===norm(mine));
+   S.byg=S.byg||{};if(ok)S.byg[b.id]=1;save();addXp(ok?6:2);
+   result(ok?"Rigtigt!":"Fast",`<span class="da">${esc(b.a)}</span><br>${esc(b.w||"")}${ok?"":`<br><br>Deins: ${esc(mine)||"—"}`}`,
+    [["Weiter",()=>go("byg")],["Nochmal",()=>bygOpen(id),1]]);say(b.a)}
+  else{S.byg=S.byg||{};S.byg[b.id]=1;save();addXp(8);
+   const models=(b.m||[]).map(m=>`<div class="ref"><p class="da" lang="da">${tw(m[0])}</p><div class="mean"><p>${esc(m[1])}</p></div><div class="act"><button class="mini" data-say="${esc(m[0])}">Vorlesen</button></div></div>`).join("");
+   const check=(b.c||[]).map(c=>`<li>${esc(c)}</li>`).join("");
+   mode("focus");back=()=>go("byg");prog(1);
+   app.innerHTML=`<div class="stage"><div class="top"><h2>Vergleiche</h2><p>Dein Satz: <b>${esc(mine)||"—"}</b></p></div>
+    <div class="rows">${models}</div>
+    ${check?`<div class="panel"><h2>Worauf es ankommt</h2><ul>${check}</ul></div>`:""}
+    ${b.r?`<div class="panel"><p>${esc(b.r)}</p></div>`:""}
+    <div class="dock"><button class="btn" id="bw">Weiter${ic("go")}</button><button class="btn sec" id="bn">Nochmal versuchen</button></div></div>`;
+   app.querySelectorAll("[data-say]").forEach(x=>x.onclick=()=>say(x.dataset.say));
+   $("bw").onclick=()=>go("byg");$("bn").onclick=()=>bygOpen(id);
+   if((b.m||[])[0])say(b.m[0][0])}};
+ $("bgo").onclick=done;inp.addEventListener("keydown",e=>{if(e.key==="Enter")done()})}
 function gram(){listView("gram","Grammatik","Kurze Regel, dann sofort anwenden. Themen unter 60 % nach ein paar Tagen wiederholen.",cur().gram.map(g=>{const p=S.gram[g.id];return row(g.id,g.title,p==null?"Neu":p>=60?"Sitzt":"Nochmal wiederholen",p)}).join(""),"",lesson)}
 function quiz(Q,done,es){let i=0,ok=0;
  const step=()=>{if(i>=Q.length)return done(ok);const [s,opts,a]=Q[i];prog(i/Q.length,`${i+1} von ${Q.length}`);scrollTo(0,0);
@@ -370,3 +407,17 @@ function me(){hdr();const w=weekDone(),wk=[0,1,2,3,4,5,6].map(i=>S.log[ld(plus(w
 S.cfg=cleanCfg(S.cfg);S.own=cleanOwn(S.own);S.log=cleanLog(S.log);if(S.dayXp&&!S.log[S.day])S.log[S.day]={x:S.dayXp,c:S.newToday||0};S.aim=cleanAim(S.aim);S.focus=cleanFocus(S.focus);
 applyLook();home();if((IOS||DROID)&&!APP&&!S.tut)setTimeout(guide,900);
 }
+
+// ================== ZEIT AN ECHO MELDEN ==================
+// Echo zählt den Tag als geschafft, wenn echo-dansk.sec[heute] >= 600 (zehn Minuten). Der Kurs
+// schreibt seine aktive Zeit dorthin, damit die Spur im Plan-Tab weiterläuft, auch ohne den alten
+// Trainer. Pausiert bei verstecktem Tab und nach drei Minuten ohne Eingabe.
+(function(){const K="echo-dansk";let acc=0,last=Date.now(),idle=0;
+ const dk=()=>{const d=new Date(),p=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())};
+ const flush=()=>{if(acc<5)return;try{const o=JSON.parse(localStorage.getItem(K)||"{}")||{};o.sec=o.sec||{};const d=dk();
+  o.sec[d]=(o.sec[d]||0)+Math.round(acc);o.days=o.days||{};o.days[d]=Object.assign({},o.days[d],{kursus:1});o.updated=Date.now();
+  localStorage.setItem(K,JSON.stringify(o))}catch(e){}acc=0};
+ ["pointerdown","keydown","touchstart"].forEach(e=>addEventListener(e,()=>{idle=0},{passive:true}));
+ setInterval(()=>{if(document.hidden){last=Date.now();return}idle++;const now=Date.now();
+  if(idle<=36){acc+=Math.min((now-last)/1000,6)}last=now;if(acc>=20)flush()},5000);
+ addEventListener("visibilitychange",()=>{if(document.hidden)flush()});addEventListener("pagehide",flush)})();

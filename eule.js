@@ -36,7 +36,7 @@
   // evening round: three blocks of 5 minutes; the window moves on block by block (Julian, 01.12.2026: 4 × 5 incl. Comedy; 06.12.2026: Comedy out, 3 × 5)
   const BLOCK = 5;
   const ROUND = [[...(Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 864e5) % 2
-    ? ['da', 'dansk.html', '🇩🇰', 'Dänisch', 'Hören, Karten, einen Satz bauen – bis Kalundborg']
+    ? ['da', 'dansk/index.html', '🇩🇰', 'Dänisch', 'Hören, Karten, einen Satz bauen – bis Kalundborg']
     : ['es', 'spanisch.html', '🇪🇸', 'Spanisch', 'Vokabeln oder Grammatik'])], ['stb', 'stb-pfad.html#heute', '⚖️', 'Steuerberater', 'StB-Pfad: fällige Karten oder nächste Lektion'], // 12.12.2026: King's College prep left the round; Medizin and Psychologie alternate by day instead
     ...(Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 864e5) % 2
       ? [['med', 'medizin.html#round-psy', '🧠', 'Psychologie', 'Erst die Grundlagen, dann Gehirn, Botenstoffe und Störungen']]
@@ -114,7 +114,7 @@
   function choose() {
     const E = get(), done = E.cur ? (E.cur.done || []).concat(E.cur.topic && E.cur.end <= Date.now() ? [E.cur.topic] : []) : [], now = E.cur && E.cur.end > Date.now() ? E.cur.topic : null;
     const L = [['medizin.html', '🩺', 'Medizin', 'Lernrunde Anatomie, Krankheiten, Stoffwechsel'],
-      ['dansk.html', '🇩🇰', 'Dänisch', 'Hören, Karten, einen Satz bauen'], ['spanisch.html', '🇪🇸', 'Spanisch', 'Vokabeln oder Grammatik'],
+      ['dansk/index.html', '🇩🇰', 'Dänisch', 'Hören, Karten, einen Satz bauen'], ['spanisch.html', '🇪🇸', 'Spanisch', 'Vokabeln oder Grammatik'],
       ['labor.html', '🫀', 'Kardiologie', 'Ein Thema in deinem Tempo'], ['bcc.html', '🧫', 'Kalundborg', 'Grundlagen, Case, Sprechen'],       ['spiele.html#quiz-ernmed', '🥗', 'Ernährungsmedizin-Quiz', ''], ['spiele.html#quiz-steuer', '🧾', 'Steuer-Fallquiz', ''], ['wege.html', '🪷', 'Buddhismus und Stoa', '']];
     const o = ov(`<h2>🦉 Abendrunde · 3 × 5 Minuten</h2><span class="eu-muted">Was du dabei neu lernst oder falsch hast, fragt Echo dich morgen früh ab. Nach 5 Minuten schlägt Eule den nächsten Block vor. 🎭 zum Abschluss ist freiwillig und landet nicht in der Abfrage.</span>
       ${ROUND.map(r => `<a class="eu-opt hi" href="${r[1]}" data-topic="${r[0]}" style="${done.includes(r[0]) ? 'opacity:.55' : ''}"><span style="font-size:30px">${r[2]}</span><span><b>${r[3]} · 5 min${r[0] === 'witz' ? ' · freiwillig' : ''}${done.includes(r[0]) ? ' ✓' : now === r[0] ? ' · läuft' : ''}</b><small>${r[4]}</small></span></a>`).join('')}
