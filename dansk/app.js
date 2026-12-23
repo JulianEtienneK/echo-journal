@@ -20,7 +20,7 @@ const KEY="echo-dansk-kursus";
 const ld=d=>{const x=d||new Date();return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")};
 const today=()=>ld(),yest=()=>ld(new Date(Date.now()-864e5));
 let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-S=Object.assign({xp:0,streak:0,best:0,last:null,dayXp:0,day:today(),goal:50,newPerDay:15,newToday:0,srs:{},talk:{},gram:{},read:{},miss:{},open:["A1"],cur:"A1"},S||{});
+S=Object.assign({xp:0,streak:0,best:0,last:null,dayXp:0,day:today(),goal:50,newPerDay:15,newToday:0,plan:{d:today(),g:0,r:0,t:0,b:0,x:0},srs:{},talk:{},gram:{},read:{},miss:{},open:["A1"],cur:"A1"},S||{});
 if(S.day!==today()){S.day=today();S.dayXp=0;S.newToday=0}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 function addXp(n){S.xp+=n;S.dayXp+=n;logDay().x+=n;const t=today();
@@ -142,18 +142,47 @@ const row=(id,t,sub,p,xp)=>`<button data-id="${id}">${ring(p)}<span class="g"><h
 function listView(tab,title,sub,rows,extra,open){mode("list",tab);scene(66,.5,10);app.innerHTML=`<div class="top"><h2>${title}</h2><p>${sub}</p>${lvBar()}</div><div class="rows">${rows}</div>${extra||""}`;bindLv(()=>go(tab));app.querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>open(b.dataset.id))}
 function result(title,sub,btns,view){prog(1);app.innerHTML=`<div class="stage"><div class="word rise">${petBtn()}<h2 class="da" style="--fs:58px">${title}</h2><p class="ans">${sub}</p></div><div class="dock">${btns.map((b,i)=>`<button class="btn ${b[2]?"sec":""}" data-b="${i}">${b[0]}</button>`).join("")}</div></div>`;scrollTo(0,0);app.querySelectorAll("[data-b]").forEach(b=>b.onclick=btns[b.dataset.b][1])}
 
+// ================== TAGESPLAN ==================
+// 23.12.2026, Julian: "zeig an, was ich heute noch machen sollte". Reihenfolge nach Lerneffizienz:
+// erst das Terminierte (fällige Karten), dann neues Material, dann Regel, Lesen und Sprechen —
+// Produktion zuletzt, weil sie auf dem Rest aufbaut. Erst wenn alles steht, kommen freiwillige Extrarunden.
+function cleanPlan(o){const n=x=>Math.max(0,Math.round(+x||0));o=o||{};return{d:(typeof o.d==="string"&&/^\d{4}-\d\d-\d\d$/.test(o.d))?o.d:today(),g:n(o.g),r:n(o.r),t:n(o.t),b:n(o.b),x:n(o.x)}}
+function PL(){if(!S.plan||S.plan.d!==today())S.plan={d:today(),g:0,r:0,t:0,b:0,x:0};return S.plan}
+function planSteps(){const p=PL(),C=cur(),L=[];
+ const d=dueCards().length,quota=Math.max(0,S.newPerDay-S.newToday),nw=Math.min(newCards().length,quota);
+ L.push({k:"due",em:"🔁",t:"Wiederholen",sub:d?d+" fällige "+(d===1?"Karte":"Karten"):"nichts fällig",done:d===0,run:()=>review(shuffle(dueCards()))});
+ L.push({k:"new",em:"✨",t:"Neue Karten",sub:nw?nw+" neu heute":(newCards().length?"Tagesmenge erreicht":"alle Karten dieser Stufe gelernt"),done:nw===0,run:()=>review(newCards().slice(0,Math.max(1,quota)))});
+ const g=(C.gram||[]).find(x=>S.gram[x.id]==null)||(C.gram||[]).find(x=>(S.gram[x.id]||0)<60);
+ const gd=p.g>=1||!g;L.push({k:"gram",em:"📐",t:"Grammatik",sub:gd?(g?"heute gemacht":"alle Kapitel sitzen"):g.title,done:gd,run:()=>{focus(()=>go("gram"));lesson(g.id)}});
+ const r=(C.reads||[]).find(x=>S.read[x.id]==null)||(C.reads||[])[0];
+ const rd=p.r>=1||!r;L.push({k:"read",em:"📖",t:"Lesen",sub:rd?(r?"heute gelesen":"keine Texte auf dieser Stufe"):r.title,done:rd,run:()=>{focus(()=>go("read"));reader(r.id)}});
+ const t=(C.talks||[]).find(x=>!S.talk[x.id])||(C.talks||[])[0];
+ const td=p.t>=1||!t;L.push({k:"talk",em:"💬",t:"Sprechen",sub:td?(t?"heute geübt":"keine Dialoge auf dieser Stufe"):t.title,done:td,run:()=>{focus(()=>go("talk"));dialog(t.id)}});
+ if(window.BYG&&typeof byg==="function"){const bd=p.b>=1;L.push({k:"byg",em:"✏️",t:"Bauen",sub:bd?"heute gemacht":"selbst formulieren statt wiedererkennen",done:bd,run:()=>go("byg")})}
+ return L}
+const planOpen=()=>planSteps().filter(x=>!x.done);
+const extraList=()=>{const n=newCards().slice(0,10);if(n.length)return n;const seen=allCards().filter(c=>S.srs[c.id]);return shuffle(seen).slice(0,15)};
+function planHTML(){const L=planSteps(),open=L.filter(x=>!x.done).length;
+ return `<div class="panel"><div class="row" style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0">Heute</h2><span class="sm">${open?open+" offen":"alles erledigt"}</span></div>
+ <div class="plan">${L.map(x=>`<button class="pstep${x.done?" done":""}" data-step="${x.k}"><i>${x.done?"✓":x.em}</i><span><b>${esc(x.t)}</b><small>${esc(x.sub)}</small></span><u>${x.done?"nochmal":"los"}</u></button>`).join("")}</div>
+ ${open?"":`<button class="btn sec wide" data-step="extra" style="margin-top:14px"><span>Freiwillig weiterlernen<br><small>${newCards().length?"zehn Karten über die Tagesmenge hinaus":"fünfzehn bekannte Karten früher wiederholen"}</small></span>${ic("go")}</button>`}</div>`}
+function bindPlan(){const L=planSteps();app.querySelectorAll("[data-step]").forEach(b=>b.onclick=()=>{const k=b.dataset.step;
+ if(k==="extra"){PL().x++;save();const l=extraList();if(!l.length){pop("Nichts mehr übrig");return}review(l);return}
+ const st=L.find(x=>x.k===k);if(st)st.run()})}
+
 // ================== START ==================
 function home(){checkUnlock();mode("home","home");hdr();const L=cur(),N=nextOf(L),P=lvProg(S.cur),pct=x=>Math.round(x*100);
  const d=dueCards().length,n=Math.min(newCards().length,Math.max(0,S.newPerDay-S.newToday)),h=new Date().getHours();
  scene(38-12*P.all,0,-9);
  app.innerHTML=`<section class="hero">${lvBar()}<h1>${h<5||h>=19?"Godaften":h<10?"Godmorgen":"Goddag"}${S.look.name?`,<span>${esc(S.look.name)}</span>`:""}</h1><p>Stufe ${S.cur}, ${pct(P.all)} % geschafft</p>
  <div class="foot">${petBtn()}${goalRow()}
- <button class="btn" data-go="${d+n?"lernen":"read"}"><span>${d+n?"Karten lernen":"Einen Text lesen"}<br><small>${d+n?`${d} fällig, ${n} neu`:"Alle Karten für heute sind erledigt"}</small></span>${ic("go")}</button></div></section>
+ ${(()=>{const o=planOpen();const x=o[0];return `<button class="btn" data-step="${x?x.k:"extra"}"><span>${x?esc(x.t):"Freiwillig weiterlernen"}<br><small>${x?esc(x.sub):"alles erledigt, der Rest ist Zugabe"}</small></span>${ic("go")}</button>`})()}</div></section>
+ ${planHTML()}
  <div class="panel"><h2>Dein Weg durch ${S.cur}</h2><p>${L.intro}</p><div class="three">${[["Wortschatz",P.c],["Grammatik",P.g],["Gespräche",P.t]].map(x=>`<div><b>${pct(x[1])} %</b><span>${x[0]}</span><div class="meter"><i style="width:${pct(x[1])}%"></i></div></div>`).join("")}</div>${!P.done&&N&&!S.open.includes(N.lvl)?`<p class="sm" style="margin-top:18px">Ab je 70 % öffnet sich ${N.lvl}.</p>`:""}</div>
  ${(L.missions||[]).length?`<div class="panel"><h2>Missioner</h2><p>Echtes Dänisch außerhalb der App. Hier kommt ab jetzt der größte Fortschritt her, je +20 XP.</p><div style="margin-top:14px">${L.missions.map(([id,t])=>`<button class="opt mission" data-m="${id}" aria-pressed="${!!S.miss[id]}">${S.miss[id]?ring(100):ring(null)}<span>${esc(t)}</span></button>`).join("")}</div></div>`:""}
  <div class="panel"><h2 style="margin-bottom:14px">Sprichwort des Tages</h2>${refRow(ofDay(),true)}<button class="btn sec" data-go="refranes">Alle Sprichwörter${ic("quote")}</button></div>
  <div class="panel"><h2 style="margin-bottom:16px">Mach es zu deinem</h2><button class="btn sec" data-go="aim">Mein Ziel${ic("flag")}</button><button class="btn sec" data-go="setup">Lernen einstellen${ic("cfg")}</button><button class="btn sec" id="toLook">App gestalten${ic("pal")}</button><button class="btn sec" data-go="me">Fortschritt und Sicherung${ic("chart")}</button><button class="btn sec" id="toGuide">Als App aufs Handy${ic("phone")}</button>${N&&!S.open.includes(N.lvl)?`<button class="btn sec" id="skip">Stufe ${N.lvl} schon jetzt öffnen</button>`:""}</div>`;
- bindLv(home);const keep=f=>{const y=scrollY;f();save();home();scrollTo(0,y)};
+ bindLv(home);bindPlan();const keep=f=>{const y=scrollY;f();save();home();scrollTo(0,y)};
  app.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>keep(()=>{const id=b.dataset.m;if(S.miss[id]){delete S.miss[id];S.xp-=20}else{S.miss[id]=1;addXp(20)}}));
  $("toGuide").onclick=guide;$("toLook").onclick=()=>design();const sk=$("skip");if(sk)sk.onclick=()=>{if(sk.dataset.c)keep(()=>S.open.push(N.lvl));else{sk.dataset.c=1;sk.textContent="Sicher? Nochmal tippen"}}}
 
@@ -203,7 +232,7 @@ function talk(){listView("talk","Sprechen","Hör zu, wähl deine Antwort und spr
 function dialog(id){focus(()=>go("talk"));const my=V,t=ALLTALKS.find(x=>x.id===id);let i=0,err=0;const log=[];
  const draw=()=>{prog(i/t.lines.length);app.innerHTML=`<div class="stage"><div style="flex:1"><h2 style="margin:12px 0 20px">${esc(t.title)}</h2>${log.length<3?HINT:""}${log.join("")}</div><div class="dock"><div id="opts"></div></div></div>`;scrollTo({top:document.body.scrollHeight})};
  const next=()=>{if(my!==V)return;
-  if(i>=t.lines.length){const xp=Math.max(10,30-err*5);S.talk[id]=1;addXp(xp);return result("¡Excelente!",`${esc(t.title)}, +${xp} XP`,[["Weiter",()=>go("talk")],["Nochmal üben",()=>dialog(id),1]])}
+  if(i>=t.lines.length){const xp=Math.max(10,30-err*5);S.talk[id]=1;PL().t++;addXp(xp);return result("¡Excelente!",`${esc(t.title)}, +${xp} XP`,[["Weiter",()=>go("talk")],["Nochmal üben",()=>dialog(id),1]])}
   const Ln=t.lines[i];
   if(Ln.t){log.push(bubble(Ln.t,"them"));i++;draw();const chain=t.lines[i]&&t.lines[i].t;const c=()=>setTimeout(next,250);say(Ln.t,0,chain?c:null);if(!chain)setTimeout(next,350);return}
   draw();unlook();$("opts").innerHTML=`<div class="panel">${shuffle(Ln.me.map((m,k)=>k)).map(k=>`<button class="opt" lang="da" data-k="${k}">${tw(Ln.me[k])}</button>`).join("")}${lookBtn()}</div>`;scrollTo({top:document.body.scrollHeight});let done=0;
@@ -244,10 +273,10 @@ function bygOpen(id){const b=(window.BYG||[]).find(x=>x.id===id);if(!b)return;fo
  const inp=$("bt");inp.focus();
  const done=()=>{const mine=inp.value.trim();
   if(b.kind==="exact"){const ok=[b.a].concat(b.alt||[]).some(x=>norm(x)===norm(mine));
-   S.byg=S.byg||{};if(ok)S.byg[b.id]=1;save();addXp(ok?6:2);
+   S.byg=S.byg||{};if(ok){S.byg[b.id]=1;PL().b++}save();addXp(ok?6:2);
    result(ok?"Rigtigt!":"Fast",`<span class="da">${esc(b.a)}</span><br>${esc(b.w||"")}${ok?"":`<br><br>Deins: ${esc(mine)||"—"}`}`,
     [["Weiter",()=>go("byg")],["Nochmal",()=>bygOpen(id),1]]);say(b.a)}
-  else{S.byg=S.byg||{};S.byg[b.id]=1;save();addXp(8);
+  else{S.byg=S.byg||{};S.byg[b.id]=1;PL().b++;save();addXp(8);
    const models=(b.m||[]).map(m=>`<div class="ref"><p class="da" lang="da">${tw(m[0])}</p><div class="mean"><p>${esc(m[1])}</p></div><div class="act"><button class="mini" data-say="${esc(m[0])}">Vorlesen</button></div></div>`).join("");
    const check=(b.c||[]).map(c=>`<li>${esc(c)}</li>`).join("");
    mode("focus");back=()=>go("byg");prog(1);
@@ -269,7 +298,7 @@ function quiz(Q,done,es){let i=0,ok=0;
    $("fb").innerHTML=`${gap||SATZ[full]?`<div class="fb ${k===a?"ok":"bad"}">${tw(full)}${SATZ[full]?`<span class="de">${esc(SATZ[full])}</span>`:""}</div>`:""}<button class="btn" id="nx">Weiter${ic("go")}</button>`;$("nx").onclick=()=>{i++;step()};scrollTo({top:document.body.scrollHeight})})};step()}
 function lesson(id){focus(()=>go("gram"));scene(80,.35,14);const g=ALLGRAM.find(x=>x.id===id);
  app.innerHTML=`<div class="stage"><div class="panel gram" style="margin-top:8px"><h2>${esc(g.title)}</h2>${HINT}${twHtml(g.html)}</div><button class="btn" id="gq" style="margin-top:auto"><span>Jetzt üben<br><small>${g.qs.length} Aufgaben</small></span>${ic("go")}</button></div>`;
- $("gq").onclick=()=>quiz(shuffle(g.qs),ok=>{const p=Math.round(ok/g.qs.length*100);S.gram[id]=Math.max(p,S.gram[id]||0);addXp(ok*4);result(p+" %",`+${ok*4} XP${p<80?". In ein bis zwei Tagen nochmal, das festigt.":""}`,[["Weiter",()=>go("gram")],["Regel nochmal ansehen",()=>lesson(id),1]])})}
+ $("gq").onclick=()=>quiz(shuffle(g.qs),ok=>{const p=Math.round(ok/g.qs.length*100);S.gram[id]=Math.max(p,S.gram[id]||0);PL().g++;addXp(ok*4);result(p+" %",`+${ok*4} XP${p<80?". In ein bis zwei Tagen nochmal, das festigt.":""}`,[["Weiter",()=>go("gram")],["Regel nochmal ansehen",()=>lesson(id),1]])})}
 function read(){const p=ofDay();listView("read","Lesen","Text hören, mitlesen, Fragen beantworten. Versuch es erst ohne Übersetzung.",(cur().reads||[]).map(r=>row(r.id,r.title,S.read[r.id]!=null?"Gelesen":r.da.length<500?"Kurzer Text":"Längerer Text",S.read[r.id],S.read[r.id]!=null?0:20)).join(""),`<div class="panel"><h2>Sprichwörter</h2><p>${REFRANES.length} Ordsprog, mit denen du klingst wie jemand von dort.</p><button class="btn sec" data-go="refranes">Sprichwörter entdecken${ic("quote")}</button></div>`,reader)}
 const sents=t=>t.match(/[^.!?…]+(?:[.!?…]+[»"”)]*\s*|$)/g)||[t];
 function reader(id){focus(()=>go("read"));scene(80,.35,14);const r=ALLREADS.find(x=>x.id===id),P=r.da.split("\n").map(sents),all=P.flat();let n=0,pos=0,rate=0;
@@ -278,7 +307,7 @@ function reader(id){focus(()=>go("read"));scene(80,.35,14);const r=ALLREADS.find
  const paint=()=>{if(!$("pl"))return;const on=x=>rate===x;$("pl").innerHTML=on(base)?ic("stop")+"Stopp":ic("say")+(pos?"Weiterlesen":"Vorlesen");$("pls").innerHTML=on(slow)?ic("stop")+"Stopp":"Langsamer";app.querySelectorAll(".se").forEach(x=>x.classList.toggle("now",!!rate&&+x.dataset.n===pos))};
  const play=x=>{if(rate===x){hush();return}hush();rate=x;const from=pos;speak(all.slice(from),{rate:x,part:k=>{pos=from+k;paint();const el=app.querySelector(`[data-n="${pos}"]`);if(el){const b=el.getBoundingClientRect();if(b.bottom>innerHeight-40||b.top<150)scrollTo({top:scrollY+b.top-innerHeight*.35,behavior:"smooth"})}},end:()=>{rate=0;pos=0;paint()},cut:()=>{rate=0;paint()}});paint()};paint();
  $("pl").onclick=()=>play(base);$("pls").onclick=()=>play(slow);
- $("rq").onclick=()=>{hush();quiz(r.qs,ok=>{const p=Math.round(ok/r.qs.length*100),x=S.read[id]==null?20:5;S.read[id]=Math.max(p,S.read[id]||0);addXp(x);result(p+" %",`+${x} XP`,[["Weiter",()=>go("read")],["Text nochmal lesen",()=>reader(id),1]])},true)}}
+ $("rq").onclick=()=>{hush();quiz(r.qs,ok=>{const p=Math.round(ok/r.qs.length*100),x=S.read[id]==null?20:5;S.read[id]=Math.max(p,S.read[id]||0);PL().r++;addXp(x);result(p+" %",`+${x} XP`,[["Weiter",()=>go("read")],["Text nochmal lesen",()=>reader(id),1]])},true)}}
 
 // ================== SPRICHWÖRTER ==================
 const refLvl=()=>S.cur[0],ofDay=()=>{const L=REFRANES.filter(r=>r.lvl===refLvl()),d=new Date();return L[Math.floor((d-d.getTimezoneOffset()*6e4)/864e5)%L.length]};
@@ -300,7 +329,7 @@ async function readCode(t){t=t.replace(/\s+/g,"");const m=t.match(/^HP([12])\.([
  const pick=(src,list,f)=>{const r={};list.forEach(id=>{if(src&&src[id]!=null)r[id]=f(src[id])});return r},pc=x=>Math.min(100,Math.round(n(x))),one=()=>1,lv=LV.map(L=>L.lvl);
  const srs={};for(const d in o.srs||{})String(o.srs[d]).split(",").forEach(e=>{const p=e.split(".").map(x=>parseInt(x,36)),id=d+":"+p[0];if(ids.has(id)&&p.length===4&&p.every(Number.isFinite))srs[id]={iv:p[1],ef:Math.max(1.3,p[2]/100),due:p[3]*36e5}});
  const open=lv.filter(l=>l==="A1"||(Array.isArray(o.open)&&o.open.includes(l)));
- return{xp:n(o.xp),streak:n(o.streak),best:n(o.best),last:day(o.last),dayXp:n(o.dayXp),day:day(o.day)||today(),goal:lim(o.goal,10,300,50),newPerDay:lim(o.newPerDay,0,60,15),newToday:n(o.newToday),srs,talk:pick(o.talk,ALLTALKS.map(t=>t.id),one),gram:pick(o.gram,ALLGRAM.map(g=>g.id),pc),read:pick(o.read,ALLREADS.map(r=>r.id),pc),miss:pick(o.miss,LV.flatMap(L=>(L.missions||[]).map(m=>m[0])),one),open,cur:open.includes(o.cur)?o.cur:"A1",...(o.look?{look:cleanLook(o.look)}:{}),own,log:cleanLog(o.log),focus:cleanFocus(o.focus),aim:cleanAim(o.aim),...(o.cfg?{cfg:cleanCfg(o.cfg)}:{}),saved:day(o.saved)}}
+ return{xp:n(o.xp),streak:n(o.streak),best:n(o.best),last:day(o.last),dayXp:n(o.dayXp),day:day(o.day)||today(),goal:lim(o.goal,10,300,50),newPerDay:lim(o.newPerDay,0,60,15),newToday:n(o.newToday),plan:cleanPlan(o.plan),srs,talk:pick(o.talk,ALLTALKS.map(t=>t.id),one),gram:pick(o.gram,ALLGRAM.map(g=>g.id),pc),read:pick(o.read,ALLREADS.map(r=>r.id),pc),miss:pick(o.miss,LV.flatMap(L=>(L.missions||[]).map(m=>m[0])),one),open,cur:open.includes(o.cur)?o.cur:"A1",...(o.look?{look:cleanLook(o.look)}:{}),own,log:cleanLog(o.log),focus:cleanFocus(o.focus),aim:cleanAim(o.aim),...(o.cfg?{cfg:cleanCfg(o.cfg)}:{}),saved:day(o.saved)}}
 const deDate=d=>d.split("-").reverse().join(".");
 function bindBackup(){let ready="";const old=S.saved;S.saved=today();const mk=makeCode();S.saved=old;mk.then(c=>ready=c);
  $("bkMake").onclick=async()=>{S.saved=today();save();const code=ready||await mk,out=$("bkOut");out.hidden=false;const ta=$("bkCode");ta.value=code;let ok=true;try{await navigator.clipboard.writeText(code)}catch(e){ok=false;ta.focus();ta.select();try{ok=document.execCommand("copy")}catch(e){}}
