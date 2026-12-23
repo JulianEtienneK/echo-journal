@@ -419,7 +419,7 @@ function viewLesson() {
     <section class="card core">${l.core.map(p => `<p>${mf(p)}</p>`).join('')}</section>
     <section class="card"><span class="eyebrow">Prüfschema</span><ol class="schema">${l.schema.map(s => `<li>${mf(s)}</li>`).join('')}</ol></section>
     <section class="card"><span class="eyebrow">${P.noPre ? 'Kernfrage' : 'Deine Vorab-Frage'}</span><span class="small muted">${esc(l.cards[0][0])}</span>${SS.pre ? `<span class="small">Du: ${esc(SS.pre)}</span>` : ''}<div class="ans">${mf(l.cards[0][1])}</div>
-    <button class="btn primary" data-act="next">Zum Fall</button>${P.noPre ? '<button class="link small" data-act="nopre" style="justify-self:start;background:none;border:0;cursor:pointer;font:inherit;color:var(--muted)">Vorab-Fragen wieder einschalten</button>' : ''}</section>`;
+    <button class="btn primary" data-act="next">Zum Fall</button>${askBtn()}${P.noPre ? '<button class="link small" data-act="nopre" style="justify-self:start;background:none;border:0;cursor:pointer;font:inherit;color:var(--muted)">Vorab-Fragen wieder einschalten</button>' : ''}</section>`;
   if (k === 2) {
     const c = l.case, s = SS.step, done = s >= c.steps.length;
     const mine = SS.mine || {}, shown = c.steps.slice(0, s).map(([q, a], k) => `<div class="step open"><b>${mf(q)}</b>${mine[k] ? `<span class="small" style="white-space:pre-wrap">Du: ${esc(mine[k])}</span>${calcHTML(mine[k])}` : ''}<div class="ans">${mf(a)}</div></div>`).join('');
@@ -444,6 +444,7 @@ function viewLesson() {
       <span class="small muted">Ein, zwei Sätze. Wer sich etwas selbst erklärt, behält es länger.</span><textarea id="note" placeholder="Der Kern ist …, weil …">${esc(SS.note)}</textarea></section>
       ${ln ? `<section class="card"><span class="eyebrow">Verknüpfen · ${esc(ln.t)}</span><h3>${esc(lk[1])}</h3><span class="small muted">Erst selbst überlegen (gern in das Feld oben), dann vergleichen.</span>
         ${SS.linkShown ? `<div class="ans">${esc(lk[2])}</div>` : `<button class="btn" data-act="linkshow">Antwort zeigen</button>`}</section>` : ''}
+      <section class="card" style="gap:8px"><span class="eyebrow">Offen geblieben?</span><span class="small muted">Was du hier fragst, landet mit der Antwort in deinen Wiederholungen — oft die Karte, die am besten sitzt, weil die Frage von dir kommt.</span>${askBtn('Frage stellen')}</section>
       <button class="btn primary big" data-act="next">Zum Abruf</button>`;
   }
   if (k === 5) {
@@ -454,7 +455,7 @@ function viewLesson() {
   }
   return `${head}<section class="card" style="text-align:center"><span style="font-size:44px">✅</span><h2>Lektion geschafft</h2>
     <span class="small muted">Die ${lessonCards(l).length} Karten kommen morgen zum ersten Mal wieder, dann in wachsenden Abständen.</span>
-    <button class="btn primary" data-act="plan">Weiter</button><button class="btn" data-act="home">Für heute fertig</button></section>`;
+    <button class="btn primary" data-act="plan">Weiter</button>${askBtn('Noch eine Frage dazu')}<button class="btn" data-act="home">Für heute fertig</button></section>`;
 }
 
 /* case training and boss: recognise the topic (interleaving), then solve each step yourself */
@@ -547,6 +548,9 @@ function whyHTML() {
     ${l ? sec('Warum diese Regel (Lektion „' + esc(l.t) + '“)', mf(l.why)) + sec('Was du dafür wissen musst', l.core.map(x => '• ' + mf(x)).join('\n')) + sec('Prüfschema: woran du erkennst, dass der Schritt dran ist', l.schema.map((x, i) => (i + 1) + '. ' + mf(x)).join('\n')) + (l.norms && l.norms.length ? sec('Fundstellen', esc(l.norms.join(' · '))) : '') : ''}
   </div>`;
 }
+/* 23.12.2026, Julian: der ❓-Link oben in der Leiste wird uebersehen — in der Lektion steht jetzt ein eigener Knopf,
+   und die Antwort laesst sich als Karteikarte in die Wiederholungen uebernehmen (auch ohne KI, dann selbst beantwortet). */
+const askBtn = (label = 'Frage zu dieser Lektion') => `<button class="btn" data-act="ask" style="justify-self:stretch">❓ ${esc(label)}<span class="small muted" style="display:block;font-weight:400">Antwort wird gespeichert und kann Karteikarte werden</span></button>`;
 function askOpen() {
   const { l, item } = ctxNow();
   ASK = { lid: l ? l.id : null, ctx: ctxText(l, item), msgs: [], busy: false, err: '', card: null, saved: false, title: l ? l.t : CFG.askTopic };
@@ -562,9 +566,12 @@ function askDraw() {
     ${ASK.static ? ASK.static + (hasAI() && !ASK.msgs.length ? '<button class="btn" data-q="deep">🤖 Noch tiefer: KI erklärt Schritt für Schritt</button>' : '') : ''}
     ${thread || (ASK.static ? '' : '<span class="small muted">Frag, was dir unklar ist, z. B. warum etwas an dieser Stelle im Schema steht. Die Antwort kennt die Lektion, die gerade offen ist, und wird gespeichert.</span>')}
     ${ASK.busy ? '<span class="small muted">Denkt nach …</span>' : ''}${ASK.err ? `<span class="small" style="color:var(--warn,#b45309)">${esc(ASK.err)}</span>${ASK.retry ? '<button class="btn" data-q="retry">Nochmal versuchen</button>' : ''}` : ''}
+    ${!ASK.card && !ASK.saved && ASK.msgs.length && !ASK.busy ? '<button class="btn" data-q="card2">＋ Frage und Antwort als Karteikarte</button>' : ''}
     ${ASK.card && !ASK.saved ? `<div class="card flat" style="gap:6px"><span class="eyebrow">Als Lernkarte übernehmen?</span><b class="small">${mf(KARTE.q(...ASK.card))}</b><span class="small muted">${mf(ASK.card[1])}</span><button class="btn" data-q="card">＋ In die Wiederholungen</button>${KARTE.btn({ q: KARTE.q(...ASK.card), a: ASK.card[1], ctx: ASK.title, shown: true })}</div>` : ASK.saved ? '<span class="small muted">✓ Karte ist in deinen Wiederholungen, zum ersten Mal morgen.</span>' : ''}
     ${key ? `<textarea id="askin" placeholder="${ASK.msgs.length ? 'Nachfrage …' : 'Deine Frage …'}" rows="3"></textarea><div class="row" style="gap:8px"><button class="btn" data-q="mic" aria-label="Diktieren">🎤</button><button class="btn primary grow" data-q="send" ${ASK.busy ? 'disabled' : ''}>Fragen</button></div>`
-      : `<span class="small">Für Antworten braucht Echo deinen Anthropic-Schlüssel (Echo → Einstellungen). Bis dahin kannst du die Frage hier notieren; sie wird gespeichert und du kannst sie später stellen.</span><textarea id="askin" placeholder="Deine Frage …" rows="3"></textarea><button class="btn primary" data-q="note">Frage notieren</button>`}</div>`;
+      : `<span class="small">Für KI-Antworten braucht Echo deinen Anthropic-Schlüssel (Echo → Einstellungen). Ohne ihn geht beides: Frage nur notieren, oder gleich selbst beantworten — dann wird daraus eine Karteikarte.</span>
+        <textarea id="askin" placeholder="Deine Frage …" rows="3"></textarea><textarea id="askans" placeholder="Antwort, wenn du sie selbst hast (optional)" rows="3"></textarea>
+        <div class="row" style="gap:8px"><button class="btn grow" data-q="note">Nur notieren</button><button class="btn primary grow" data-q="owncard">＋ Als Karteikarte</button></div>`}</div>`;
   const ta = o.querySelector('#askin'), box = o.querySelector('.askbox');
   if (ASK.static && !ASK.msgs.length && !ASK.busy) return;
   if (ta && !ASK.busy) setTimeout(() => ta.focus({ preventScroll: true }), 30);
@@ -604,6 +611,21 @@ function askClick(e) {
   else if (k === 'retry') { const t = ASK.retry; ASK.retry = null; if (t && !ASK.busy) askSend(t); }
   else if (k === 'note') { if (!text) return; P.qa.push({ d: today(), lid: ASK.lid, q: text, a: '' }); save(); toast('Frage notiert'); ASK = null; askDraw(); render(); }
   else if (k === 'mic') dictate('de-DE', t => { const el = document.getElementById('askin'); if (el) el.value = (el.value ? el.value + ' ' : '') + t; });
+  else if (k === 'card2') { // die KI hat keinen Kartenvorschlag mitgeliefert: aus Frage und Antwort selbst eine machen
+    const lastQ = [...ASK.msgs].reverse().find(m => m.role === 'user'), lastA = [...ASK.msgs].reverse().find(m => m.role === 'assistant');
+    if (!lastQ || !lastA) return;
+    ASK.card = [String(lastQ.content).split('\n\nFrage: ').pop().trim().slice(0, 300), String(lastA.shown || lastA.content).trim().slice(0, 700)];
+    askDraw(); return;
+  }
+  else if (k === 'owncard') { // ohne KI: selbst gestellte Frage mit eigener Antwort
+    const ans = val('askans');
+    if (!text || !ans) { toast(text ? 'Antwort fehlt' : 'Frage fehlt'); return; }
+    const lid = ASK.lid || (doneL()[0] || LESSONS[0]).id, id = lid + ':q' + uid();
+    P.qcards[id] = { q: text, a: ans, d: today() }; P.cards[id] = { b: 0, due: addDays(1), n: 0, lapses: 0, last: today() };
+    P.qa.push({ d: today(), lid: ASK.lid, q: text, a: ans }); save(); gainXP(CFG.xp + '-frage', 10);
+    window.EULE && EULE.push({ src: CFG.src, q: text, a: ans, ctx: ASK.lid ? ctxOf(ASK.lid) : '' });
+    toast('Karte angelegt, zum ersten Mal morgen'); ASK = null; askDraw(); render(); return;
+  }
   else if (k === 'card' && ASK.card) {
     const lid = ASK.lid || (doneL()[0] || LESSONS[0]).id, id = lid + ':q' + uid();
     P.qcards[id] = { q: ASK.card[0], a: ASK.card[1], d: today() }; P.cards[id] = { b: 0, due: addDays(1), n: 0, lapses: 0, last: today() };
