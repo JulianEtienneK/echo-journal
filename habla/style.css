@@ -199,3 +199,11 @@ input[type=date].txt{appearance:none;-webkit-appearance:none;display:block;line-
 .tempo{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:6px;color:var(--mute);font-size:14px}
 .tempo .mini{min-width:38px}
 .tempo span{min-width:52px;text-align:center;font-variant-numeric:tabular-nums}
+/* Selbst sprechen (23.12.2026) */
+.micov{position:fixed;inset:0;z-index:60;background:rgba(10,30,45,.45);display:flex;align-items:flex-end;justify-content:center;padding:0}
+.micbox{background:var(--panel);width:min(640px,100%);border-radius:22px 22px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;max-height:88svh;overflow:auto}
+.mictarget{font-size:22px;font-weight:700;line-height:1.3;margin:0 0 6px}
+.micline{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.micline span{padding:3px 9px;border-radius:9px;font-weight:600}
+.micline .ok{background:var(--ok1);color:var(--ok2)}
+.micline .no{background:var(--no1);color:var(--no2)}

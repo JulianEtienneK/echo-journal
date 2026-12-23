@@ -239,7 +239,7 @@ function dialog(id){focus(()=>go("talk"));const my=V,t=ALLTALKS.find(x=>x.id===i
   app.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{if(done||LOOK)return;const k=+b.dataset.k;
    if(k===Ln.ok){done=1;b.classList.add("ok");log.push(bubble(Ln.me[k],"me"));i++;let gone=0;const on=()=>{if(gone||my!==V)return;gone=1;next()};
     // Erst weiter, wenn die Antwort ganz vorgelesen ist
-    const l=app.querySelector("[data-look]");l.removeAttribute("data-look");l.className="btn";l.innerHTML="Weiter"+ic("go");l.onclick=on;scrollTo({top:document.body.scrollHeight});say(Ln.me[k],0,()=>setTimeout(on,350))}
+    const l=app.querySelector("[data-look]");l.removeAttribute("data-look");l.className="btn";l.innerHTML="Weiter"+ic("go");l.onclick=on;l.insertAdjacentHTML("beforebegin",micBtn(Ln.me[k]));scrollTo({top:document.body.scrollHeight});say(Ln.me[k],0,()=>setTimeout(on,350))}
    else{if(!b.classList.contains("bad"))err++;b.classList.add("bad");if(!$("why")){b.closest(".panel").querySelector("[data-look]").insertAdjacentHTML("beforebegin",`<div class="fb bad" id="why">${esc(Ln.why)}</div>`);scrollTo({top:document.body.scrollHeight})}}})};
  next()}
 let built=0;function build(){const okS=c=>{const n=c.es.split(" ").length;return n>=4&&n<=12&&!/[…\/]/.test(c.es)};
@@ -249,7 +249,7 @@ let built=0;function build(){const okS=c=>{const n=c.es.split(" ").length;return
  app.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{if(!done){pick.push(+b.dataset.a);draw()}});
  app.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{if(!done){pick.splice(+b.dataset.r,1);draw()}});
  $("chk").onclick=()=>{done=1;const ok=norm(pick.map(k=>w[k]).join(" "))===norm(w.join(" "));say(s.es);if(ok){addXp(8);built++}prog(Math.min(1,built/5));
-  $("res").innerHTML=`<div class="fb ${ok?"ok":"bad"}">${ok?"¡Correcto! +8 XP":"Richtig ist: "+esc(w.join(" "))}</div>`;$("chk").textContent="Nächster Satz";$("chk").onclick=build}};draw()}
+  $("res").innerHTML=`<div class="fb ${ok?"ok":"bad"}">${ok?"¡Correcto! +8 XP":"Richtig ist: "+esc(w.join(" "))}</div>`;$("res").insertAdjacentHTML("beforeend",micBtn(w.join(" ")));$("chk").textContent="Nächster Satz";$("chk").onclick=build}};draw()}
 
 // ================== GRAMMATIK, LESEN ==================
 function gram(){listView("gram","Grammatik","Kurze Regel, dann sofort anwenden. Themen unter 60 % nach ein paar Tagen wiederholen.",cur().gram.map(g=>{const p=S.gram[g.id];return row(g.id,g.title,p==null?"Neu":p>=60?"Sitzt":"Nochmal wiederholen",p)}).join(""),"",lesson)}
@@ -404,6 +404,73 @@ function me(){hdr();const w=weekDone(),wk=[0,1,2,3,4,5,6].map(i=>S.log[ld(plus(w
  <button class="btn sec wide" id="rst">Fortschritt zurücksetzen</button>`,()=>go("home"),"home");
  bindBackup();$("rst").onclick=()=>{const b=$("rst");if(b.dataset.c){try{localStorage.removeItem(KEY)}catch(e){}location.reload()}else{b.dataset.c=1;b.textContent="Sicher? Nochmal tippen zum Löschen"}}}
 S.cfg=cleanCfg(S.cfg);S.own=cleanOwn(S.own);S.log=cleanLog(S.log);if(S.dayXp&&!S.log[S.day])S.log[S.day]={x:S.dayXp,c:S.newToday||0};S.aim=cleanAim(S.aim);S.focus=cleanFocus(S.focus);
+
+const MICLANG="es-PE";
+
+// ================== SELBST SPRECHEN ==================
+// 23.12.2026, Julian: "ist es ohne viel Aufwand möglich, tatsächlich reinzusprechen und Anmerkungen zu bekommen?"
+// Ja — über die Spracherkennung des Browsers (Chrome, Edge, Safari ab 14.5; Firefox kann es nicht).
+// Was dabei herauskommt, ist KEINE Aussprachenote: Es zeigt, ob die Erkennung dich versteht, Wort für Wort.
+// Das ist genau die Rückmeldung, die beim Sprechenlernen zählt — verstanden werden oder nicht.
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const micOK = () => !!SR;
+const micBtn = (txt, cls) => micOK() ? `<button class="${cls || "mini"}" data-mic="${encodeURIComponent(txt)}">🎤 Selbst sagen</button>` : "";
+const mnrm = s => String(s).toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
+function micMatch(target, heard) { // Welche Zielwörter kamen in der Erkennung vor, in der richtigen Reihenfolge?
+  const t = mnrm(target).split(" ").filter(Boolean), h = mnrm(heard).split(" ").filter(Boolean);
+  const n = t.length, m = h.length, D = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+  for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++) D[i][j] = t[i - 1] === h[j - 1] ? D[i - 1][j - 1] + 1 : Math.max(D[i - 1][j], D[i][j - 1]);
+  const hit = new Array(n).fill(false); let i = n, j = m;
+  while (i > 0 && j > 0) { if (t[i - 1] === h[j - 1]) { hit[i - 1] = true; i--; j-- } else if (D[i - 1][j] >= D[i][j - 1]) i--; else j-- }
+  return { words: t, hit, p: n ? hit.filter(Boolean).length / n : 0 };
+}
+function micTry(target) {
+  if (!SR) { pop("Dieser Browser kann nicht zuhören"); return }
+  const ov = document.createElement("div"); ov.className = "micov";
+  ov.innerHTML = `<div class="micbox"><p class="sm">Sag laut, so gut du kannst:</p>
+    <p class="mictarget" lang="${MICLANG.slice(0, 2)}">${esc(target)}</p>
+    <div id="micres"></div>
+    <button class="btn" id="micgo">🎤 Aufnehmen</button>
+    <button class="mini" id="micsay">Erst vorsprechen lassen</button>
+    <button class="mini del" id="micx">Schließen</button>
+    <p class="sm mute" style="margin:10px 0 0">Geprüft wird, ob die Erkennung dich versteht — keine Aussprachenote. Die Spracherkennung läuft über deinen Browser, bei Chrome über einen Dienst von Google.</p></div>`;
+  document.body.appendChild(ov);
+  let rec = null, running = false;
+  const stop = () => { try { rec && rec.stop() } catch (e) { } running = false };
+  const close = () => { stop(); hush(); ov.remove() };
+  ov.addEventListener("click", e => { if (e.target === ov) close() });
+  $("micx").onclick = close;
+  $("micsay").onclick = () => say(target);
+  const res = $("micres"), go = $("micgo");
+  go.onclick = () => {
+    if (running) { stop(); go.textContent = "🎤 Aufnehmen"; return }
+    hush();
+    rec = new SR(); rec.lang = MICLANG; rec.interimResults = false; rec.maxAlternatives = 4; rec.continuous = false;
+    running = true; go.textContent = "⏹ Fertig"; res.innerHTML = `<p class="sm">Hört zu …</p>`;
+    rec.onresult = e => {
+      const alts = [...e.results[0]].map(x => x.transcript);
+      let best = alts[0], bm = micMatch(target, alts[0]);
+      for (const a of alts.slice(1)) { const m = micMatch(target, a); if (m.p > bm.p) { bm = m; best = a } }
+      const pct = Math.round(bm.p * 100);
+      const miss = bm.words.filter((_, k) => !bm.hit[k]);
+      const verdict = pct >= 90 ? "Verstanden. Genau so." : pct >= 60 ? "Fast — das hat gefehlt:" : "Noch nicht erkannt. Ruhig langsamer und lauter.";
+      res.innerHTML = `<div class="micline">${bm.words.map((w, k) => `<span class="${bm.hit[k] ? "ok" : "no"}">${esc(w)}</span>`).join(" ")}</div>
+        <p class="sm"><b>${pct} %</b> · ${esc(verdict)}${pct < 90 && miss.length ? " " + esc(miss.join(", ")) : ""}</p>
+        <p class="sm mute">Erkannt: „${esc(best)}“</p>`;
+      if (pct >= 90) { addXp(5); pop("+5 XP fürs Sprechen") }
+    };
+    rec.onerror = ev => {
+      const m = ev.error === "not-allowed" ? "Kein Zugriff aufs Mikrofon. Im Browser erlauben und nochmal."
+        : ev.error === "no-speech" ? "Nichts gehört. Näher ans Mikrofon."
+        : ev.error === "network" ? "Die Erkennung braucht Internet." : "Hat nicht geklappt: " + ev.error;
+      res.innerHTML = `<p class="sm">${esc(m)}</p>`;
+    };
+    rec.onend = () => { running = false; go.textContent = "🎤 Nochmal"; };
+    try { rec.start() } catch (e) { res.innerHTML = `<p class="sm">Start ging nicht: ${esc(e.message)}</p>`; running = false; go.textContent = "🎤 Aufnehmen" }
+  };
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-mic]"); if (b) { e.preventDefault(); micTry(decodeURIComponent(b.dataset.mic)) } });
+
 applyLook();home();if((IOS||DROID)&&!APP&&!S.tut)setTimeout(guide,900);
 }
 
