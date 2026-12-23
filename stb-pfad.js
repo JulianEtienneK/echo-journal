@@ -150,7 +150,9 @@ function stepCard(key, lid, q, a, r) {
   rate(id, r);
 }
 const R3 = (act, extra = '') => `<div class="rate"><button class="btn" data-act="${act}" data-v="0"${extra}>Nicht gewusst</button><button class="btn" data-act="${act}" data-v="1"${extra}>Teilweise</button><button class="btn primary" data-act="${act}" data-v="2"${extra}>Gewusst</button></div>`;
-const whyBtn = () => rushNote() + `<button class="btn why" data-act="why">🤔 Warum so? Tiefer erklärt</button>`;
+/* 23.12.2026, Julian: „Warum so?" raus. An derselben Stelle steht jetzt der Frage-Knopf — er erklaert kurz
+   und schlaegt danach Karteikarten vor, die sich einzeln uebernehmen lassen. */
+const whyBtn = () => rushNote() + `<button class="btn why" data-act="explain">❓ Kurz erklären und Karten vorschlagen</button>`;
 const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
 function knowStats() {
   const L = P.log || {}, by = {}, lessons = {};
@@ -523,7 +525,7 @@ function ctxText(l, item) {
   const done = doneL().map(x => x.t).join('; ');
   return [l ? `Lektion „${l.t}“ (${l.norms.join(', ')}).\nRoter Faden: ${l.why}\nKern: ${l.core.join(' ')}\nPrüfschema: ${l.schema.join(' → ')}\nFall: ${l.case.sv} Ergebnis: ${l.case.res}` : 'Keine bestimmte Lektion offen.', item, done ? 'Bereits gelernt: ' + done : ''].filter(Boolean).join('\n\n');
 }
-const WHY = 'Erklär mir diesen Schritt ausführlich und Schritt für Schritt, als hätte ich ihn nicht verstanden: 1. Was genau ist hier gefragt? 2. Welche Regel, Formel oder Norm greift, und warum gerade diese? 3. Wie kommt man auf jede Zahl oder jedes Argument der Lösung (bei Rechnungen: Formel, eingesetzte Werte, Ergebnis)? 4. Welcher typische Fehler passiert hier, und woran erkenne ich in der Klausur, dass dieser Schritt dran ist? Diesmal gern bis 350 Wörter.';
+const WHY = 'Erkläre mir diesen Schritt kurz und klar: Was ist gefragt, welche Regel oder Formel greift und warum gerade die, und woran erkenne ich in der Klausur, dass dieser Schritt dran ist. Höchstens 140 Wörter, keine Wiederholung der Aufgabe. Schlage danach ZWEI BIS DREI Karteikarten vor, jede in einer eigenen letzten Zeile im Format „KARTE: <Frage> || <Antwort in ein bis zwei Sätzen>“. Die Karten fragen den Kern ab, nicht die Zahlen dieses einen Falls: eine zur Regel selbst, eine zum Erkennungsmerkmal, bei einer Rechnung gern eine zur Formel.';
 // the card must answer the learner's own question, not a side aspect of the explanation
 const CARD = 'Beende die Antwort mit einer eigenen letzten Zeile im Format „KARTE: <Frage des Lernenden> || <direkte Antwort in ein bis zwei Sätzen>“. ' +
   'Die Karte gehört zur Frage des Lernenden, nicht zu einem Nebenaspekt deiner Antwort: Vorderseite ist seine Frage selbst, nur so weit geglättet, dass sie ohne Kontext verständlich ist (aus „Was meint X?“ wird „Was bedeutet X?“ mit dem Fachgebiet, nicht eine Anwendung von X auf den Fall); Rückseite ist die direkte Antwort genau darauf. Bei einer Nachfrage gilt die neueste inhaltliche Frage. Ist die letzte Nachricht keine Fachfrage, sondern ein Wunsch oder Kritik zur Karte, setze das um und nimm die inhaltliche Frage davor. ' +
@@ -560,14 +562,15 @@ function askDraw() {
   let o = document.getElementById('askov');
   if (!ASK) { if (o) o.remove(); return; }
   if (!o) { o = document.createElement('div'); o.id = 'askov'; o.className = 'askov'; document.body.appendChild(o); o.addEventListener('click', askClick); }
-  const thread = ASK.msgs.map(m => m.role === 'user' ? `<div class="askq">${m.content.endsWith(WHY) ? '🤔 Warum so? Bitte ausführlich erklären.' : esc(m.content.split('\n\nFrage: ').pop())}</div>` : `<div class="aska">${esc(m.shown || m.content).replace(/\n/g, '<br>')}</div>`).join('');
+  const thread = ASK.msgs.map(m => m.role === 'user' ? `<div class="askq">${m.content.endsWith(WHY) ? '❓ Kurz erklären und Karten vorschlagen.' : esc(m.content.split('\n\nFrage: ').pop())}</div>` : `<div class="aska">${esc(m.shown || m.content).replace(/\n/g, '<br>')}</div>`).join('');
   const key = hasAI();
   o.innerHTML = `<div class="askbox"><div class="row spread"><span class="eyebrow">❓ Frage · ${esc(ASK.title)}</span><button class="link" data-q="close" style="background:none;border:0;font:inherit;cursor:pointer">Schließen</button></div>
-    ${ASK.static ? ASK.static + (hasAI() && !ASK.msgs.length ? '<button class="btn" data-q="deep">🤖 Noch tiefer: KI erklärt Schritt für Schritt</button>' : '') : ''}
+    ${ASK.static ? ASK.static + (hasAI() && !ASK.msgs.length ? '<button class="btn" data-q="deep">🤖 Kurz erklären und Karten vorschlagen</button>' : '') : ''}
     ${thread || (ASK.static ? '' : '<span class="small muted">Frag, was dir unklar ist, z. B. warum etwas an dieser Stelle im Schema steht. Die Antwort kennt die Lektion, die gerade offen ist, und wird gespeichert.</span>')}
     ${ASK.busy ? '<span class="small muted">Denkt nach …</span>' : ''}${ASK.err ? `<span class="small" style="color:var(--warn,#b45309)">${esc(ASK.err)}</span>${ASK.retry ? '<button class="btn" data-q="retry">Nochmal versuchen</button>' : ''}` : ''}
-    ${!ASK.card && !ASK.saved && ASK.msgs.length && !ASK.busy ? '<button class="btn" data-q="card2">＋ Frage und Antwort als Karteikarte</button>' : ''}
-    ${ASK.card && !ASK.saved ? `<div class="card flat" style="gap:6px"><span class="eyebrow">Als Lernkarte übernehmen?</span><b class="small">${mf(KARTE.q(...ASK.card))}</b><span class="small muted">${mf(ASK.card[1])}</span><button class="btn" data-q="card">＋ In die Wiederholungen</button>${KARTE.btn({ q: KARTE.q(...ASK.card), a: ASK.card[1], ctx: ASK.title, shown: true })}</div>` : ASK.saved ? '<span class="small muted">✓ Karte ist in deinen Wiederholungen, zum ersten Mal morgen.</span>' : ''}
+    ${!(ASK.cards || []).length && ASK.msgs.length && !ASK.busy ? '<button class="btn" data-q="card2">＋ Frage und Antwort als Karteikarte</button>' : ''}
+    ${(ASK.cards || []).map((c, i) => (ASK.savedI || []).includes(i) ? '' : `<div class="card flat" style="gap:6px"><span class="eyebrow">Kartenvorschlag${ASK.cards.length > 1 ? ' ' + (i + 1) + ' von ' + ASK.cards.length : ''}</span><b class="small">${mf(KARTE.q(...c))}</b><span class="small muted">${mf(c[1])}</span><button class="btn" data-q="card" data-i="${i}">＋ In die Wiederholungen</button>${KARTE.btn({ q: KARTE.q(...c), a: c[1], ctx: ASK.title, shown: true })}</div>`).join('')}
+    ${(ASK.savedI || []).length ? `<span class="small muted">✓ ${ASK.savedI.length} ${ASK.savedI.length === 1 ? 'Karte ist' : 'Karten sind'} in deinen Wiederholungen, zum ersten Mal morgen.</span>` : ''}
     ${key ? `<textarea id="askin" placeholder="${ASK.msgs.length ? 'Nachfrage …' : 'Deine Frage …'}" rows="3"></textarea><div class="row" style="gap:8px"><button class="btn" data-q="mic" aria-label="Diktieren">🎤</button><button class="btn primary grow" data-q="send" ${ASK.busy ? 'disabled' : ''}>Fragen</button></div>`
       : `<span class="small">Für KI-Antworten braucht Echo deinen Anthropic-Schlüssel (Echo → Einstellungen). Ohne ihn geht beides: Frage nur notieren, oder gleich selbst beantworten — dann wird daraus eine Karteikarte.</span>
         <textarea id="askin" placeholder="Deine Frage …" rows="3"></textarea><textarea id="askans" placeholder="Antwort, wenn du sie selbst hast (optional)" rows="3"></textarea>
@@ -586,10 +589,13 @@ async function askSend(text) {
     const s = LS.get('echo-settings', {});
     const ans = await askAI(CFG.sys ? CFG.sys + ' ' + CARD + 'Kein Markdown.' : SYS, ASK.msgs.map(m => ({ role: m.role, content: m.content })), text === WHY ? 4000 : 3000, s.model || s.fastModel);
     if (!ans || !ans.trim()) throw new Error('Die Antwort kam leer zurück (vermutlich zu lang abgebrochen). Bitte nochmal tippen.');
-    const m = ans.match(/\n?\s*KARTE:\s*(.+?)\s*\|\|\s*([\s\S]+?)\s*$/);
-    const shown = (m ? ans.slice(0, m.index).trim() : ans) || ans;
+    const all = [...ans.matchAll(/KARTE:\s*(.+?)\s*\|\|\s*([^\n]+)/g)];
+    const m = all.length ? all[0] : ans.match(/\n?\s*KARTE:\s*(.+?)\s*\|\|\s*([\s\S]+?)\s*$/);
+    const cut = all.length ? ans.indexOf('KARTE:') : (m ? m.index : -1);
+    const shown = (cut > 0 ? ans.slice(0, cut).trim() : m ? ans.slice(0, m.index).trim() : ans) || ans;
     ASK.msgs.push({ role: 'assistant', content: ans, shown });
-    ASK.card = m ? [m[1].trim(), m[2].trim()] : null; ASK.saved = false;
+    ASK.cards = all.length ? all.map(x => [x[1].trim(), x[2].trim()]) : m ? [[m[1].trim(), m[2].trim()]] : [];
+    ASK.card = ASK.cards[0] || null; ASK.savedI = []; ASK.saved = false;
     P.qa.push({ d: today(), lid: ASK.lid, q: text, a: shown }); save(); gainXP(CFG.xp + '-frage', 10);
     window.EULE && EULE.push({ src: CFG.src, q: m ? ASK.card[0] : text, a: m ? ASK.card[1] : shown.slice(0, 600), ctx: ASK.lid ? ctxOf(ASK.lid) : '' });
   } catch (e) { ASK.err = 'Keine Antwort: ' + e.message; ASK.msgs.pop(); ASK.retry = text; }
@@ -614,8 +620,8 @@ function askClick(e) {
   else if (k === 'card2') { // die KI hat keinen Kartenvorschlag mitgeliefert: aus Frage und Antwort selbst eine machen
     const lastQ = [...ASK.msgs].reverse().find(m => m.role === 'user'), lastA = [...ASK.msgs].reverse().find(m => m.role === 'assistant');
     if (!lastQ || !lastA) return;
-    ASK.card = [String(lastQ.content).split('\n\nFrage: ').pop().trim().slice(0, 300), String(lastA.shown || lastA.content).trim().slice(0, 700)];
-    askDraw(); return;
+    ASK.cards = [[String(lastQ.content).split('\n\nFrage: ').pop().trim().slice(0, 300), String(lastA.shown || lastA.content).trim().slice(0, 700)]];
+    ASK.card = ASK.cards[0]; ASK.savedI = []; askDraw(); return;
   }
   else if (k === 'owncard') { // ohne KI: selbst gestellte Frage mit eigener Antwort
     const ans = val('askans');
@@ -626,10 +632,11 @@ function askClick(e) {
     window.EULE && EULE.push({ src: CFG.src, q: text, a: ans, ctx: ASK.lid ? ctxOf(ASK.lid) : '' });
     toast('Karte angelegt, zum ersten Mal morgen'); ASK = null; askDraw(); render(); return;
   }
-  else if (k === 'card' && ASK.card) {
+  else if (k === 'card' && (ASK.cards || []).length) {
+    const i = +(b.dataset.i || 0), c = ASK.cards[i]; if (!c) return;
     const lid = ASK.lid || (doneL()[0] || LESSONS[0]).id, id = lid + ':q' + uid();
-    P.qcards[id] = { q: ASK.card[0], a: ASK.card[1], d: today() }; P.cards[id] = { b: 0, due: addDays(1), n: 0, lapses: 0, last: today() };
-    ASK.saved = true; save(); askDraw();
+    P.qcards[id] = { q: c[0], a: c[1], d: today() }; P.cards[id] = { b: 0, due: addDays(1), n: 0, lapses: 0, last: today() };
+    ASK.savedI = [...(ASK.savedI || []), i]; ASK.saved = true; save(); toast('Karte übernommen'); askDraw();
   }
 }
 function qaList(lid) {
@@ -807,7 +814,11 @@ app.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const a = b.dataset.act, v = b.dataset.v; tick();
   if (a === 'ask') { askOpen(); return; }
-  if (a === 'why') { askOpen(); ASK.static = whyHTML(); ASK.title = 'Warum so?'; askDraw(); const box = document.querySelector('.askbox'); if (box) box.scrollTop = 0; return; }
+  if (a === 'explain') { // kurze Erklaerung, dann Kartenvorschlaege; ohne KI die Erklaerung aus der Lektion selbst
+    askOpen(); ASK.title = 'Kurz erklärt';
+    if (hasAI()) { askSend(WHY); } else { ASK.static = whyHTML(); askDraw(); const box = document.querySelector('.askbox'); if (box) box.scrollTop = 0; }
+    return;
+  }
   if (a === 'drillcheck' || a === 'drillskip') { DR.given = val('drillin'); const g = num(DR.given), t = DR.task; const ok = a === 'drillcheck' && isFinite(g) && Math.abs(g - t.a) <= (t.tol ?? Math.max(0.01, Math.abs(t.a) * 0.002)); DR.res = ok ? 'ok' : 'no'; drillScore(ok); render(); return; }
   if (a === 'drillmine') { const x = (P.drills || {})[DR.d.id], y = (P.log || {})['drill:' + DR.d.id]; if (x && DR.res === 'no') { x.ok++; if (y && y.miss) { y.miss--; y.ok++; y.h[y.h.length - 1] = 2; } gainXP(CFG.xp, 20); save(); } startDrill(DR.id); render(); return; }
   if (a === 'drillnext') { startDrill(DR.id); render(); return; }
