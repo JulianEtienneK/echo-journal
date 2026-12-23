@@ -574,6 +574,11 @@ function askDraw() {
   let o = document.getElementById('askov');
   clock();
   if (!ASK) { if (o) o.remove(); return; }
+  /* 23.12.2026, Julian: Getipptes ging verloren, sobald die Antwort ankam und das Fenster neu gezeichnet wurde.
+     Darum vor jedem Neuzeichnen retten, was in den Feldern steht, und danach zurueckschreiben. */
+  const inEl = document.getElementById('askin'), ansEl = document.getElementById('askans');
+  if (inEl) ASK.draft = inEl.value;
+  if (ansEl) ASK.draftA = ansEl.value;
   if (!o) { o = document.createElement('div'); o.id = 'askov'; o.className = 'askov'; document.body.appendChild(o); o.addEventListener('click', askClick); }
   const thread = ASK.msgs.map(m => m.role === 'user' ? `<div class="askq">${m.content.endsWith(WHY) ? '❓ Kurz erklären und Karten vorschlagen.' : esc(m.content.split('\n\nFrage: ').pop())}</div>` : `<div class="aska">${esc(m.shown || m.content).replace(/\n/g, '<br>')}</div>`).join('');
   const key = hasAI();
@@ -588,13 +593,15 @@ function askDraw() {
       : `<span class="small">Für KI-Antworten braucht Echo deinen Anthropic-Schlüssel (Echo → Einstellungen). Ohne ihn geht beides: Frage nur notieren, oder gleich selbst beantworten — dann wird daraus eine Karteikarte.</span>
         <textarea id="askin" placeholder="Deine Frage …" rows="3"></textarea><textarea id="askans" placeholder="Antwort, wenn du sie selbst hast (optional)" rows="3"></textarea>
         <div class="row" style="gap:8px"><button class="btn grow" data-q="note">Nur notieren</button><button class="btn primary grow" data-q="owncard">＋ Als Karteikarte</button></div>`}</div>`;
-  const ta = o.querySelector('#askin'), box = o.querySelector('.askbox');
+  const ta = o.querySelector('#askin'), ta2 = o.querySelector('#askans'), box = o.querySelector('.askbox');
+  if (ta && ASK.draft) { ta.value = ASK.draft; try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch { /* egal */ } }
+  if (ta2 && ASK.draftA) ta2.value = ASK.draftA;
   if (ASK.static && !ASK.msgs.length && !ASK.busy) return;
   if (ta && !ASK.busy) setTimeout(() => ta.focus({ preventScroll: true }), 30);
   box.scrollTop = box.scrollHeight;
 }
 async function askSend(text) {
-  ASK.busy = true; ASK.err = '';
+  ASK.busy = true; ASK.err = ''; ASK.draft = '';
   const first = !ASK.msgs.length;
   ASK.msgs.push({ role: 'user', content: first ? 'Kontext aus dem Lernpfad:\n' + ASK.ctx + '\n\nFrage: ' + text : text });
   askDraw();
@@ -616,7 +623,7 @@ async function askSend(text) {
 }
 // a card was reworded: redraw, but keep what is typed right now
 addEventListener('karte', () => {
-  if (ASK) { const v = val('askin'); askDraw(); const el = document.getElementById('askin'); if (el) el.value = v; return; }
+  if (ASK) { askDraw(); return; } // Entwurf rettet askDraw selbst
   if (SS && SS.stage === 'review' && !SS.shown) SS.typed = val('typed');
   render();
 });
@@ -625,7 +632,7 @@ function askClick(e) {
   const b = e.target.closest("[data-q]"); if (!b) return; const k = b.dataset.q;
   const ta = document.getElementById('askin'), text = ta ? ta.value.trim() : '';
   if (k === 'close') { ASK = null; askDraw(); render(); }
-  else if (k === 'send') { if (text && !ASK.busy) askSend(text); }
+  else if (k === 'send') { if (text && !ASK.busy) { if (ta) ta.value = ''; ASK.draft = ''; askSend(text); } }
   else if (k === 'deep') { if (!ASK.busy) askSend(WHY); }
   else if (k === 'retry') { const t = ASK.retry; ASK.retry = null; if (t && !ASK.busy) askSend(t); }
   else if (k === 'note') { if (!text) return; P.qa.push({ d: today(), lid: ASK.lid, q: text, a: '' }); save(); toast('Frage notiert'); ASK = null; askDraw(); render(); }
@@ -643,7 +650,7 @@ function askClick(e) {
     P.qcards[id] = { q: text.slice(0, 200), a: ans, d: today() }; P.cards[id] = { b: 0, due: addDays(1), n: 0, lapses: 0, last: today() };
     P.qa.push({ d: today(), lid: ASK.lid, q: text, a: ans }); save(); gainXP(CFG.xp + '-frage', 10);
     window.EULE && EULE.push({ src: CFG.src, q: text, a: ans, ctx: ASK.lid ? ctxOf(ASK.lid) : '' });
-    toast('Karte angelegt, zum ersten Mal morgen'); ASK = null; askDraw(); render(); return;
+    ASK.draft = ''; ASK.draftA = ''; toast('Karte angelegt, zum ersten Mal morgen'); ASK = null; askDraw(); render(); return;
   }
   else if (k === 'card' && (ASK.cards || []).length) {
     const i = +(b.dataset.i || 0), c = ASK.cards[i]; if (!c) return;
