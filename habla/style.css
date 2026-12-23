@@ -208,5 +208,5 @@ input[type=date].txt{appearance:none;-webkit-appearance:none;display:block;line-
 .micline .ok{background:var(--ok1);color:var(--ok2)}
 .micline .no{background:var(--no1);color:var(--no2)}
 /* Alles vorlesen, Antwort sprechen (23.12.2026) */
-[data-all]{margin:-6px 0 8px}[data-all] svg,#spk svg{width:20px;height:20px}.opt.now{box-shadow:inset 0 0 0 2px var(--sun)}.link.on{color:var(--act)}
+[data-all]{margin:10px auto 0;display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;background:var(--panel);border:1px solid var(--line);color:var(--sun);font-weight:600}[data-all] svg,#spk svg{width:20px;height:20px}.opt.now{box-shadow:inset 0 0 0 2px var(--sun)}.link.on{color:var(--act)}
 .speak.mic svg{width:22px;height:22px}.word #bk .speak+.speak{margin-left:12px}.me .speak{background:#ffffff2e;color:#fff}
