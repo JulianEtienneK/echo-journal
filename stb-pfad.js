@@ -298,7 +298,9 @@ function viewHome() {
     <div class="tri" style="height:12px">${[4, 3, 2, 1, 0].map(v => cnt[v] ? `<i style="flex:${cnt[v]};background:${LVC[v]}"></i>` : '').join('')}</div>
     <span class="small muted">${[4, 3, 2, 1].map(v => `${LV[v]} ${cnt[v]}`).join(' · ')} · offen ${cnt[0]}. Gemeistert heißt: jede Karte hat mindestens eine Woche Abstand überstanden und du lagst in Fällen bei 85 % oder mehr.</span></section>`; })() : ''}
   ${knowCard()}
-  ${P.qa.length ? `<a class="card" href="#fragen" style="text-decoration:none;color:inherit"><div class="row"><span class="big">❓</span><div class="stack grow" style="gap:0"><h3>Deine Fragen</h3><span class="small muted">${P.qa.length} gestellt · zuletzt: ${esc(P.qa[P.qa.length - 1].q.slice(0, 70))}</span></div></div></a>` : ''}
+  <section class="card"><div class="row"><span class="big">❓</span><div class="stack grow" style="gap:0"><h3>Frage stellen</h3><span class="small muted">Kurze Erklärung, danach Kartenvorschläge für deine Wiederholungen</span></div></div>
+    <button class="btn" data-act="ask">Frage zum Stoff</button>
+    ${P.qa.length ? `<a class="small muted" href="#fragen" style="justify-self:start">Deine ${P.qa.length} ${P.qa.length === 1 ? 'Frage' : 'Fragen'} ansehen · zuletzt: ${esc(P.qa[P.qa.length - 1].q.slice(0, 60))}</a>` : ''}</section>
   <section class="card"><h3>Der rote Faden</h3>${D.ROADMAP.map(modRow).join('')}</section>
   <section class="card"><h3>Ränge</h3><div class="stack" style="gap:2px">${D.RANKS.map(x => `<span class="small" style="color:${r.m >= x[0] ? 'var(--ink)' : 'var(--muted)'}">${r.m >= x[0] ? '●' : '○'} ${esc(x[1])} <span class="muted">· ab ${x[0]} sicheren Karten</span></span>`).join('')}</div><span class="small muted">„Sicher“ heißt: Die Karte wurde nach einer Pause von mindestens einer Woche noch gewusst. Nur das zählt, nicht wie oft du sie gesehen hast.</span></section>
   <details class="card"><summary>Warum dieser Ablauf?</summary><div class="stack small" style="gap:6px;line-height:1.5;margin-top:8px">
