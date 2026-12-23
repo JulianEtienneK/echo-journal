@@ -192,7 +192,8 @@ const fs=t=>{const n=t.length,m=Math.max(...t.split(/\s+/).map(x=>x.length));ret
 const todays=()=>shuffle(dueCards()).concat(newCards().slice(0,Math.max(0,S.newPerDay-S.newToday)));
 function review(list,ret=()=>go("home")){focus(ret);
  const pool=list||todays();let q=pool.slice(0,S.cfg.round||60);const more=pool.length>q.length;
- if(!q.length)return result("Todo listo","Alles erledigt für heute. Morgen kommen die Karten zurück.",[["Einen Text lesen",()=>go("read")],["Zurück",ret,1]]);
+ if(!q.length){const o=planOpen();
+  return result("Todo listo","Karten sind durch. Das steht heute noch an:",[...(o.length?o.slice(0,2).map(st=>[st.t+" · "+st.sub,()=>st.run()]):[["Freiwillig weiterlernen",()=>{PL().x++;save();const l=extraList();if(l.length)review(l);else pop("Nichts mehr übrig")}]]),["Zurück",ret,1]])}
  const total=q.length;let i=0,right=0;
  const step=()=>{if(i>=q.length){const xp=right*4+5;addXp(xp);return result("¡Muy bien!",`${right} gewusst, +${xp} XP`,[...(more?[["Nächste Runde",()=>review(list?list.filter(c=>!learned(c)):null,ret)]]:[]),["Fertig",ret,more]])}
   const c=q[i],known=learned(c),fresh=!S.srs[c.id],D=S.cfg.dir,prod=known&&(D==="de"||(D==="mix"&&Math.random()<.5)),typ=prod&&c.es.length<40&&(S.cfg.type==="immer"||(S.cfg.type==="auto"&&/B1|B2|C1|C2/.test(c.lvl))),front=prod?c.de:c.es,back=prod?c.es:c.de;

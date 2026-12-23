@@ -97,7 +97,7 @@ const ACC=[["pink","Pink","#c8115a","#ff9dc0"],["orange","Orange","#b34300","#ff
 const FNT=[["rund","Rund","Fredoka"],["klassisch","Klassisch","Newsreader"],["schlicht","Schlicht","'Instrument Sans'"]];
 const PET=[["koe","Kuh"],["haas","Hase"],["reiger","Reiher"],["none","Keiner"]];
 const has=(L,v,d)=>L.some(x=>x[0]===v)?v:d,txt=(x,n)=>typeof x==="string"?x.replace(/\s+/g," ").trim().slice(0,n):"";
-const cleanLook=o=>{o=o&&typeof o==="object"?o:{};return{scene:has(SCN,o.scene,"polder"),accent:has(ACC,o.accent,"pink"),font:has(FNT,o.font,"rund"),size:o.size==="gross"?"gross":"normal",pet:has(PET,o.pet,"koe"),petName:txt(o.petName,16),name:txt(o.name,20)}};
+const cleanLook=o=>{o=o&&typeof o==="object"?o:{};return{scene:has(SCN,o.scene,"polder"),accent:has(ACC,o.accent,"orange"),font:has(FNT,o.font,"rund"),size:o.size==="gross"?"gross":"normal",pet:has(PET,o.pet,"none"),petName:txt(o.petName,16),name:txt(o.name,20)}};
 function applyLook(){const K=S.look=cleanLook(S.look),E=document.documentElement,c=ACC.find(x=>x[0]===K.accent),sc=SCN.find(x=>x[0]===K.scene);E.dataset.scene=K.scene;E.dataset.font=K.font;E.dataset.size=K.size;
  root.setProperty("--act",c[2]);root.setProperty("--sun",K.scene==="noche"?c[3]:c[2]);const f=sc[2]+".svg";if($("andes").getAttribute("src")!==f)$("andes").src=f;document.querySelector("meta[name=theme-color]").content=sc[3]}
 // Begleiter; Decke, Mütze und Quasten tragen die gewählte Farbe
@@ -113,7 +113,7 @@ document.addEventListener("click",e=>{const p=e.target.closest("[data-pet]");if(
  const c=CHEER[Math.random()*CHEER.length|0];say(c[0]);document.querySelectorAll(".say").forEach(x=>x.remove());if(p.closest(".word"))return pop(c[0]);p.insertAdjacentHTML("afterend",`<div class="say rise" role="status"><span lang="nl">${c[0]}</span><small>${S.look.petName?esc(S.look.petName)+": ":""}${c[1]}</small></div>`);const b=p.nextElementSibling;setTimeout(()=>b.remove(),3200)});
 function design(){mode("look");home_=false;const w=Math.max(innerWidth,640)*.6;scene(12,0,15-(100-w/innerHeight*100));
  const K=S.look,grid=(k,L,f)=>`<div class="pick">${L.map(x=>`<button data-k="${k}" data-v="${x[0]}" class="${K[k]===x[0]?"on":""}" aria-pressed="${K[k]===x[0]}">${f(x)}${x[1]}</button>`).join("")}</div>`;
- app.innerHTML=`<div class="view"><h2 id="lkT"></h2><div id="lkP"></div></div><div class="opts"><h3>Landschaft</h3>${grid("scene",SCN,x=>`<span class="t" data-scene="${x[0]}" style="--im:url(${x[2]}.webp)"><i></i></span>`)}
+ app.innerHTML=`<div class="view"><h2 id="lkT"></h2><div id="lkP"></div></div><div class="opts"><h3>Landschaft</h3>${grid("scene",SCN,x=>`<span class="t" data-scene="${x[0]}" style="--im:url(${x[2]}.svg)"><i></i></span>`)}
  <h3>Farbe</h3><div class="sw">${ACC.map(x=>`<button data-k="accent" data-v="${x[0]}" class="${K.accent===x[0]?"on":""}" aria-pressed="${K.accent===x[0]}" aria-label="${x[1]}" style="--c:${x[2]}"></button>`).join("")}</div>
  <h3>Begleiter</h3>${grid("pet",PET,x=>`<span class="p">${PETS[x[0]]?petSvg(x[0]):ic("x")}</span>`)}
  <h3>Schrift</h3>${grid("font",FNT,x=>`<span class="f" style="font-family:${x[2]};font-weight:${x[0]==="klassisch"?500:600}">Hola</span>`)}
@@ -193,7 +193,8 @@ const fs=t=>{const n=t.length,m=Math.max(...t.split(/\s+/).map(x=>x.length));ret
 const todays=()=>shuffle(dueCards()).concat(newCards().slice(0,Math.max(0,S.newPerDay-S.newToday)));
 function review(list,ret=()=>go("home")){focus(ret);
  const pool=list||todays();let q=pool.slice(0,S.cfg.round||60);const more=pool.length>q.length;
- if(!q.length)return result("Todo listo","Alles erledigt für heute. Morgen kommen die Karten zurück.",[["Einen Text lesen",()=>go("read")],["Zurück",ret,1]]);
+ if(!q.length){const o=planOpen();
+  return result("Alles klaar","Karten sind durch. Das steht heute noch an:",[...(o.length?o.slice(0,2).map(st=>[st.t+" · "+st.sub,()=>st.run()]):[["Freiwillig weiterlernen",()=>{PL().x++;save();const l=extraList();if(l.length)review(l);else pop("Nichts mehr übrig")}]]),["Zurück",ret,1]])}
  const total=q.length;let i=0,right=0;
  const step=()=>{if(i>=q.length){const xp=right*4+5;addXp(xp);return result("Goed gedaan!",`${right} gewusst, +${xp} XP`,[...(more?[["Nächste Runde",()=>review(list?list.filter(c=>!learned(c)):null,ret)]]:[]),["Fertig",ret,more]])}
   const c=q[i],known=learned(c),fresh=!S.srs[c.id],D=S.cfg.dir,prod=known&&(D==="de"||(D==="mix"&&Math.random()<.5)),typ=prod&&c.nl.length<40&&(S.cfg.type==="immer"||(S.cfg.type==="auto"&&/B1|B2|C1|C2/.test(c.lvl))),front=prod?c.de:c.nl,back=prod?c.nl:c.de;

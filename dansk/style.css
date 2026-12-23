@@ -1,8 +1,8 @@
 /* Szene: Andenmorgen. --limb = Oberkante der Sonne (svh), --dim = Aufhellung hinter Listen. --sun ist die Akzentfarbe */
-:root{color-scheme:light;--ground:#eaf6fb;--panel:#fff;--line:#dbe8ee;--ink:#12324a;--mute:#48667a;--sun:#c8115a;--act:#c8115a;--onact:#fff;--soft:#e6f2f7;--edge:#7fa0b2;--ok1:#cdf0dd;--ok2:#0b4d36;--no1:#ffdcd6;--no2:#8a2015;--z:1;--w:max(100vw,640px);--nav:calc(62px + env(safe-area-inset-bottom));
+:root{color-scheme:light;--ground:#eef5f9;--panel:#fff;--line:#d6e4ec;--ink:#10293d;--mute:#466174;--sun:#1459bd;--act:#1459bd;--onact:#fff;--soft:#e3eff6;--edge:#7b9bb0;--ok1:#cdf0dd;--ok2:#0b4d36;--no1:#ffdcd6;--no2:#8a2015;--z:1;--w:max(100vw,640px);--nav:calc(62px + env(safe-area-inset-bottom));
 --serif:Fredoka,"Arial Rounded MT Bold",system-ui,sans-serif;--sans:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:#8fd4f2;color:var(--ink);font:16px/1.5 var(--sans);overflow-x:clip;min-height:100svh}
+body{margin:0;background:#9ed2ea;color:var(--ink);font:16px/1.5 var(--sans);overflow-x:clip;min-height:100svh}
 button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;touch-action:manipulation}
 :focus-visible{outline:2px solid var(--sun);outline-offset:3px}
 h1,h2,h3,p{margin:0}h1,h2,h3,.da{font-family:var(--serif);font-weight:var(--hw,500);text-wrap:balance}
@@ -117,7 +117,7 @@ details{margin:6px 0 10px}summary{min-height:44px;display:flex;align-items:cente
 .sheet{position:fixed;inset:auto 0 0;margin:0 auto;width:100%;max-width:620px;max-height:92svh;padding:0;border:0;border-radius:26px 26px 0 0;background:var(--panel);color:var(--ink);overflow-y:auto;overscroll-behavior:contain;animation:up .5s cubic-bezier(.2,.7,.2,1)}
 @keyframes up{from{transform:translateY(60%);opacity:0}}
 .sheet::backdrop{background:#12324a8c}
-.sheet .sun{height:104px;background:url(kyst.webp) 50% -98px/620px no-repeat,linear-gradient(#7ccbf0,#ffe6c6)}
+.sheet .sun{height:104px;background:url(kyst.svg) 50% -98px/620px no-repeat,linear-gradient(#7ccbf0,#ffe6c6)}
 .sheet .body{padding:20px 20px calc(20px + env(safe-area-inset-bottom))}.sheet h2{outline:0;margin-bottom:8px}
 .sheet .note{background:var(--soft);border-radius:18px;padding:16px;margin-top:16px}.sheet .note .btn{min-height:48px;justify-content:center;background:var(--panel)}
 .sheet ol{list-style:none;margin:16px 0 20px;padding:0}.sheet li{display:flex;gap:16px;align-items:center;padding:11px 0}.sheet li+li{border-top:1px solid var(--line)}
@@ -126,12 +126,12 @@ details{margin:6px 0 10px}summary{min-height:44px;display:flex;align-items:cente
 @media(min-width:700px){.sheet{bottom:auto;top:4svh;border-radius:26px}}
 
 /* ===== Gestaltung: Landschaften, Schrift, Begleiter ===== */
-:root,[data-scene=andes]{--skybg:linear-gradient(#5cb9ec,#a6dff5 46%,#ffe0c4 74%,#ffeccd);--base:#1f7362;--disc:radial-gradient(circle at 50% 38%,#fff3b0,#ffd84d 48%,#ffb929);--halo:#ffe58a;--flt:none}
-[data-scene=abend]{--skybg:linear-gradient(#c3b0f2,#f7b1c8 44%,#ffcf9e 72%,#ffe3b4);--base:#4b5a52;--disc:radial-gradient(circle at 50% 38%,#ffd9a0,#ff9f5c 50%,#fb6f63);--halo:#ffb58f;--flt:sepia(.32) hue-rotate(-24deg) saturate(1.25) brightness(.95)}
-[data-scene=havn]{--skybg:linear-gradient(#58c4ef,#b4ebf7 52%,#eafaf6);--base:#f2c88b}
-[data-scene=skov]{--skybg:linear-gradient(#83d9d3,#cdf3dc 50%,#fbf8d4);--base:#12604c}
-[data-scene=noche]{--skybg:linear-gradient(#17265f,#36488f 48%,#8d78bd 78%,#c79ac4);--base:#143d46;--disc:radial-gradient(circle at 36% 34%,#fffdf0,#f7edcb 60%,#e7d6a8);--halo:#cdd6ff;--flt:brightness(.56) saturate(.85) hue-rotate(14deg)}
-:root[data-scene=noche]{color-scheme:dark;--ground:#1a2758;--panel:#24336c;--line:#40518f;--ink:#f3f5ff;--mute:#c4cdf0;--soft:#32427f;--edge:#8595d2;--ok1:#1f6350;--ok2:#dffbee;--no1:#7c3350;--no2:#ffe6ec;--cl:.16;--st:1}
+:root,[data-scene=kyst]{--skybg:linear-gradient(#7fc4e8,#bfe4f3 46%,#eef3e4 74%,#f6f1dd);--base:#2f6b53;--disc:radial-gradient(circle at 50% 38%,#fffbe8,#ffe9a8 48%,#ffd36b);--halo:#ffeec0;--flt:none}
+[data-scene=aften]{--skybg:linear-gradient(#8c9fd6,#e0a9a0 46%,#f6c9a4 74%,#fbe3c4);--base:#3f5a56;--disc:radial-gradient(circle at 50% 38%,#ffdcb0,#ff9f6c 50%,#e8635f);--halo:#ffbf9a;--flt:sepia(.26) hue-rotate(-14deg) saturate(1.15) brightness(.95)}
+[data-scene=havn]{--skybg:linear-gradient(#6fb9e4,#c4e6f4 52%,#f0f6ee);--base:#c96a4e}
+[data-scene=skov]{--skybg:linear-gradient(#8ed0b4,#d6eccd 50%,#f4f2d8);--base:#2d5c33}
+[data-scene=nat]{--skybg:linear-gradient(#15224d,#2b3c74 48%,#6a76a8 78%,#9fa6c2);--base:#132f3c;--disc:radial-gradient(circle at 36% 34%,#fffdf4,#eef0d8 60%,#d6dcc0);--halo:#c6d4ff;--flt:brightness(.56) saturate(.8) hue-rotate(8deg)}
+:root[data-scene=nat]{color-scheme:dark;--ground:#16224a;--panel:#20305e;--line:#3a4b82;--ink:#f1f4ff;--mute:#bfc9ea;--soft:#2c3c70;--edge:#7f8fc8;--ok1:#1c5c4b;--ok2:#dcf7ea;--no1:#75314a;--no2:#ffe4ea;--cl:.16;--st:1}
 [data-font=klassisch]{--serif:Newsreader,Georgia,serif;--hw:500;--hw2:500}[data-font=schlicht]{--serif:"Instrument Sans",system-ui,sans-serif;--hw:600;--hw2:600}
 [data-size=gross]{--z:1.12}
 #pal{width:44px;height:44px;display:grid;place-items:center;padding:0;margin-right:-6px}.brand{margin-right:auto}.focus #pal{display:none}
