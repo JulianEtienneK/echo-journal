@@ -142,6 +142,7 @@ const row=(id,t,sub,p,xp)=>`<button data-id="${id}">${ring(p)}<span class="g"><h
 function listView(tab,title,sub,rows,extra,open){mode("list",tab);scene(66,.5,10);app.innerHTML=`<div class="top"><h2>${title}</h2><p>${sub}</p>${lvBar()}</div><div class="rows">${rows}</div>${extra||""}`;bindLv(()=>go(tab));app.querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>open(b.dataset.id))}
 function result(title,sub,btns,view){prog(1);app.innerHTML=`<div class="stage"><div class="word rise">${petBtn()}<h2 class="es" style="--fs:58px">${title}</h2><p class="ans">${sub}</p></div><div class="dock">${btns.map((b,i)=>`<button class="btn ${b[2]?"sec":""}" data-b="${i}">${b[0]}</button>`).join("")}</div></div>`;scrollTo(0,0);app.querySelectorAll("[data-b]").forEach(b=>b.onclick=btns[b.dataset.b][1])}
 
+window.minHeute=()=>{try{const o=JSON.parse(localStorage.getItem("echo-es")||"{}")||{},n2=x=>String(x).padStart(2,"0"),D2=new Date(),dd=D2.getFullYear()+"-"+n2(D2.getMonth()+1)+"-"+n2(D2.getDate());return Math.floor((((o.sec||{})[dd]||0)+(window.__zacc?window.__zacc():0))/60)}catch(e){return 0}};
 // ================== TAGESPLAN ==================
 // 23.12.2026, Julian: "zeig an, was ich heute noch machen sollte". Reihenfolge nach Lerneffizienz:
 // erst das Terminierte (fällige Karten), dann neues Material, dann Regel, Lesen und Sprechen —
@@ -162,7 +163,7 @@ function planSteps(){const p=PL(),C=cur(),L=[];
 const planOpen=()=>planSteps().filter(x=>!x.done);
 const extraList=()=>{const n=newCards().slice(0,10);if(n.length)return n;const seen=allCards().filter(c=>S.srs[c.id]);return shuffle(seen).slice(0,15)};
 function planHTML(){const L=planSteps(),open=L.filter(x=>!x.done).length;
- return `<div class="panel"><div class="row" style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0">Heute</h2><span class="sm">${open?open+" offen":"alles erledigt"}</span></div>
+ return `<div class="panel"><div class="row" style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0">Heute</h2><span class="sm">${open?open+" offen":"alles erledigt"}${minHeute()?" · "+minHeute()+" min":""}</span></div>
  <div class="plan">${L.map(x=>`<button class="pstep${x.done?" done":""}" data-step="${x.k}"><i>${x.done?"✓":x.em}</i><span><b>${esc(x.t)}</b><small>${esc(x.sub)}</small></span><u>${x.done?"nochmal":"los"}</u></button>`).join("")}</div>
  ${open?"":`<button class="btn sec wide" data-step="extra" style="margin-top:14px"><span>Freiwillig weiterlernen<br><small>${newCards().length?"zehn Karten über die Tagesmenge hinaus":"fünfzehn bekannte Karten früher wiederholen"}</small></span>${ic("go")}</button>`}</div>`}
 function bindPlan(){const L=planSteps();app.querySelectorAll("[data-step]").forEach(b=>b.onclick=()=>{const k=b.dataset.step;
@@ -264,11 +265,18 @@ function lesson(id){focus(()=>go("gram"));scene(80,.35,14);const g=ALLGRAM.find(
 function read(){const p=ofDay();listView("read","Lesen","Text hören, mitlesen, Fragen beantworten. Versuch es erst ohne Übersetzung.",(cur().reads||[]).map(r=>row(r.id,r.title,S.read[r.id]!=null?"Gelesen":r.es.length<500?"Kurzer Text":"Längerer Text",S.read[r.id],S.read[r.id]!=null?0:20)).join(""),`<div class="panel"><h2>Sprichwörter</h2><p>${REFRANES.length} Refranes, mit denen du wie eine Einheimische klingst.</p><button class="btn sec" data-go="refranes">Sprichwörter entdecken${ic("quote")}</button></div>`,reader)}
 const sents=t=>t.match(/[^.!?…]+(?:[.!?…]+[»"”)]*\s*|$)/g)||[t];
 function reader(id){focus(()=>go("read"));scene(80,.35,14);const r=ALLREADS.find(x=>x.id===id),P=r.es.split("\n").map(sents),all=P.flat();let n=0,pos=0,rate=0;
- app.innerHTML=`<div class="stage"><div class="panel" style="margin-top:8px"><h2>${esc(r.title)}</h2><div class="two play"><button class="btn sec" id="pl"></button><button class="btn sec" id="pls"></button></div>${HINT}<div class="story" lang="es">${P.map(p=>`<p>${p.map(s=>`<span class="se" data-n="${n++}">${tw(s)}</span>`).join("")}</p>`).join("")}</div><details><summary>Übersetzung anzeigen</summary><p>${esc(r.de).replace(/\n/g,"<br><br>")}</p></details></div><button class="btn" id="rq" style="margin-top:auto">Fragen beantworten${ic("go")}</button></div>`;
- const base=S.cfg.rate,slow=Math.max(.35,+(base-.2).toFixed(2));
- const paint=()=>{if(!$("pl"))return;const on=x=>rate===x;$("pl").innerHTML=on(base)?ic("stop")+"Stopp":ic("say")+(pos?"Weiterlesen":"Vorlesen");$("pls").innerHTML=on(slow)?ic("stop")+"Stopp":"Langsamer";app.querySelectorAll(".se").forEach(x=>x.classList.toggle("now",!!rate&&+x.dataset.n===pos))};
- const play=x=>{if(rate===x){hush();return}hush();rate=x;const from=pos;speak(all.slice(from),{rate:x,part:k=>{pos=from+k;paint();const el=app.querySelector(`[data-n="${pos}"]`);if(el){const b=el.getBoundingClientRect();if(b.bottom>innerHeight-40||b.top<150)scrollTo({top:scrollY+b.top-innerHeight*.35,behavior:"smooth"})}},end:()=>{rate=0;pos=0;paint()},cut:()=>{rate=0;paint()}});paint()};paint();
- $("pl").onclick=()=>play(base);$("pls").onclick=()=>play(slow);
+ app.innerHTML=`<div class="stage"><div class="panel" style="margin-top:8px"><h2>${esc(r.title)}</h2><div class="play3"><button class="btn sec" id="pb" aria-label="Einen Satz zur\u00fcck">\u23ee</button><button class="btn sec" id="pl"></button><button class="btn sec" id="pf" aria-label="Einen Satz weiter">\u23ed</button></div><div class="tempo"><button class="mini" id="tm">\u2212</button><span id="tv"></span><button class="mini" id="tp">+</button></div>${HINT}<div class="story" lang="es">${P.map(p=>`<p>${p.map(s=>`<span class="se" data-n="${n++}">${tw(s)}</span>`).join("")}</p>`).join("")}</div><details><summary>Übersetzung anzeigen</summary><p>${esc(r.de).replace(/\n/g,"<br><br>")}</p></details></div><button class="btn" id="rq" style="margin-top:auto">Fragen beantworten${ic("go")}</button></div>`;
+ // 23.12.2026, Julian: zur\u00fcckspulen und Tempo selbst einstellen. Das Tempo bleibt gespeichert (S.cfg.rate).
+ const paint=()=>{if(!$("pl"))return;$("pl").innerHTML=rate?ic("stop")+"Stopp":ic("say")+(pos?"Weiterlesen":"Vorlesen");
+  const tv=$("tv");if(tv)tv.textContent=S.cfg.rate.toFixed(2).replace(/0$/,"").replace(".",",")+"\u00d7";
+  app.querySelectorAll(".se").forEach(x=>x.classList.toggle("now",+x.dataset.n===pos&&(!!rate||pos>0)))};
+ const play=()=>{hush();rate=S.cfg.rate;const from=pos;speak(all.slice(from),{rate,part:k=>{pos=from+k;paint();const el=app.querySelector(`[data-n="${pos}"]`);if(el){const b=el.getBoundingClientRect();if(b.bottom>innerHeight-40||b.top<150)scrollTo({top:scrollY+b.top-innerHeight*.35,behavior:"smooth"})}},end:()=>{rate=0;pos=0;paint()},cut:()=>{rate=0;paint()}});paint()};
+ const toggle=()=>{if(rate){hush();rate=0;paint();return}play()};
+ const jump=k=>{const was=!!rate;hush();rate=0;pos=Math.max(0,Math.min(all.length-1,pos+k));if(was)play();else{paint();const el=app.querySelector(`[data-n="${pos}"]`);if(el)el.scrollIntoView({block:"center",behavior:"smooth"})}};
+ const tempo=k=>{S.cfg.rate=Math.min(1.6,Math.max(.4,+(S.cfg.rate+k).toFixed(2)));save();if(rate)play();else paint()};
+ paint();
+ $("pl").onclick=toggle;$("pb").onclick=()=>jump(-1);$("pf").onclick=()=>jump(1);$("tm").onclick=()=>tempo(-.1);$("tp").onclick=()=>tempo(.1);
+ app.querySelectorAll(".se").forEach(el=>el.addEventListener("dblclick",()=>{pos=+el.dataset.n;if(rate)play();else paint()}));
  $("rq").onclick=()=>{hush();quiz(r.qs,ok=>{const p=Math.round(ok/r.qs.length*100),x=S.read[id]==null?20:5;S.read[id]=Math.max(p,S.read[id]||0);PL().r++;addXp(x);result(p+" %",`+${x} XP`,[["Weiter",()=>go("read")],["Text nochmal lesen",()=>reader(id),1]])},true)}}
 
 // ================== SPRICHWÖRTER ==================
@@ -341,7 +349,7 @@ const daysTo=d=>Math.round((new Date(d+"T12:00")-new Date(today()+"T12:00"))/864
 // Tempo zum Ziel: 70 % des Wortschatzes aller Stufen bis zur Zielstufe
 function aimCalc(){const g=S.aim;if(!g)return null;const Ls=LV.slice(0,S.lvls.indexOf(g.lvl)+1);let need=0,tot=0;Ls.forEach(L=>{const cs=L.decks.flatMap(d=>d.cards),t=Math.ceil(cs.length*.7);tot+=t;need+=Math.max(0,t-cs.filter(learned).length)});const days=daysTo(g.date);return{days,need,tot,p:tot?1-need/tot:0,per:Math.ceil(need/Math.max(1,days))}}
 const inDays=n=>n>1?`noch ${n} Tage`:n===1?"morgen":n===0?"heute":"vorbei";
-function goalRow(){const r=(l,v,p)=>`<div class="goal"><span>${l}</span><b>${v}</b></div><div class="meter"><i style="width:${Math.min(100,p*100)}%"></i></div>`,A=aimCalc();
+function goalRow(){const mz=minHeute(),r=(l,v,p)=>`<div class="goal"><span>${l}${mz?` · ${mz} min heute`:""}</span><b>${v}</b></div><div class="meter"><i style="width:${Math.min(100,p*100)}%"></i></div>`,A=aimCalc();
  if(S.cfg.home==="woche")return r("Diese Woche",`${weekDone()} von ${S.cfg.days} Lerntagen`,weekDone()/S.cfg.days);
  if(S.cfg.home==="ziel"&&A)return r(esc(S.aim.title||"Stufe "+S.aim.lvl),inDays(A.days),A.p);
  return r("Tagesziel",`${Math.min(S.dayXp,S.goal)} von ${S.goal} XP`,S.dayXp/S.goal)}
@@ -404,6 +412,7 @@ applyLook();home();if((IOS||DROID)&&!APP&&!S.tut)setTimeout(guide,900);
 // Sprache im Wege-Tab und hakt den Tag ab 600 Sekunden ab. Pausiert bei verstecktem Tab und nach drei
 // Minuten ohne Eingabe, damit offene Tabs keine Zeit sammeln.
 (function(){const K="echo-es";let acc=0,last=Date.now(),idle=0;
+ window.__zacc=()=>acc;
  const dk=()=>{const d=new Date(),p=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())};
  const flush=()=>{if(acc<5)return;try{const o=JSON.parse(localStorage.getItem(K)||"{}")||{};o.sec=o.sec||{};const d=dk();
   o.sec[d]=(o.sec[d]||0)+Math.round(acc);o.days=o.days||{};o.days[d]=Object.assign({},o.days[d],{kurs:1});o.updated=Date.now();

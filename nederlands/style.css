@@ -192,3 +192,10 @@ input[type=date].txt{appearance:none;-webkit-appearance:none;display:block;line-
 .pstep u{text-decoration:none;font-size:12px;color:var(--mute);flex:none}
 .pstep.done{opacity:.55;background:transparent;border-style:dashed}
 .pstep.done i{color:var(--ok2)}
+/* Vorlesen: zurückspulen und Tempo (23.12.2026) */
+.play3{display:grid;grid-template-columns:auto 1fr auto;gap:8px;margin:14px 0 8px}
+.play3 .btn{min-width:0}
+.play3 .btn#pb,.play3 .btn#pf{padding-left:14px;padding-right:14px;font-size:18px}
+.tempo{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:6px;color:var(--mute);font-size:14px}
+.tempo .mini{min-width:38px}
+.tempo span{min-width:52px;text-align:center;font-variant-numeric:tabular-nums}
