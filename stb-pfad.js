@@ -211,7 +211,7 @@ function tick() { lastInput = Date.now(); }
 ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(ev => addEventListener(ev, tick, { passive: true }));
 const mmss = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 function clock() {
-  const on = SS || DR || EX;
+  const on = SS || DR || EX || ASK; // 23.12.2026: eine Frage zu stellen ist Lernzeit — vorher lief die Uhr nur in Lektion, Drill und Klausur
   if (on && !CLK) {
     const el = document.createElement('div'); el.id = 'clk';
     el.style.cssText = 'position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));left:12px;z-index:50;background:var(--surface);border:2px solid var(--calm);border-radius:99px;padding:6px 12px;font:600 14px var(--f-mono);box-shadow:0 4px 16px rgba(0,0,0,.15)';
@@ -572,6 +572,7 @@ function askOpen() {
 }
 function askDraw() {
   let o = document.getElementById('askov');
+  clock();
   if (!ASK) { if (o) o.remove(); return; }
   if (!o) { o = document.createElement('div'); o.id = 'askov'; o.className = 'askov'; document.body.appendChild(o); o.addEventListener('click', askClick); }
   const thread = ASK.msgs.map(m => m.role === 'user' ? `<div class="askq">${m.content.endsWith(WHY) ? '❓ Kurz erklären und Karten vorschlagen.' : esc(m.content.split('\n\nFrage: ').pop())}</div>` : `<div class="aska">${esc(m.shown || m.content).replace(/\n/g, '<br>')}</div>`).join('');
