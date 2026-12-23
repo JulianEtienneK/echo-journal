@@ -54,7 +54,7 @@ if("speechSynthesis"in window){pickVoice();speechSynthesis.onvoiceschanged=pickV
 const spoken=t=>String(t).replace(/\(.*?\)/g,"").replace(/\s*\/\s*/g,", ").replace(/\s*…\s*/g,", ").replace(/([.!?¿¡]),/g,"$1").replace(/^[,\s]+|[,\s]+$/g,"").replace(/\s{2,}/g," ");
 // Sprachwarteschlange: spricht Satz für Satz, lässt sich stoppen und meldet, wann sie wirklich fertig ist
 const SY="speechSynthesis"in window?speechSynthesis:null,SP={id:0,on:false,text:"",cut:null};
-function hush(){const f=SP.cut;SP.id++;SP.on=false;SP.text="";SP.cut=null;if(SY&&(SY.speaking||SY.pending))SY.cancel();if(f)f()}
+function hush(){micOff();const f=SP.cut;SP.id++;SP.on=false;SP.text="";SP.cut=null;if(SY&&(SY.speaking||SY.pending))SY.cancel();if(f)f()}
 function speak(parts,o={}){hush();const my=SP.id,end=()=>{if(my!==SP.id)return;SP.on=false;SP.text="";SP.cut=null;if(o.end)o.end()};
  const list=parts.map(spoken);if(!SY||!SY.getVoices().length||!list.some(Boolean)){setTimeout(end,900);return}
  SP.on=true;SP.cut=o.cut||null;let i=0;const rate=o.rate||S.cfg.rate;
@@ -66,7 +66,7 @@ window.say=(t,rate,end)=>{speak([t],{rate,end});SP.text=t};
 // Nochmal auf denselben Lautsprecher tippen stoppt
 function sayBtn(b){const t=b.dataset.say;if(SP.on&&SP.text===t)return hush();const off=()=>{b.classList.remove("on");b.innerHTML=ic("say")};speak([t],{end:off,cut:off});if(SP.on){SP.text=t;b.classList.add("on");b.innerHTML=ic("stop")}}
 
-const IC={stop:'<rect x="6.500" y="6.500" width="11" height="11" rx="2" fill="currentColor"/>',quote:'<path d="M10 7H5.500v6H9c0 2.500-1 3.500-3 4M19 7h-4.500v6H18c0 2.500-1 3.500-3 4"/>',back:'<path d="M19 12H5M11 6l-6 6 6 6"/>',cfg:'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/>',flag:'<path d="M6 21V4M6 5c4-2.500 8 2.500 12 0v9c-4 2.500-8-2.500-12 0"/>',chart:'<path d="M5 20v-7M12 20V5M19 20v-10"/>',bin:'<path d="M5 7h14M10 7V4.500h4V7M7 7l.8 13h8.400L17 7M10.500 11v5M13.500 11v5"/>',pal:'<path d="M12 3a9 9 0 1 0 0 18c1.600 0 2-1 1.600-2.200-.5-1.500.3-2.800 2-2.800H18a3 3 0 0 0 3-3.200C20.800 7.300 16.800 3 12 3z"/><path d="M7.500 12.500h.01M9.500 8h.01M14.500 7.500h.01" stroke-width="2.600"/>',share:'<path d="M12 15V3M8 6.500 12 2.500l4 4M8 10H6.500A1.500 1.500 0 0 0 5 11.500v8A1.500 1.500 0 0 0 6.500 21h11a1.500 1.500 0 0 0 1.500-1.500v-8a1.500 1.500 0 0 0-1.500-1.500H16"/>',phone:'<rect x="6.500" y="2.500" width="11" height="19" rx="2.500"/><path d="M11 18.500h2"/>',plus:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.500v7M8.500 12h7"/>',sun:'<path d="M3 17h18M6 17a6 6 0 0 1 12 0M12 4v3M4.5 8.5l2 1.8M19.5 8.5l-2 1.8M7 21h10"/>',cards:'<rect x="4" y="7" width="12" height="14" rx="2.5"/><path d="M8 3.6h9.500A2.500 2.500 0 0 1 20 6.100V17"/>',talk:'<path d="M20 12a7.500 7.500 0 0 1-11 6.600L4 20l1.400-4.500A7.500 7.500 0 1 1 20 12z"/>',gram:'<path d="M4 19 9.500 5 15 19M6 14.500h7M17 9h4M19 9v10"/>',read:'<path d="M12 6.500C10 5 7 4.500 3.500 5v13.500c3.500-.5 6.500 0 8.500 1.500 2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500zV20"/>',say:'<path d="M4 10v4h3.500L12 18V6L7.500 10zM15.500 9.500a3.500 3.500 0 0 1 0 5M18 7a7 7 0 0 1 0 10"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',ok:'<path d="M5 12.500l4.500 4.500L19 7.500"/>',go:'<path d="M5 12h14M13 6l6 6-6 6"/>',fire:'<path d="M12 3c1 4 5.500 6 5.500 11a5.500 5.500 0 0 1-11 0c0-2 1-3.500 2-4.500.3 1.500 1 2.300 2 2.500C10 9 10.500 5.500 12 3z"/>',star:'<path d="M12 4l2.300 5 5.400.600-4 3.700 1.100 5.400L12 16l-4.800 2.700 1.100-5.400-4-3.700 5.400-.6z"/>'};
+const IC={mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/>',stop:'<rect x="6.500" y="6.500" width="11" height="11" rx="2" fill="currentColor"/>',quote:'<path d="M10 7H5.500v6H9c0 2.500-1 3.500-3 4M19 7h-4.500v6H18c0 2.500-1 3.500-3 4"/>',back:'<path d="M19 12H5M11 6l-6 6 6 6"/>',cfg:'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/>',flag:'<path d="M6 21V4M6 5c4-2.500 8 2.500 12 0v9c-4 2.500-8-2.500-12 0"/>',chart:'<path d="M5 20v-7M12 20V5M19 20v-10"/>',bin:'<path d="M5 7h14M10 7V4.500h4V7M7 7l.8 13h8.400L17 7M10.500 11v5M13.500 11v5"/>',pal:'<path d="M12 3a9 9 0 1 0 0 18c1.600 0 2-1 1.600-2.200-.5-1.500.3-2.800 2-2.800H18a3 3 0 0 0 3-3.200C20.800 7.300 16.800 3 12 3z"/><path d="M7.500 12.500h.01M9.500 8h.01M14.500 7.500h.01" stroke-width="2.600"/>',share:'<path d="M12 15V3M8 6.500 12 2.500l4 4M8 10H6.500A1.500 1.500 0 0 0 5 11.500v8A1.500 1.500 0 0 0 6.500 21h11a1.500 1.500 0 0 0 1.500-1.500v-8a1.500 1.500 0 0 0-1.500-1.500H16"/>',phone:'<rect x="6.500" y="2.500" width="11" height="19" rx="2.500"/><path d="M11 18.500h2"/>',plus:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.500v7M8.500 12h7"/>',sun:'<path d="M3 17h18M6 17a6 6 0 0 1 12 0M12 4v3M4.5 8.5l2 1.8M19.5 8.5l-2 1.8M7 21h10"/>',cards:'<rect x="4" y="7" width="12" height="14" rx="2.5"/><path d="M8 3.6h9.500A2.500 2.500 0 0 1 20 6.100V17"/>',talk:'<path d="M20 12a7.500 7.500 0 0 1-11 6.600L4 20l1.400-4.500A7.500 7.500 0 1 1 20 12z"/>',gram:'<path d="M4 19 9.500 5 15 19M6 14.500h7M17 9h4M19 9v10"/>',read:'<path d="M12 6.500C10 5 7 4.500 3.500 5v13.500c3.500-.5 6.500 0 8.500 1.500 2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500zV20"/>',say:'<path d="M4 10v4h3.500L12 18V6L7.500 10zM15.500 9.500a3.500 3.500 0 0 1 0 5M18 7a7 7 0 0 1 0 10"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',ok:'<path d="M5 12.500l4.500 4.500L19 7.500"/>',go:'<path d="M5 12h14M13 6l6 6-6 6"/>',fire:'<path d="M12 3c1 4 5.500 6 5.500 11a5.500 5.500 0 0 1-11 0c0-2 1-3.500 2-4.500.3 1.500 1 2.300 2 2.500C10 9 10.500 5.500 12 3z"/>',star:'<path d="M12 4l2.300 5 5.400.600-4 3.700 1.100 5.400L12 16l-4.800 2.700 1.100-5.400-4-3.700 5.400-.6z"/>'};
 const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -202,7 +202,7 @@ function review(list,ret=()=>go("home")){focus(ret);
   if(!prod&&S.cfg.auto)say(c.es);
   const kn=$("know");if(kn)kn.onclick=()=>{know(c);right++;i++;step()};
   $("show").onclick=()=>{const val=typ?$("ty").value:"",ok=typ&&variants(c.es).includes(norm(val.replace(/\//g," ")));
-   $("bk").innerHTML=`<p class="ans rise" lang="${prod?"es":"de"}">${esc(back)}</p>`;if(prod){if(S.cfg.auto)say(c.es);$("bk").insertAdjacentHTML("beforeend",spk(c.es))}
+   $("bk").innerHTML=`<p class="ans rise" lang="${prod?"es":"de"}">${esc(back)}</p>`;if(prod){if(S.cfg.auto)say(c.es);$("bk").insertAdjacentHTML("beforeend",spk(c.es))}$("bk").insertAdjacentHTML("beforeend",micIc(c.es));
    $("dk").innerHTML=(typ?`<div class="fb ${ok?"ok":"bad"}" style="margin:0 0 12px">${ok?"Richtig getippt":"Deine Antwort: "+esc(val||"leer")}</div>`:"")+`<div class="row3"><button class="g0" data-g="0">Nochmal<small>gleich</small></button><button class="g1" data-g="1">Schwer<small>bald</small></button><button class="g2" data-g="2">Gewusst<small>später</small></button></div>`;
    app.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{const g=+b.dataset.g;grade(c,g);if(g>0)right++;else q.push(c);i++;step()})};
   if(typ)$("ty").onkeydown=e=>{if(e.key==="Enter")$("show").click()}};step()}
@@ -224,8 +224,30 @@ document.addEventListener("click",e=>{const w=e.target.closest(".w");if(w&&(!w.c
  const t=e.target.closest("[data-tr]");if(t){const n=t.closest(".bubble,.fb").querySelector(".de");n.hidden=!n.hidden;t.setAttribute("aria-expanded",!n.hidden)}
  const l=e.target.closest("[data-look]");if(l){LOOK=!LOOK;l.setAttribute("aria-pressed",LOOK);l.textContent=LOOK?"Fertig, jetzt antworten":"Wort nachschlagen";document.body.classList.toggle("lookup",LOOK)}});
 addEventListener("scroll",()=>{if($("tip"))tipOff()},{passive:true});
+// Frage und alle Antworten am Stück vorlesen, in der Reihenfolge auf dem Bildschirm; die gerade gelesene Antwort ist markiert
+let RD=null;const allTxt=x=>x?ic("stop")+"Stopp":ic("say")+"Alles vorlesen",allBtn=(q,opts)=>{RD=[q,opts];return`<button class="link" data-all>${allTxt()}</button>`};
+const gapQ=s=>s.replace(/\s*\([^()]*\)\s*$/,"").replace(/_{3,}/g,"…");
+document.addEventListener("click",e=>{const b=e.target.closest("[data-all]");if(!b||!RD)return;if(b.classList.contains("on"))return hush();
+ const os=[...b.parentNode.querySelectorAll(".opt")],mark=i=>os.forEach((o,k)=>o.classList.toggle("now",k===i)),off=()=>{mark(-1);b.classList.remove("on");b.innerHTML=allTxt()},n=RD[0]?1:0;
+ speak([...(n?[RD[0]]:[]),...os.map(o=>RD[1][+o.dataset.k])],{part:i=>mark(i-n),end:off,cut:off});if(SP.on){b.classList.add("on");b.innerHTML=allTxt(1)}});
+// Antwort im Dialog einsprechen: die Antwort mit den meisten verstandenen Wörtern wird gewählt (nutzt micMatch von unten)
+let RC=null;function micOff(){const r=RC;if(!r)return;RC=null;r.off();try{r.abort()}catch(e){}}
+function listen(b,done){if(RC){RC.stop();return}hush();const r=RC=new SR(),old=b.innerHTML;let al=[],er="";
+ r.lang=MICLANG;r.interimResults=false;r.maxAlternatives=5;r.continuous=false;
+ r.off=()=>{clearTimeout(T);b.classList.remove("on");b.innerHTML=old};
+ const end=()=>{if(RC!==r)return;RC=null;r.off();if(b.isConnected)done(al.length?al:null,/not-allowed|service|audio-capture/.test(er)?"Kein Zugriff aufs Mikrofon. Im Browser erlauben und nochmal.":er==="network"?"Die Erkennung braucht Internet.":er==="language-not-supported"?"Dein Browser erkennt diese Sprache leider nicht.":"Nichts gehört. Näher ans Mikrofon.")};
+ r.onresult=e=>{al=[...e.results[0]].map(x=>x.transcript).filter(x=>x.trim())};r.onerror=e=>{er=e.error};r.onend=end;
+ const T=setTimeout(()=>{try{r.stop()}catch(e){}setTimeout(end,1500)},15000);
+ b.classList.add("on");b.innerHTML=ic("stop")+"Ich höre zu, tippen zum Beenden";try{r.start()}catch(e){er="not-allowed";end()}}
+// Wer die Antwort kürzer oder länger sagt, soll trotzdem die passende treffen: Anteil am Ziel und am Gehörten zusammen
+const micBest=(t,al)=>al.map(a=>{const m=micMatch(t,a),h=mnrm(a).split(" ").length,k=m.hit.filter(Boolean).length;return{a,m,r:2*k/(m.words.length+h)}}).sort((x,y)=>y.r-x.r)[0];
+const micLine=m=>`<div class="micline">${m.words.map((w,k)=>`<span class="${m.hit[k]?"ok":"no"}">${esc(w)}</span>`).join(" ")}</div>`;
+// Kurzer Hinweis, worauf es bei einem nicht erkannten Wort ankommt
+const TIPS=[["rr|^r", "Das rr und das r am Wortanfang werden mehrfach gerollt."], ["ll|y[aeo]", "ll und y klingen wie ein deutsches j."], ["ñ", "ñ klingt wie „nj“, wie in Champagner."], ["j|g[eéií]", "j und g vor e/i sind in Peru ein weiches ch wie in „ich“ bis „ach“."], ["^h", "Das h ist stumm."], ["qu", "qu wird wie k gesprochen, das u ist stumm."], ["z|c[eéií]", "z und c vor e/i sind in Peru ein scharfes s."], ["v", "v klingt fast wie ein weiches b."], ["[áéíóú]", "Betone die Silbe mit dem Akzent."], ["r", "Einzelnes r nur einmal kurz mit der Zungenspitze antippen."]].map(([r,t])=>[new RegExp(r,"i"),t]);
+const micTips=ws=>ws.map(w=>[w,TIPS.find(([r])=>r.test(w))]).filter(x=>x[1]).slice(0,3).map(([w,t])=>`<p class="sm"><b lang="es">${esc(w)}</b>: ${t[1]}</p>`).join("");
+const micIc=t=>SR?`<button class="speak mic" data-mic="${encodeURIComponent(t)}" aria-label="Selbst sagen">${ic("mic")}</button>`:"";
 const lookBtn=()=>`<button class="link" data-look aria-pressed="false">Wort nachschlagen</button>`,unlook=()=>{LOOK=false;document.body.classList.remove("lookup")};
-const bubble=(t,c)=>`<div class="bubble ${c}" lang="es"><span class="g">${tw(t)}${SATZ[t]?`<span class="de" lang="de" hidden>${esc(SATZ[t])}</span>`:""}</span>${SATZ[t]?`<button class="trb" data-tr aria-expanded="false" aria-label="Satz übersetzen">DE</button>`:""}${c==="them"?spk(t):""}</div>`;
+const bubble=(t,c)=>`<div class="bubble ${c}" lang="es"><span class="g">${tw(t)}${SATZ[t]?`<span class="de" lang="de" hidden>${esc(SATZ[t])}</span>`:""}</span>${SATZ[t]?`<button class="trb" data-tr aria-expanded="false" aria-label="Satz übersetzen">DE</button>`:""}${c==="them"?spk(t):micIc(t)}</div>`;
 
 // ================== SPRECHEN ==================
 function talk(){listView("talk","Sprechen","Hör zu, wähl deine Antwort und sprich sie laut aus. Beim zweiten Mal erst selbst antworten, dann wählen.",(cur().talks||[]).map(t=>row(t.id,t.title,S.talk[t.id]?"Geschafft, nochmal üben":"Rollenspiel",S.talk[t.id]?100:null,S.talk[t.id]?0:30)).join(""),`<div class="panel"><h2>Satzbau</h2><p>Bring die Wörter in die richtige Reihenfolge.</p><button class="btn" id="bld">Sätze bauen${ic("go")}</button></div>`,dialog);$("bld").onclick=()=>{focus(()=>go("talk"));build()}}
@@ -235,11 +257,16 @@ function dialog(id){focus(()=>go("talk"));const my=V,t=ALLTALKS.find(x=>x.id===i
   if(i>=t.lines.length){const xp=Math.max(10,30-err*5);S.talk[id]=1;PL().t++;addXp(xp);return result("¡Excelente!",`${esc(t.title)}, +${xp} XP`,[["Weiter",()=>go("talk")],["Nochmal üben",()=>dialog(id),1]])}
   const Ln=t.lines[i];
   if(Ln.t){log.push(bubble(Ln.t,"them"));i++;draw();const chain=t.lines[i]&&t.lines[i].t;const c=()=>setTimeout(next,250);say(Ln.t,0,chain?c:null);if(!chain)setTimeout(next,350);return}
-  draw();unlook();$("opts").innerHTML=`<div class="panel">${shuffle(Ln.me.map((m,k)=>k)).map(k=>`<button class="opt" lang="es" data-k="${k}">${tw(Ln.me[k])}</button>`).join("")}${lookBtn()}</div>`;scrollTo({top:document.body.scrollHeight});let done=0;
+  draw();unlook();$("opts").innerHTML=`<div class="panel">${allBtn(t.lines[i-1]&&t.lines[i-1].t,Ln.me)}${shuffle(Ln.me.map((m,k)=>k)).map(k=>`<button class="opt" lang="es" data-k="${k}">${tw(Ln.me[k])}</button>`).join("")}${SR?`<button class="link" id="spk">${ic("mic")}Antwort sprechen</button>`:""}${lookBtn()}</div>`;scrollTo({top:document.body.scrollHeight});let done=0,spoke="";
+  if($("spk"))$("spk").onclick=()=>listen($("spk"),(al,msg)=>{app.querySelectorAll(".dock .sp").forEach(x=>x.remove());if(done)return;
+   const r=al&&Ln.me.map((m,k)=>({k,...micBest(m,al)})).sort((a,b)=>b.r-a.r)[0];
+   if(!r||r.r<.45){$("spk").insertAdjacentHTML("beforebegin",`<div class="fb bad sp" role="status">${r?"Das passt zu keiner Antwort. Lies eine davon laut vor.<br>Erkannt: „"+esc(al[0].trim())+"“":msg}</div>`);scrollTo({top:document.body.scrollHeight});return}
+   if(r.k===Ln.ok){const pct=Math.round(r.m.p*100);spoke=`<div class="sp" role="status">${micLine(r.m)}<p class="sm"><b>${pct} %</b> verstanden${pct<100?`. Erkannt: „${esc(r.a.trim())}“`:""}</p>${micTips(r.m.words.filter((_,k)=>!r.m.hit[k]))}</div>`}
+   app.querySelector(`.opt[data-k="${r.k}"]`).click()});
   app.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{if(done||LOOK)return;const k=+b.dataset.k;
-   if(k===Ln.ok){done=1;b.classList.add("ok");log.push(bubble(Ln.me[k],"me"));i++;let gone=0;const on=()=>{if(gone||my!==V)return;gone=1;next()};
+   if(k===Ln.ok){done=1;micOff();app.querySelectorAll("[data-all],.dock .sp,#spk").forEach(x=>x.remove());b.classList.add("ok");log.push(bubble(Ln.me[k],"me"));i++;let gone=0;const on=()=>{if(gone||my!==V)return;gone=1;next()};
     // Erst weiter, wenn die Antwort ganz vorgelesen ist
-    const l=app.querySelector("[data-look]");l.removeAttribute("data-look");l.className="btn";l.innerHTML="Weiter"+ic("go");l.onclick=on;l.insertAdjacentHTML("beforebegin",micBtn(Ln.me[k]));scrollTo({top:document.body.scrollHeight});say(Ln.me[k],0,()=>setTimeout(on,350))}
+    const l=app.querySelector("[data-look]");l.removeAttribute("data-look");l.className="btn";l.innerHTML="Weiter"+ic("go");l.onclick=on;l.insertAdjacentHTML("beforebegin",spoke+micBtn(Ln.me[k]));scrollTo({top:document.body.scrollHeight});say(Ln.me[k],0,spoke?null:()=>setTimeout(()=>{if(!document.querySelector(".micov"))on()},350))}
    else{if(!b.classList.contains("bad"))err++;b.classList.add("bad");if(!$("why")){b.closest(".panel").querySelector("[data-look]").insertAdjacentHTML("beforebegin",`<div class="fb bad" id="why">${esc(Ln.why)}</div>`);scrollTo({top:document.body.scrollHeight})}}})};
  next()}
 let built=0;function build(){const okS=c=>{const n=c.es.split(" ").length;return n>=4&&n<=12&&!/[…\/]/.test(c.es)};
@@ -255,9 +282,9 @@ let built=0;function build(){const okS=c=>{const n=c.es.split(" ").length;return
 function gram(){listView("gram","Grammatik","Kurze Regel, dann sofort anwenden. Themen unter 60 % nach ein paar Tagen wiederholen.",cur().gram.map(g=>{const p=S.gram[g.id];return row(g.id,g.title,p==null?"Neu":p>=60?"Sitzt":"Nochmal wiederholen",p)}).join(""),"",lesson)}
 function quiz(Q,done,es){let i=0,ok=0;
  const step=()=>{if(i>=Q.length)return done(ok);const [s,opts,a]=Q[i];prog(i/Q.length,`${i+1} von ${Q.length}`);scrollTo(0,0);
-  app.innerHTML=`<div class="stage"><div class="word"><div class="es rise" style="--fs:${s.length<45?38:29}px;line-height:1.2">${(s.includes("___")||es?s.split("___").map(tw).join("___"):esc(s)).replace("___",'<span style="color:var(--sun);white-space:nowrap;word-break:keep-all">＿\u2060＿</span>')}</div></div><div class="dock"><div class="panel">${shuffle(opts.map((o,k)=>k)).map(k=>`<button class="opt" data-k="${k}">${s.includes("___")||es?tw(opts[k]):esc(opts[k])}</button>`).join("")}<div id="fb">${s.includes("___")||es?lookBtn():""}</div></div></div></div>`;
+  app.innerHTML=`<div class="stage"><div class="word"><div class="es rise" style="--fs:${s.length<45?38:29}px;line-height:1.2">${(s.includes("___")||es?s.split("___").map(tw).join("___"):esc(s)).replace("___",'<span style="color:var(--sun);white-space:nowrap;word-break:keep-all">＿\u2060＿</span>')}</div></div><div class="dock"><div class="panel">${s.includes("___")||es?allBtn(gapQ(s),opts):""}${shuffle(opts.map((o,k)=>k)).map(k=>`<button class="opt" data-k="${k}">${s.includes("___")||es?tw(opts[k]):esc(opts[k])}</button>`).join("")}<div id="fb">${s.includes("___")||es?lookBtn():""}</div></div></div></div>`;
   unlook();app.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{if(LOOK)return;const k=+b.dataset.k,gap=s.includes("___"),full=gap?s.replace("___",opts[a]).replace(/\s*\(.*?\)\s*$/,""):opts[a];
-   app.querySelectorAll(".opt").forEach(x=>{x.disabled=true;if(+x.dataset.k===a)x.classList.add("ok")});if(k===a)ok++;else b.classList.add("bad");if(gap)say(full);
+   hush();const al=app.querySelector("[data-all]");if(al)al.remove();app.querySelectorAll(".opt").forEach(x=>{x.disabled=true;if(+x.dataset.k===a)x.classList.add("ok")});if(k===a)ok++;else b.classList.add("bad");if(gap)say(full);
    $("fb").innerHTML=`${gap||SATZ[full]?`<div class="fb ${k===a?"ok":"bad"}">${tw(full)}${SATZ[full]?`<span class="de">${esc(SATZ[full])}</span>`:""}</div>`:""}<button class="btn" id="nx">Weiter${ic("go")}</button>`;$("nx").onclick=()=>{i++;step()};scrollTo({top:document.body.scrollHeight})})};step()}
 function lesson(id){focus(()=>go("gram"));scene(80,.35,14);const g=ALLGRAM.find(x=>x.id===id);
  app.innerHTML=`<div class="stage"><div class="panel gram" style="margin-top:8px"><h2>${esc(g.title)}</h2>${HINT}${twHtml(g.html)}</div><button class="btn" id="gq" style="margin-top:auto"><span>Jetzt üben<br><small>${g.qs.length} Aufgaben</small></span>${ic("go")}</button></div>`;
@@ -456,7 +483,7 @@ function micTry(target) {
       const verdict = pct >= 90 ? "Verstanden. Genau so." : pct >= 60 ? "Fast — das hat gefehlt:" : "Noch nicht erkannt. Ruhig langsamer und lauter.";
       res.innerHTML = `<div class="micline">${bm.words.map((w, k) => `<span class="${bm.hit[k] ? "ok" : "no"}">${esc(w)}</span>`).join(" ")}</div>
         <p class="sm"><b>${pct} %</b> · ${esc(verdict)}${pct < 90 && miss.length ? " " + esc(miss.join(", ")) : ""}</p>
-        <p class="sm mute">Erkannt: „${esc(best)}“</p>`;
+        <p class="sm mute">Erkannt: „${esc(best)}“</p>${pct<90?micTips(miss):""}`;
       if (pct >= 90) { addXp(5); pop("+5 XP fürs Sprechen") }
     };
     rec.onerror = ev => {
