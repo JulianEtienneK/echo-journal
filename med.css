@@ -304,3 +304,8 @@
   border:1px solid color-mix(in oklab,var(--acc,#00a896) 24%,transparent)}
 .merk b{font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.75}
 .merk span{font-size:15px;line-height:1.45}
+
+/* "Kann ich schon" unter den Antworten (23.12.2026) */
+.skipb { display: block; width: 100%; margin-top: 10px; padding: 11px; border-radius: 12px; border: 1px dashed var(--line); background: none; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; }
+.skipb:active { background: var(--surface-2); }
+.fb .regrade .chip { font-size: 13px; padding: 7px 14px; }

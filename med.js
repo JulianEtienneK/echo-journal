@@ -369,9 +369,21 @@ function grade(ok) {
 function regrade(kind) {
   const cur = R.seq[R.i]; if (!cur || !cur.ok || !cur.snap || cur.re) return;
   const s = M.c[cur.it.id]; Object.keys(s).forEach(k => delete s[k]); Object.assign(s, JSON.parse(cur.snap));
-  if (kind === 'easy') { review(s, 4, 1); s.S = Math.max(s.S * 1.5, 21); s.d = Date.now() + ivlDays(s.S) * DAY; s.b = lvl(s.S); }
+  if (kind === 'easy') { review(s, 4, 1); s.S = Math.max(s.S * 2, 60); s.d = Date.now() + ivlDays(s.S) * DAY; s.b = lvl(s.S); }
   else { review(s, 1, 1); if (!R.retry.has(cur.it.id)) { R.retry.add(cur.it.id); R.seq.push({ it: cur.it, q: null, ok: null, again: true }); } }
   cur.re = kind; saveM(); render();
+}
+/* 23.12.2026, Julian: Basics sollen nicht drei Tage hintereinander kommen. Vor dem Antworten
+   „Kann ich schon" — die Karte gilt als sicher und ist für rund zwei Monate aus dem Verkehr. */
+function skipEasy() {
+  const cur = R.seq[R.i];
+  if (!cur || R.ans != null || cur.again) return;
+  const s = memInit(st(cur.it.id));
+  cur.snap = JSON.stringify(s);
+  review(s, 4, 1); s.S = Math.max(s.S * 2, 60); s.d = Date.now() + ivlDays(s.S) * DAY; s.b = lvl(s.S);
+  cur.ok = true; cur.re = 'easy'; cur.skip = true; R.ans = -1; R.ok++;
+  if (!seen(cur.it.id)) { const d = today(); M.nd = M.nd && M.nd.day === d ? M.nd : { day: d, n: 0 }; M.nd.n++; }
+  saveM(); render();
 }
 function answerMC(i) {
   const cur = R.seq[R.i]; if (R.ans != null) return;
@@ -661,7 +673,8 @@ function viewRound() {
   const ok = answered && cur.ok;
   return `${topbar('home')}${prog}<span class="eyebrow">${esc(q.eyebrow || '')}${cur.again ? ' · nochmal' : isLeech(M.c[cur.it.id]) ? ' · Knacknuss' : ''}</span><div class="q">${esc(q.prompt)}</div>
     ${q.sub ? `<div class="qsub">${esc(q.sub)}</div>` : ''}${stage}${opts}
-    ${answered ? `<div class="fb ${ok ? 'ok' : 'bad'}"><b>${ok ? '✓ Richtig' : '✗ Nicht ganz'}</b><span class="small">+${ok ? 5 : 1} XP · ${backIn(cur)}</span>${ok && !cur.re && !cur.again ? `<span class="regrade"><button class="chip" data-act="regrade" data-v="easy">Zu leicht</button><button class="chip" data-act="regrade" data-v="guess">Geraten</button></span>` : ''}</div>${itemInfo(cur.it)}${merkBox(cur.it)}<button class="btn primary big" data-act="next" id="qnext">Weiter</button>` : ''}`;
+    ${!answered && !cur.again ? `<button class="skipb" data-act="skipeasy">Kann ich schon · seltener fragen</button>` : ''}
+    ${answered ? `<div class="fb ${ok ? 'ok' : 'bad'}"><b>${cur.skip ? '↷ Übersprungen' : ok ? '✓ Richtig' : '✗ Nicht ganz'}</b><span class="small">${cur.skip ? '' : '+' + (ok ? 5 : 1) + ' XP · '}${backIn(cur)}</span>${ok && !cur.re && !cur.again && !cur.skip ? `<span class="regrade"><button class="chip" data-act="regrade" data-v="easy">Zu leicht</button><button class="chip" data-act="regrade" data-v="guess">Geraten</button></span>` : ''}</div>${itemInfo(cur.it)}${merkBox(cur.it)}<button class="btn primary big" data-act="next" id="qnext">Weiter</button>` : ''}`;
 }
 function viewDet() {
   if (DT.over) return `${topbar('home')}<section class="card" style="text-align:center;justify-items:center"><span class="eyebrow">Fall-Detektiv</span><div class="sum">${DT.pts} Punkte</div><p class="muted" style="margin:0">+${DT.pts * 2} XP · Bestwert ${M.det.best || 0}</p></section>
@@ -877,6 +890,7 @@ app.addEventListener('click', e => {
   else if (a === 'round-organ') startRound({ organ: v });
   else if (a === 'round-leech') startRound({ leech: true });
   else if (a === 'regrade') regrade(v);
+  else if (a === 'skipeasy') skipEasy();
   else if (a === 'tempo') { const n = TEMPO[(TEMPO.indexOf(tempo()) + 1) % TEMPO.length]; setTempo(n.k); toast(n.l + ': ' + Math.round(n.r * 100) + ' % behalten, ' + n.n + ' neue Karten am Tag · Termine neu verteilt'); render(); }
   else if (a === 'round-path') startRound({ path: true });
   else if (a === 'round-1path') startRound({ path: v });
