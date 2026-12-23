@@ -12,7 +12,7 @@ if (!document.getElementById('trk-css')) { const st = document.createElement('st
 const D = window.STB_PFAD;
 const CFG = Object.assign({ key: 'echo-stbpfad', title: '⚖️ StB-Pfad', short: 'StB-Pfad', back: 'index.html#games', backLabel: 'Spiele', xp: 'stbpfad', src: 'stb',
   dayMin: 30, extraCard: true, askTopic: 'Steuerrecht allgemein', sys: null, exam: null, examLabel: '', note: null, progress: null }, window.PFAD_CFG || {});
-const P = Object.assign({ done: {}, cards: {}, days: {}, boss: {}, notes: {}, cal: { n: 0, hit: 0, over: 0 }, caseLast: {}, qa: [], qcards: {}, pod: { log: [] } }, LS.get(CFG.key, {}));
+const P = Object.assign({ done: {}, cards: {}, days: {}, boss: {}, notes: {}, cal: { n: 0, hit: 0, over: 0 }, caseLast: {}, qa: [], qcards: {}, pod: { log: [] }, papa: [] }, LS.get(CFG.key, {}));
 const save = () => {
   const ms = D.ROADMAP.filter(m => (D.LESSONS[m.id] || []).length), cur = ms.find(m => D.LESSONS[m.id].some(l => !P.done[l.id])) || ms[ms.length - 1];
   const ls = D.LESSONS[cur.id], n = ls.filter(l => P.done[l.id]).length;
@@ -52,13 +52,12 @@ function podUndo() {
 }
 function podCard() {
   if (!POD_ON) return '';
-  const t = podToday(), tot = podTotal(), n = podTopics(), share = podPerTopic();
-  const pre = [10, 20, 30, 45];
-  return `<section class="card"><div class="row spread"><h3>\u{1F3A7} Podcast geh\u00f6rt</h3><span class="mono small muted">${t ? t + ' min heute' : 'heute noch nichts'}</span></div>
-    <span class="small muted">Folge geh\u00f6rt? Minuten eintragen \u2014 sie z\u00e4hlen als Lernzeit dieses Moduls. Das Thema brauchst du nicht anzugeben: Die Zeit verteilt sich gleichm\u00e4\u00dfig auf die ${n} Themen des Pfades (je ${n === 4 ? 'ein Viertel' : '1/' + n}).</span>
-    <div class="chips">${pre.map(m => `<button class="chip" data-act="pod" data-v="${m}">+${m} min</button>`).join('')}</div>
-    <div class="row" style="gap:8px"><input type="number" id="podmin" min="1" max="600" placeholder="Min." style="max-width:100px"><button class="btn" data-act="podadd">Eintragen</button></div>
-    ${tot ? `<div class="row spread"><span class="small muted">Insgesamt ${hmPod(tot)} geh\u00f6rt \u00b7 rechnerisch ${share.toFixed(share < 10 ? 1 : 0).replace('.', ',')} min je Thema</span><button class="link small" data-act="podundo" style="background:none;border:0;cursor:pointer;font:inherit;color:var(--muted)">\u21ba letzter Eintrag</button></div>` : ''}</section>`;
+  const t = podToday(), tot = podTotal(), n = podTopics();
+  /* 23.12.2026, Julian: kleiner und ohne Schnellwahl — nur ein ordentliches Eingabefeld. */
+  return `<section class="card" style="gap:8px;padding:12px 14px">
+    <div class="row spread"><span class="small"><b>\u{1F3A7} Podcast</b> <span class="muted">z\u00e4hlt als Lernzeit, gleichm\u00e4\u00dfig auf ${n} Themen</span></span><span class="mono small muted">${t ? t + ' min heute' : tot ? hmPod(tot) + ' gesamt' : ''}</span></div>
+    <div class="row" style="gap:8px"><input class="input" type="number" inputmode="numeric" id="podmin" min="1" max="600" placeholder="Minuten" style="flex:1;min-width:0"><button class="btn" data-act="podadd">Eintragen</button>${tot ? '<button class="btn" data-act="podundo" aria-label="Letzten Eintrag zur\u00fccknehmen">\u21ba</button>' : ''}</div>
+  </section>`;
 }
 const hmPod = min => min >= 60 ? Math.floor(min / 60) + ' h ' + (min % 60 ? (min % 60) + ' min' : '') : min + ' min';
 
@@ -68,7 +67,7 @@ function ctxOf(lid) { const l = LBY[lid]; return [l ? l.t : '', l && l.norms && 
 function cardDef(id) {
   const [lid, k] = id.split(':'), l = LBY[lid]; if (!l) return null;
   const i = +k.slice(1);
-  if (k[0] === 'q') { const c = (P.qcards || {})[id]; return c && { id, lid, type: 'recall', q: KARTE.q(c.q, c.a), a: c.a, own: true }; }
+  if (k[0] === 'q') { const c = (P.qcards || {})[id]; return c && { id, lid, type: 'recall', q: KARTE.q(c.q, c.a), a: c.a, own: true, papa: !!c.papa }; }
   if (k[0] === 'c') { const c = l.cards[i]; return c && { id, lid, type: 'recall', q: KARTE.q(c[0], c[1]), a: c[1] }; }
   if (!CFG.navReview) return null; // Fundstellen werden nachgeschlagen, nicht auswendig gelernt (in der StB-Prüfung liegt das Gesetz offen)
   const n = (l.nav || [])[i]; return n && { id, lid, type: 'nav', q: KARTE.q(n[0], n[1]), a: n[1] };
@@ -278,7 +277,7 @@ function viewHome() {
   const bosses = D.ROADMAP.filter(m => D.BOSS[m.id] && (D.LESSONS[m.id] || []).length && D.LESSONS[m.id].every(l => P.done[l.id])).sort((a, b) => !!P.boss[a.id] - !!P.boss[b.id]);
   const modRow = m => { const ls = D.LESSONS[m.id] || [], n = ls.filter(l => P.done[l.id]).length, cur = m.id === m0.id;
     return `<div class="mod${ls.length ? '' : ' lock'}"><span class="big">${m.em}</span><div class="stack" style="gap:0;min-width:0"><b>${esc(m.n)}</b><span class="small muted">${m.w ? 'Woche ' + m.w + ' · ' : ''}${esc(m.goal)}${POD_ON && podTotal() && ls.length ? ' · \u{1F3A7} ' + Math.round(podPerTopic()) + ' min' : ''}</span>${!cur && ls.length ? `<details style="margin-top:4px"><summary class="small muted">${ls.length} Lektionen ansehen</summary><div class="stack" style="gap:2px;margin-top:6px">${ls.map((l, i) => `<a class="small" href="#l-${l.id}" style="color:${P.done[l.id] ? 'var(--ink)' : 'var(--muted)'};text-decoration:none">${P.done[l.id] ? lvDots(l) : '○'} ${i + 1}. ${esc(l.t)}</a>`).join('')}</div></details>` : ''}${cur && ls.length ? `<div class="stack" style="gap:2px;margin-top:6px">${ls.map((l, i) => `<a class="small" href="#l-${l.id}" style="color:${P.done[l.id] ? 'var(--ink)' : 'var(--muted)'};text-decoration:none">${P.done[l.id] ? lvDots(l) : '○'} ${i + 1}. ${esc(l.t)}</a>`).join('')}${D.BOSS[m.id] ? `<span class="small" style="color:${P.boss[m.id] ? 'var(--ink)' : 'var(--muted)'}">${P.boss[m.id] ? '🏆' : '🔒'} Abschlussfall: ${esc(D.BOSS[m.id].t)}</span>` : ''}</div>` : ''}</div><span class="mono small muted">${ls.length ? n + '/' + ls.length : 'bald'}</span></div>`; };
-  return `<div class="topbar">${back(CFG.back)}<button class="link" data-act="ask" style="background:none;border:0;cursor:pointer;font:inherit;color:var(--calm)">❓ Frage</button></div>
+  return `<div class="topbar">${back(CFG.back)}<span class="row" style="gap:12px"><button class="link" data-act="ask" style="background:none;border:0;cursor:pointer;font:inherit;color:var(--calm)">❓ Frage</button><a class="link" href="#papa" style="color:var(--gold)">📓 Für Papa${(P.papa || []).filter(x => !x.a).length ? ' ' + (P.papa || []).filter(x => !x.a).length : ''}</a></span></div>
   <header class="stack" style="gap:4px"><span class="eyebrow">${esc(r.name)}${r.next ? ' · nächster Rang bei ' + r.next[0] + ' sicheren Karten' : ''}</span><h1>${CFG.title}</h1>${CFG.exam ? `<span class="small" style="color:var(--gold)">📅 ${esc(CFG.examLabel)} in ${examDays()} Tagen</span>` : ''}</header>
   <section class="card" style="border:2px solid var(--calm)"><div class="row spread"><h3>Heute</h3><span class="mono" style="font-size:20px;font-weight:600">⏱ ${mmss(sec)}</span></div>
     <span>${plan} · ${todayL}</span>
@@ -299,7 +298,7 @@ function viewHome() {
     <span class="small muted">${[4, 3, 2, 1].map(v => `${LV[v]} ${cnt[v]}`).join(' · ')} · offen ${cnt[0]}. Gemeistert heißt: jede Karte hat mindestens eine Woche Abstand überstanden und du lagst in Fällen bei 85 % oder mehr.</span></section>`; })() : ''}
   ${knowCard()}
   <section class="card"><div class="row"><span class="big">❓</span><div class="stack grow" style="gap:0"><h3>Frage stellen</h3><span class="small muted">Kurze Erklärung, danach Kartenvorschläge für deine Wiederholungen</span></div></div>
-    <button class="btn" data-act="ask">Frage zum Stoff</button>
+    <div class="row" style="gap:8px"><button class="btn grow" data-act="ask">Frage zum Stoff</button><a class="btn grow" href="#papa" style="text-align:center;text-decoration:none">📓 Für Papa${(P.papa || []).filter(x => !x.a).length ? ' · ' + (P.papa || []).filter(x => !x.a).length : ''}</a></div>
     ${P.qa.length ? `<a class="small muted" href="#fragen" style="justify-self:start">Deine ${P.qa.length} ${P.qa.length === 1 ? 'Frage' : 'Fragen'} ansehen · zuletzt: ${esc(P.qa[P.qa.length - 1].q.slice(0, 60))}</a>` : ''}</section>
   <section class="card"><h3>Der rote Faden</h3>${D.ROADMAP.map(modRow).join('')}</section>
   <section class="card"><h3>Ränge</h3><div class="stack" style="gap:2px">${D.RANKS.map(x => `<span class="small" style="color:${r.m >= x[0] ? 'var(--ink)' : 'var(--muted)'}">${r.m >= x[0] ? '●' : '○'} ${esc(x[1])} <span class="muted">· ab ${x[0]} sicheren Karten</span></span>`).join('')}</div><span class="small muted">„Sicher“ heißt: Die Karte wurde nach einer Pause von mindestens einer Woche noch gewusst. Nur das zählt, nicht wie oft du sie gesehen hast.</span></section>
@@ -319,8 +318,8 @@ function viewHome() {
 const cardBtn = (c, shown) => KARTE.btn({ q: c.q, a: c.a, ctx: ctxOf(c.lid), shown: !!shown });
 function viewReview() {
   const it = SS.queue[SS.i], c = cardDef(it.id), l = LBY[c.lid];
-  const head = `<div class="topbar"><a class="link" href="#" data-act="home">← ${esc(CFG.short)}</a><button class="link" data-act="ask" style="background:none;border:0;cursor:pointer;font:inherit;color:var(--calm)">❓ Frage</button><span class="small muted mono">${Math.min(SS.i + 1, SS.queue.length)} / ${SS.queue.length}</span></div>
-  <span class="eyebrow">Wiederholung${it.retry ? ' · noch einmal, bis es sitzt' : ''} · ${esc(l.t)}</span>`;
+  const head = `<div class="topbar"><a class="link" href="#" data-act="home">← ${esc(CFG.short)}</a><span class="row" style="gap:12px"><button class="link" data-act="ask" style="background:none;border:0;cursor:pointer;font:inherit;color:var(--calm)">❓ Frage</button><a class="link" href="#papa" style="color:var(--gold)">📓 Für Papa${(P.papa || []).filter(x => !x.a).length ? ' ' + (P.papa || []).filter(x => !x.a).length : ''}</a></span><span class="small muted mono">${Math.min(SS.i + 1, SS.queue.length)} / ${SS.queue.length}</span></div>
+  <span class="eyebrow">Wiederholung${it.retry ? ' · noch einmal, bis es sitzt' : ''} · ${esc(l.t)}${c.papa ? ' · 👔 von Papa' : c.own ? ' · ❓ deine Frage' : ''}</span>`;
   if (!SS.shown) {
     return `${head}<section class="card"><h2 style="line-height:1.35">${mf(c.q)}</h2>
       <input type="text" id="typed" placeholder="${c.type === 'nav' ? 'z. B. § 9 Abs. 1 EStG' : 'Deine Antwort (Tippen hilft beim Erinnern)'}" value="${esc(SS.typed)}" autocomplete="off">
@@ -412,7 +411,7 @@ function mf(raw) {
 }
 function viewLesson() {
   const l = SS.L, k = SS.k, fading = doneL().length >= 3;
-  const head = `<div class="topbar"><a class="link" href="#" data-act="home">← ${esc(CFG.short)}</a><button class="link" data-act="ask" style="background:none;border:0;cursor:pointer;font:inherit;color:var(--calm)">❓ Frage</button><span class="small muted">Lektion ${LESSONS.indexOf(l) + 1}</span></div>
+  const head = `<div class="topbar"><a class="link" href="#" data-act="home">← ${esc(CFG.short)}</a><span class="row" style="gap:12px"><button class="link" data-act="ask" style="background:none;border:0;cursor:pointer;font:inherit;color:var(--calm)">❓ Frage</button><a class="link" href="#papa" style="color:var(--gold)">📓 Für Papa${(P.papa || []).filter(x => !x.a).length ? ' ' + (P.papa || []).filter(x => !x.a).length : ''}</a></span><span class="small muted">Lektion ${LESSONS.indexOf(l) + 1}</span></div>
   <header class="stack" style="gap:6px"><h1 style="font-size:26px">${esc(k === 0 ? 'Lektion ' + (LESSONS.indexOf(l) + 1) : l.t)}</h1>${k === 0 ? '' : `<div class="row" style="flex-wrap:wrap;gap:6px">${norms(l)}</div>`}${phase(6, k)}</header>`;
   if (k === 0) return `${head}<section class="card"><span class="eyebrow">Vorab-Frage</span><h2 style="line-height:1.35">${mf(l.cards[0][0])}</h2>
     <span class="small muted">Zehn Sekunden überlegen reicht. Keine Ahnung ist eine gültige Antwort: Schon die offene Frage im Kopf lenkt beim Lesen die Aufmerksamkeit auf die Stelle.</span>
@@ -483,7 +482,7 @@ function startBoss(mid) {
 }
 function viewCase() {
   const C = SS.C, done = C.s >= C.steps.length;
-  const head = `<div class="topbar"><a class="link" href="#" data-act="home">← ${esc(CFG.short)}</a><button class="link" data-act="ask" style="background:none;border:0;cursor:pointer;font:inherit;color:var(--calm)">❓ Frage</button><span class="small muted">${C.boss ? 'Abschlussfall' : 'Fall-Training'}</span></div>
+  const head = `<div class="topbar"><a class="link" href="#" data-act="home">← ${esc(CFG.short)}</a><span class="row" style="gap:12px"><button class="link" data-act="ask" style="background:none;border:0;cursor:pointer;font:inherit;color:var(--calm)">❓ Frage</button><a class="link" href="#papa" style="color:var(--gold)">📓 Für Papa${(P.papa || []).filter(x => !x.a).length ? ' ' + (P.papa || []).filter(x => !x.a).length : ''}</a></span><span class="small muted">${C.boss ? 'Abschlussfall' : 'Fall-Training'}</span></div>
   <header class="stack" style="gap:6px"><h1 style="font-size:26px">${C.boss ? '👹 ' + esc(C.title) : '🧩 Gemischter Fall'}</h1>${C.boss ? '' : `<span class="small muted">${C.repeat ? 'Alle Fälle zu deinen bisherigen Lektionen hast du heute schon gelöst, das hier ist eine Wiederholung. Mit jeder neuen Lektion kommen neue Fälle dazu.' : `Fall ${C.idx} von ${C.of} zu diesem Thema · ${doneL().length} Lektion${doneL().length === 1 ? '' : 'en'} im Fallpool`}</span>`}${phase(C.steps.length + (C.boss ? 0 : 1), (C.pick ? 1 : 0) * (C.boss ? 0 : 1) + C.s)}</header>
   <section class="card"><div class="sv">${mf(C.sv)}</div></section>`;
   if (!C.pick) return `${head}<section class="card"><h3>Welches Thema steckt im Kern dieses Falls?</h3><span class="small muted">In der Klausur steht nirgends, ${CFG.extraCard ? 'welche Norm' : 'welches Thema'} gefragt ist. Erkennen ist die halbe Lösung.</span>
@@ -500,7 +499,7 @@ function viewCase() {
 }
 
 function viewRead(l) {
-  return `<div class="topbar"><a class="link" href="#">← ${esc(CFG.short)}</a><button class="link" data-act="ask" style="background:none;border:0;cursor:pointer;font:inherit;color:var(--calm)">❓ Frage</button></div>
+  return `<div class="topbar"><a class="link" href="#">← ${esc(CFG.short)}</a><span class="row" style="gap:12px"><button class="link" data-act="ask" style="background:none;border:0;cursor:pointer;font:inherit;color:var(--calm)">❓ Frage</button><a class="link" href="#papa" style="color:var(--gold)">📓 Für Papa${(P.papa || []).filter(x => !x.a).length ? ' ' + (P.papa || []).filter(x => !x.a).length : ''}</a></span></div>
   <header class="stack" style="gap:6px"><h1 style="font-size:26px">${esc(l.t)}</h1><div class="row" style="flex-wrap:wrap;gap:6px">${norms(l)}</div></header>
   ${P.done[l.id] ? '' : '<section class="card"><span class="small muted">Diese Lektion kommt noch. Lies ruhig vor, aber am meisten bringt sie, wenn du sie mit Vorab-Frage und Fall im Tagesablauf lernst.</span></section>'}
   <section class="card"><span class="eyebrow">Roter Faden</span><div class="why">${mf(l.why)}</div></section>
@@ -663,8 +662,29 @@ function qaList(lid) {
   const xs = P.qa.filter(x => !lid || x.lid === lid); if (!xs.length) return '';
   return `<section class="card"><span class="eyebrow">Deine Fragen</span>${xs.slice().reverse().map(x => `<details><summary class="small">${mf(x.q)}</summary><div class="ans small" style="margin-top:6px">${x.a ? mf(x.a).replace(/\n/g, '<br>') : '<span class="muted">Noch keine Antwort gespeichert.</span>'}</div>${!lid && x.lid && LBY[x.lid] ? `<a class="small muted" href="#l-${x.lid}">${esc(LBY[x.lid].t)}</a>` : ''}</details>`).join('')}</section>`;
 }
+/* 23.12.2026, Julian: Fragenkatalog für Papa (Steuerberater). Was beim Lernen offen bleibt, wird hier gesammelt,
+   nach dem Gespräch beantwortet und auf Wunsch zur Karteikarte — die traegt dann die Kennzeichnung „von Papa". */
+function viewPapa() {
+  const xs = (P.papa || []).slice().reverse(), open = xs.filter(x => !x.a), done = xs.filter(x => x.a);
+  const entry = x => `<div class="card flat" style="gap:8px"><div class="row spread"><b class="small" style="line-height:1.45">${esc(x.q)}</b><button class="link small" data-act="papa-del" data-id="${x.id}" style="background:none;border:0;cursor:pointer;font:inherit;color:var(--muted)">✕</button></div>
+    <span class="small muted">notiert am ${esc(x.d)}${x.ad ? ' · beantwortet am ' + esc(x.ad) : ''}</span>
+    ${x.a ? `<div class="ans" style="line-height:1.55">${mf(x.a)}</div>
+      ${x.cardId ? '<span class="small" style="color:var(--calm)">✓ Als Karteikarte übernommen · läuft in den Wiederholungen mit</span>'
+        : `<button class="btn sm" data-act="papa-card" data-id="${x.id}">＋ Als Karteikarte (👔 von Papa)</button>`}
+      <button class="link small" data-act="papa-edit" data-id="${x.id}" style="background:none;border:0;cursor:pointer;font:inherit;color:var(--muted);justify-self:start">Antwort ändern</button>`
+      : `<textarea id="pa-${x.id}" rows="3" class="input" placeholder="Was Papa gesagt hat — in deinen Worten, kurz"></textarea>
+      <button class="btn sm" data-act="papa-ans" data-id="${x.id}">Antwort speichern</button>`}</div>`;
+  return `<div class="topbar"><a class="link" href="#" data-act="home">← ${esc(CFG.short)}</a><button class="link" data-act="ask" style="background:none;border:0;cursor:pointer;font:inherit;color:var(--calm)">❓ Frage</button></div>
+  <header class="stack" style="gap:4px"><h1>📓 Fragen für Papa</h1><span class="small muted">Was beim Lernen offen bleibt, landet hier. Nach dem Gespräch die Antwort eintragen — daraus wird auf Wunsch eine Karteikarte, gekennzeichnet mit 👔.</span></header>
+  <section class="card"><span class="eyebrow">Neue Frage</span>
+    <textarea class="input" id="papa-new" rows="3" placeholder="z. B. Wann lohnt sich die Option zur Körperschaftsteuer nach § 1a KStG in der Praxis?"></textarea>
+    <button class="btn primary" data-act="papa-add">Notieren</button></section>
+  ${open.length ? `<section class="card"><div class="row spread"><h3>Offen · ${open.length}</h3><button class="link small" data-act="papa-copy" style="background:none;border:0;cursor:pointer;font:inherit;color:var(--calm)">📋 Liste kopieren</button></div>${open.map(entry).join('')}</section>` : ''}
+  ${done.length ? `<section class="card"><h3>Beantwortet · ${done.length}</h3>${done.map(entry).join('')}</section>` : ''}
+  ${!xs.length ? '<section class="card"><span class="muted">Noch nichts gesammelt. Die erste Frage, die dir beim Lernen kommt und die kein Lehrbuch beantwortet, gehört hierher.</span></section>' : ''}`;
+}
 function viewQA() {
-  return `<div class="topbar"><a class="link" href="#">← ${esc(CFG.short)}</a><button class="link" data-act="ask" style="background:none;border:0;cursor:pointer;font:inherit;color:var(--calm)">❓ Frage</button></div><header class="stack" style="gap:4px"><h1>❓ Deine Fragen</h1><span class="small muted">Gespeichert mit Antwort. Was als Karte übernommen wurde, kommt in den Wiederholungen.</span></header>${qaList(null) || '<section class="card"><span class="muted">Noch keine Fragen.</span></section>'}`;
+  return `<div class="topbar"><a class="link" href="#">← ${esc(CFG.short)}</a><span class="row" style="gap:12px"><button class="link" data-act="ask" style="background:none;border:0;cursor:pointer;font:inherit;color:var(--calm)">❓ Frage</button><a class="link" href="#papa" style="color:var(--gold)">📓 Für Papa${(P.papa || []).filter(x => !x.a).length ? ' ' + (P.papa || []).filter(x => !x.a).length : ''}</a></span></div><header class="stack" style="gap:4px"><h1>❓ Deine Fragen</h1><span class="small muted">Gespeichert mit Antwort. Was als Karte übernommen wurde, kommt in den Wiederholungen.</span></header>${qaList(null) || '<section class="card"><span class="muted">Noch keine Fragen.</span></section>'}`;
 }
 
 /* ---------- calculation drills: D.DRILLS = [{ id, t, em, sub, gen: () => ({ q, a, tol, unit, steps: [] }) }] ----------
@@ -690,7 +710,7 @@ function pickDrill(id) {
 function startDrill(id) { const d = pickDrill(id); if (!d) return; DR = { id, d, task: d.gen(), given: '', res: null }; }
 function viewDrill() {
   const { d, task, res } = DR;
-  return `<div class="topbar"><a class="link" href="#rechnen">← Rechentrainer</a><button class="link" data-act="ask" style="background:none;border:0;cursor:pointer;font:inherit;color:var(--calm)">❓ Frage</button></div>
+  return `<div class="topbar"><a class="link" href="#rechnen">← Rechentrainer</a><span class="row" style="gap:12px"><button class="link" data-act="ask" style="background:none;border:0;cursor:pointer;font:inherit;color:var(--calm)">❓ Frage</button><a class="link" href="#papa" style="color:var(--gold)">📓 Für Papa${(P.papa || []).filter(x => !x.a).length ? ' ' + (P.papa || []).filter(x => !x.a).length : ''}</a></span></div>
   <header class="stack" style="gap:4px"><span class="eyebrow">${d.em || '🧮'} ${esc(d.t)}</span></header>
   <section class="card"><div class="sv" style="white-space:pre-wrap">${mf(task.q)}</div>
     <input type="text" id="drillin" inputmode="decimal" placeholder="Ergebnis${task.unit ? ' in ' + esc(task.unit) : ''}" value="${esc(DR.given)}" ${res ? 'disabled' : ''} autocomplete="off">
@@ -807,6 +827,7 @@ function render() {
   let html;
   if (h.startsWith('l-') && LBY[h.slice(2)]) html = viewRead(LBY[h.slice(2)]);
   else if (h === 'fragen') html = viewQA();
+  else if (h === 'papa') html = viewPapa();
   else if (h === 'wissen') html = viewKnow();
   else if (h === 'alt' && (D.PAST || []).length) html = viewPast();
   else if (h.startsWith('alt-') && (D.PAST || []).find(x => x.id === h.slice(4))) html = viewPastOne(D.PAST.find(x => x.id === h.slice(4)));
@@ -834,6 +855,24 @@ app.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const a = b.dataset.act, v = b.dataset.v; tick();
   if (a === 'ask') { askOpen(); return; }
+  if (a === 'papa-add') { const t = val('papa-new'); if (!t) { toast('Nichts eingetippt'); return; } (P.papa || (P.papa = [])).push({ id: 'p' + uid(), q: t.slice(0, 400), d: today() }); save(); toast('📓 notiert'); render(); return; }
+  if (a === 'papa-ans') { const id = b.dataset.id, x = (P.papa || []).find(y => y.id === id), t = val('pa-' + id); if (!x || !t) { toast('Nichts eingetippt'); return; } x.a = t.slice(0, 900); x.ad = today(); save(); toast('Antwort gespeichert'); render(); return; }
+  if (a === 'papa-edit') { const x = (P.papa || []).find(y => y.id === b.dataset.id); if (x) { x.a = ''; x.ad = null; } save(); render(); return; }
+  if (a === 'papa-del') { P.papa = (P.papa || []).filter(y => y.id !== b.dataset.id); save(); render(); return; }
+  if (a === 'papa-copy') {
+    const t = (P.papa || []).filter(x => !x.a).map((x, i) => (i + 1) + '. ' + x.q).join('\n');
+    if (!t) return; navigator.clipboard && navigator.clipboard.writeText(t).then(() => toast('Liste kopiert'), () => toast('Kopieren ging nicht'));
+    return;
+  }
+  if (a === 'papa-card') {
+    const x = (P.papa || []).find(y => y.id === b.dataset.id); if (!x || !x.a) return;
+    const lid = (doneL()[0] || LESSONS[0]).id, id = lid + ':q' + uid();
+    P.qcards[id] = { q: x.q.slice(0, 200), a: shortA(x.a), d: today(), papa: true };
+    P.cards[id] = { b: 0, due: addDays(1), n: 0, lapses: 0, last: today() };
+    x.cardId = id; save(); gainXP(CFG.xp + '-frage', 10);
+    window.EULE && EULE.push({ src: CFG.src, q: x.q.slice(0, 200), a: shortA(x.a), ctx: 'Von Papa' });
+    toast('👔 Karte angelegt, zum ersten Mal morgen'); render(); return;
+  }
   if (a === 'explain') { // kurze Erklaerung, dann Kartenvorschlaege; ohne KI die Erklaerung aus der Lektion selbst
     askOpen(); ASK.title = 'Kurz erklärt';
     if (hasAI()) { askSend(WHY); } else { ASK.static = whyHTML(); askDraw(); const box = document.querySelector('.askbox'); if (box) box.scrollTop = 0; }
