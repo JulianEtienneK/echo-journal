@@ -527,9 +527,9 @@ function ctxText(l, item) {
   const done = doneL().map(x => x.t).join('; ');
   return [l ? `Lektion „${l.t}“ (${l.norms.join(', ')}).\nRoter Faden: ${l.why}\nKern: ${l.core.join(' ')}\nPrüfschema: ${l.schema.join(' → ')}\nFall: ${l.case.sv} Ergebnis: ${l.case.res}` : 'Keine bestimmte Lektion offen.', item, done ? 'Bereits gelernt: ' + done : ''].filter(Boolean).join('\n\n');
 }
-const WHY = 'Erkläre mir diesen Schritt kurz und klar: Was ist gefragt, welche Regel oder Formel greift und warum gerade die, und woran erkenne ich in der Klausur, dass dieser Schritt dran ist. Höchstens 140 Wörter, keine Wiederholung der Aufgabe. Schlage danach ZWEI BIS DREI Karteikarten vor, jede in einer eigenen letzten Zeile im Format „KARTE: <Frage> || <Antwort in ein bis zwei Sätzen>“. Die Karten fragen den Kern ab, nicht die Zahlen dieses einen Falls: eine zur Regel selbst, eine zum Erkennungsmerkmal, bei einer Rechnung gern eine zur Formel.';
+const WHY = 'Erkläre mir diesen Schritt kurz und klar: Was ist gefragt, welche Regel oder Formel greift und warum gerade die, und woran erkenne ich in der Klausur, dass dieser Schritt dran ist. Höchstens 140 Wörter, keine Wiederholung der Aufgabe. Schlage danach ZWEI BIS DREI Karteikarten vor, jede in einer eigenen letzten Zeile im Format „KARTE: <Frage> || <Antwort>“. Jede Rückseite höchstens zwei Sätze und höchstens 200 Zeichen, eine Karte je Gedanke statt einer langen. Die Karten fragen den Kern ab, nicht die Zahlen dieses einen Falls: eine zur Regel selbst, eine zum Erkennungsmerkmal, bei einer Rechnung gern eine zur Formel.';
 // the card must answer the learner's own question, not a side aspect of the explanation
-const CARD = 'Beende die Antwort mit einer eigenen letzten Zeile im Format „KARTE: <Frage des Lernenden> || <direkte Antwort in ein bis zwei Sätzen>“. ' +
+const CARD = 'Beende die Antwort mit einer eigenen letzten Zeile im Format „KARTE: <Frage des Lernenden> || <direkte Antwort>“. Die Rückseite ist höchstens zwei Sätze und höchstens 200 Zeichen lang — nur der Kern, keine Herleitung, keine zweite Fundstelle, kein Beispiel; was nicht hineinpasst, steht schon in deiner Erklärung darüber. ' +
   'Die Karte gehört zur Frage des Lernenden, nicht zu einem Nebenaspekt deiner Antwort: Vorderseite ist seine Frage selbst, nur so weit geglättet, dass sie ohne Kontext verständlich ist (aus „Was meint X?“ wird „Was bedeutet X?“ mit dem Fachgebiet, nicht eine Anwendung von X auf den Fall); Rückseite ist die direkte Antwort genau darauf. Bei einer Nachfrage gilt die neueste inhaltliche Frage. Ist die letzte Nachricht keine Fachfrage, sondern ein Wunsch oder Kritik zur Karte, setze das um und nimm die inhaltliche Frage davor. ' +
   'Nur wenn allgemein um die Erklärung eines Schritts gebeten wird, fragt die Karte den Kern dieses Schritts ab. ';
 const SYS = 'Du bist ein erfahrener Tutor für die deutsche Steuerberaterprüfung. Rechtsstand 2026. Der Lernende arbeitet sich mit einem Lernpfad ins Steuerrecht ein und stellt eine Verständnisfrage. ' +
@@ -555,6 +555,16 @@ function whyHTML() {
 /* 23.12.2026, Julian: der ❓-Link oben in der Leiste wird uebersehen — in der Lektion steht jetzt ein eigener Knopf,
    und die Antwort laesst sich als Karteikarte in die Wiederholungen uebernehmen (auch ohne KI, dann selbst beantwortet). */
 const askBtn = (label = 'Frage zu dieser Lektion') => `<button class="btn" data-act="ask" style="justify-self:stretch">❓ ${esc(label)}<span class="small muted" style="display:block;font-weight:400">Antwort wird gespeichert und kann Karteikarte werden</span></button>`;
+/* 23.12.2026, Julian: "Karteikarten zu lang". Eine Rueckseite, die man nicht in einem Atemzug sagen kann,
+   ist keine Karte, sondern ein Absatz — darum hier hart auf zwei Saetze kuerzen, am Satzende, nie mitten im Wort. */
+function shortA(t, max = 220) {
+  let x = String(t || '').replace(/\s+/g, ' ').trim();
+  if (x.length <= max) return x;
+  const cut = x.slice(0, max), ends = [...cut.matchAll(/[.!?](\s|$)/g)].map(m => m.index + 1);
+  const end = ends.filter(i => i >= 60).pop();
+  if (end) return cut.slice(0, end).trim();
+  return cut.replace(/\s\S*$/, '') + ' …';
+}
 function askOpen() {
   const { l, item } = ctxNow();
   ASK = { lid: l ? l.id : null, ctx: ctxText(l, item), msgs: [], busy: false, err: '', card: null, saved: false, title: l ? l.t : CFG.askTopic };
@@ -596,7 +606,7 @@ async function askSend(text) {
     const cut = all.length ? ans.indexOf('KARTE:') : (m ? m.index : -1);
     const shown = (cut > 0 ? ans.slice(0, cut).trim() : m ? ans.slice(0, m.index).trim() : ans) || ans;
     ASK.msgs.push({ role: 'assistant', content: ans, shown });
-    ASK.cards = all.length ? all.map(x => [x[1].trim(), x[2].trim()]) : m ? [[m[1].trim(), m[2].trim()]] : [];
+    ASK.cards = (all.length ? all.map(x => [x[1], x[2]]) : m ? [[m[1], m[2]]] : []).map(([q, a2]) => [String(q).trim().slice(0, 200), shortA(a2)]);
     ASK.card = ASK.cards[0] || null; ASK.savedI = []; ASK.saved = false;
     P.qa.push({ d: today(), lid: ASK.lid, q: text, a: shown }); save(); gainXP(CFG.xp + '-frage', 10);
     window.EULE && EULE.push({ src: CFG.src, q: m ? ASK.card[0] : text, a: m ? ASK.card[1] : shown.slice(0, 600), ctx: ASK.lid ? ctxOf(ASK.lid) : '' });
@@ -622,14 +632,14 @@ function askClick(e) {
   else if (k === 'card2') { // die KI hat keinen Kartenvorschlag mitgeliefert: aus Frage und Antwort selbst eine machen
     const lastQ = [...ASK.msgs].reverse().find(m => m.role === 'user'), lastA = [...ASK.msgs].reverse().find(m => m.role === 'assistant');
     if (!lastQ || !lastA) return;
-    ASK.cards = [[String(lastQ.content).split('\n\nFrage: ').pop().trim().slice(0, 300), String(lastA.shown || lastA.content).trim().slice(0, 700)]];
+    ASK.cards = [[String(lastQ.content).split('\n\nFrage: ').pop().trim().slice(0, 200), shortA(lastA.shown || lastA.content)]];
     ASK.card = ASK.cards[0]; ASK.savedI = []; askDraw(); return;
   }
   else if (k === 'owncard') { // ohne KI: selbst gestellte Frage mit eigener Antwort
     const ans = val('askans');
     if (!text || !ans) { toast(text ? 'Antwort fehlt' : 'Frage fehlt'); return; }
     const lid = ASK.lid || (doneL()[0] || LESSONS[0]).id, id = lid + ':q' + uid();
-    P.qcards[id] = { q: text, a: ans, d: today() }; P.cards[id] = { b: 0, due: addDays(1), n: 0, lapses: 0, last: today() };
+    P.qcards[id] = { q: text.slice(0, 200), a: ans, d: today() }; P.cards[id] = { b: 0, due: addDays(1), n: 0, lapses: 0, last: today() };
     P.qa.push({ d: today(), lid: ASK.lid, q: text, a: ans }); save(); gainXP(CFG.xp + '-frage', 10);
     window.EULE && EULE.push({ src: CFG.src, q: text, a: ans, ctx: ASK.lid ? ctxOf(ASK.lid) : '' });
     toast('Karte angelegt, zum ersten Mal morgen'); ASK = null; askDraw(); render(); return;
