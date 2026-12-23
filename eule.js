@@ -50,10 +50,25 @@
     G.days = G.days || {}; const t = dk(new Date()), d = G.days[t] || (G.days[t] = { xp: 0 });
     d.eule = (d.eule || 0) + 1; d.xp = (d.xp || 0) + n; G.xp = (G.xp || 0) + n; G.updated = Date.now(); lsset('echo-games', G);
   }
+  /* 23.12.2026: Mehrere Fenster an einem Abend sind EINE Sitzung. Vorher legte jedes Fenster eine eigene an —
+     der Zaehler und die erledigten Bloecke fingen wieder bei null an, und morgens wurde nur ein Teil abgefragt. */
+  const SAMENIGHT = 6 * 60 * MIN;
+  const openSession = (E, now) => E.sessions.filter(s => !s.done && !s.res && now - s.end < SAMENIGHT && s.after > now).pop() || null;
   function close(E) {
     if (!E.cur) return E;
     const c = E.cur; c.end = Math.min(c.end, Date.now());
-    if (c.items.length) E.sessions.push({ id: 's' + c.start, start: c.start, end: c.end, after: afterOf(c.end), items: c.items, done: false });
+    if (c.items.length || (c.done || []).length) {
+      const prev = openSession(E, Date.now());
+      if (prev) { // an dieselbe Sitzung anhaengen statt eine neue anzulegen
+        const key = x => x.src + '|' + (x.ref || x.q);
+        const have = new Set(prev.items.map(key));
+        for (const it of c.items) if (!have.has(key(it))) { prev.items.push(it); have.add(key(it)); }
+        prev.end = Math.max(prev.end, c.end); prev.after = afterOf(prev.end);
+        prev.topics = [...new Set((prev.topics || []).concat(c.done || [], c.topic ? [c.topic] : []))];
+      } else if (c.items.length) {
+        E.sessions.push({ id: 's' + c.start, start: c.start, end: c.end, after: afterOf(c.end), items: c.items, done: false, topics: [...new Set((c.done || []).concat(c.topic ? [c.topic] : []))] });
+      }
+    }
     E.sessions = E.sessions.filter(s => !s.done || s.end > Date.now() - 30 * 24 * 60 * MIN).slice(-40);
     E.cur = null; return E;
   }
@@ -81,7 +96,11 @@
   /* ---------- the window ---------- */
   function start(min = BLOCK) {
     const E = get(); if (E.cur && E.cur.end > Date.now()) return choose();
-    close(E); E.cur = { start: Date.now(), end: Date.now() + min * MIN, items: [], done: [] }; put(E); badge(); choose();
+    close(E);
+    const now = Date.now(), prev = openSession(E, now); // dieselbe Sitzung fortsetzen, wenn der Abend schon lief
+    if (prev) { E.cur = { start: prev.start, end: now + min * MIN, items: prev.items, done: prev.topics || [] }; E.sessions = E.sessions.filter(x => x !== prev); }
+    else E.cur = { start: now, end: now + min * MIN, items: [], done: [] };
+    put(E); badge(); choose();
   }
   function extend(min = 5) { const E = get(); if (!E.cur) return; E.cur.end = Math.max(E.cur.end, Date.now()) + min * MIN; put(E); badge(); }
   function stop() { const E = get(), n = E.cur ? E.cur.items.length : 0; put(close(E)); badge(); goodnight(n); }
@@ -96,7 +115,13 @@
   }
   // start one block of the round: fresh 5 minutes, then open its page
   function go(topic) {
-    const E = get(); if (!E.cur) { close(E); E.cur = { start: Date.now(), end: 0, items: [], done: [] }; }
+    const E = get();
+    if (!E.cur) {
+      close(E);
+      const now = Date.now(), prev = openSession(E, now); // heute Abend schon gelernt? Dann dort weiter
+      if (prev) { E.cur = { start: prev.start, end: 0, items: prev.items, done: prev.topics || [] }; E.sessions = E.sessions.filter(x => x !== prev); }
+      else E.cur = { start: now, end: 0, items: [], done: [] };
+    }
     E.cur.done = E.cur.done || []; if (E.cur.topic && E.cur.topic !== topic && !E.cur.done.includes(E.cur.topic)) E.cur.done.push(E.cur.topic);
     E.cur.topic = topic; E.cur.asked = false; E.cur.end = Date.now() + BLOCK * MIN; put(E); badge();
   }
@@ -168,11 +193,12 @@
     const E = get(), rs = ready(); if (!rs.length) return;
     if (!force && E.snooze && E.snooze > Date.now()) return;
     // interleave sources so two items of the same topic rarely follow each other, newest night first
-    const items = []; for (const s of rs) for (const it of s.items) if (it.src !== 'comedy' && it.src !== 'wege' && !(it.src === 'med' && !it.opts && /\bNICHT\b|\bKEINE?\b/.test(it.q))) items.push(Object.assign({ sid: s.id }, it)); /* 15.12.2026: "which is NOT ..." only works with the options, older cards without them are skipped */ // comedy: no repetition cards (04.12.2026)
+    const items = []; for (const s of rs) { const seen = new Set(s.asked || []); for (const it of s.items) if (it.src !== 'comedy' && it.src !== 'wege' && !seen.has(it.src + '|' + (it.ref || it.q)) && !(it.src === 'med' && !it.opts && /\bNICHT\b|\bKEINE?\b/.test(it.q))) items.push(Object.assign({ sid: s.id }, it)); } /* 15.12.2026: "which is NOT ..." only works with the options, older cards without them are skipped */ // comedy: no repetition cards (04.12.2026)
     if (!items.length) { const E3 = get(); for (const s of E3.sessions) if (rs.some(r => r.id === s.id)) s.done = true; put(E3); return; }
     const by = {}; for (const it of items.sort(() => Math.random() - 0.5)) (by[it.src] = by[it.src] || []).push(it);
     const lists = Object.values(by), q = []; while (lists.some(l => l.length)) for (const l of lists) if (l.length) q.push(l.shift());
-    const M = { q: q.slice(0, 25).map(it => ({ it })), i: 0, shown: false, ok: 0, miss: new Set() };
+    const CAP = 40; // 23.12.2026: war 25 — der Rest wurde stillschweigend als erledigt abgehakt
+    const M = { q: q.slice(0, CAP).map(it => ({ it })), i: 0, shown: false, ok: 0, miss: new Set(), rest: Math.max(0, q.length - CAP) };
     const label = s => s === 'stb' ? '⚖️ StB-Pfad' : s.startsWith('pfad:echo-wiwi-') ? '🎓 WiWi ' + s.slice(15) : s === 'med' ? '🩺 Medizin' : s.startsWith('quiz:') ? '🎯 Quiz' : s === 'wege' ? '🪷 Wege' : s === 'comedy' ? '😂 Comedy' : s === 'kcl' ? "🎓 King's College" : s === 'es' ? '🇪🇸 Spanisch' : s === 'da' ? '🇩🇰 Dänisch' : s === 'labor' ? '🫀 Kardiologie' : s === 'bcc' ? '🧫 Kalundborg' : '✍️ Eigene Notiz';
     const o = ov(''), box = o.querySelector('.eu-box');
     o.onclick = null;
@@ -218,12 +244,19 @@
     function finish() {
       const missed = [...M.miss];
       for (const it of missed) feedBack(it);
-      const E2 = get(); for (const s of E2.sessions) if (rs.some(r => r.id === s.id)) { s.done = true; s.res = { ok: M.ok, n: M.q.filter(x => !x.again).length }; }
+      const E2 = get(), askedKeys = M.q.filter(x => !x.again).map(x => x.it.src + '|' + (x.it.ref || x.it.q));
+      for (const s of E2.sessions) if (rs.some(r => r.id === s.id)) {
+        s.asked = [...new Set((s.asked || []).concat(askedKeys))];
+        const open = s.items.filter(it => it.src !== 'comedy' && it.src !== 'wege' && !s.asked.includes(it.src + '|' + (it.ref || it.q))).length;
+        if (open) continue;                       // Sitzung bleibt offen, bis wirklich alles dran war
+        s.done = true; s.res = { ok: (s.res ? s.res.ok : 0) + M.ok, n: (s.res ? s.res.n : 0) + M.q.filter(x => !x.again).length };
+      }
       E2.snooze = 0; put(E2); xp(10 + M.ok * 2);
       box.innerHTML = `<h2>🦉 ${M.ok} von ${M.q.filter(x => !x.again).length} gewusst</h2>
         <span>${missed.length ? `${missed.length} ${missed.length === 1 ? 'Sache kommt' : 'Sachen kommen'} in ${[...new Set(missed.map(x => label(x.src)))].join(', ')} bald wieder dran.` : 'Alles saß. Die normalen Abstände übernehmen ab hier.'}</span>
-        <span class="eu-muted">+${10 + M.ok * 2} XP</span>${wsDue() ? `<a class="eu-btn" href="wirkstoffe.html#review" style="text-align:center;text-decoration:none">💊 Extra: ${wsDue()} Wirkstoff-Karte${wsDue() === 1 ? '' : 'n'} (freiwillig)</a>` : ''}<button class="eu-btn p" data-eu="x">Fertig</button>`;
+        <span class="eu-muted">+${10 + M.ok * 2} XP</span>${M.rest ? `<button class="eu-btn p" data-eu="rest">Weiter: noch ${M.rest} ${M.rest === 1 ? 'Karte' : 'Karten'}</button>` : ''}${wsDue() ? `<a class="eu-btn" href="wirkstoffe.html#review" style="text-align:center;text-decoration:none">💊 Extra: ${wsDue()} Wirkstoff-Karte${wsDue() === 1 ? '' : 'n'} (freiwillig)</a>` : ''}<button class="eu-btn p" data-eu="x">Fertig</button>`;
       box.querySelector('[data-eu=x]').onclick = () => o.remove();
+      const rb = box.querySelector('[data-eu=rest]'); if (rb) rb.onclick = () => { o.remove(); morning(true); };
     }
     const redraw = () => { if (!o.isConnected) removeEventListener('karte', redraw); else if (M.i < M.q.length) draw(); }; addEventListener('karte', redraw);
     draw();
