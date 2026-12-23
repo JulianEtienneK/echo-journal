@@ -20,10 +20,11 @@ const MODES = {
   fermi: { em: '🧮', t: 'Zahl schätzen', s: 'Überschlag laut rechnen, dann vergleichen', list: () => X.FERMI },
   case: { em: '🧩', t: 'Case-Struktur', s: 'Struktur in Stichworten, dann die Lösungsskizze', list: () => D.C },
   read: { em: '📚', t: 'Grundlagen', s: 'Kurz lesen, prüfen, Karten in die Eule', list: () => D.G },
-  bg: { em: '🧠', t: 'Hintergrund', s: 'Zum Mitreden: Fakten, die am Tisch gebraucht werden', list: () => X.BG }
+  bg: { em: '🧠', t: 'Hintergrund', s: 'Zum Mitreden: Fakten, die am Tisch gebraucht werden', list: () => X.BG },
+  bio: { em: '🧪', t: 'Biochemie & Formeln', s: 'Die Grundlagen hinter Myco und Bluu — mit Rechenweg und Aufgabe', list: () => window.BCCBIO || [] }
 };
 /* Die Rotation: Sprechen kommt am häufigsten, Lesen am seltensten. */
-const ROT = ['say', 'read', 'phrase', 'case', 'bg', 'say', 'fermi', 'read', 'pos', 'say', 'case', 'bg'];
+const ROT = ['say', 'bio', 'phrase', 'case', 'bio', 'say', 'fermi', 'read', 'bio', 'say', 'pos', 'bg', 'say', 'bio', 'case', 'read', 'phrase', 'bio'];
 
 function dayNo() { const a = new Date(D.start + 'T00:00:00'), b = new Date(today() + 'T00:00:00'); return Math.max(0, Math.round((b - a) / 86400000)); }
 function daysLeft() { const a = new Date(today() + 'T00:00:00'), b = new Date(D.event + 'T00:00:00'); return Math.round((b - a) / 86400000); }
@@ -43,6 +44,7 @@ function tick(k) { const s = state(); if (!s.done.includes(k)) { s.done.push(k);
 const didToday = k => state().done.includes(k);
 function next(k) { const s = state(); s.adv[k] = (s.adv[k] || 0) + 1; B.n[k] = (B.n[k] || 0) + 1; save(); }
 
+let ANS = '';
 let MODE = modeOfDay(), SHOW = false, NOTE = '', PI = 0, HIT = {}, CLOCK = null, LEFT = 600, RUN = false, MINI = null, MLEFT = 0;
 
 /* ---------- Uhr: eine Einheit sind zehn Minuten ---------- */
@@ -165,7 +167,19 @@ function bodyBg() {
     <span class="small muted">Jetzt zuklappen und die vier Punkte laut aus dem Kopf sagen — erst dann hast du sie.</span>
     <div class="row" style="gap:8px"><button class="btn primary grow" data-act="done">${b.cards.length} Karten in die Eule</button>${nextBtn('bg')}</div></section>`;
 }
-const BODY = { say: bodySay, phrase: bodyPhrase, pos: bodyPos, fermi: bodyFermi, case: bodyCase, read: bodyRead, bg: bodyBg };
+function bodyBio() {
+  const u = pick('bio'); if (!u) return '';
+  const spur = { myco: '🍄 Myco · Pilzfermentation', bluu: '🐟 Bluu · Fischzellkultur', beide: '⚖️ Beide Technologien' }[u.tr];
+  return `<section class="card"><div class="row spread"><span class="eyebrow">${u.em} ${esc(u.t)}</span><span class="small muted">${esc(spur)}</span></div>
+    ${u.txt.map(([h, t]) => `<h3 style="margin:10px 0 2px;font-size:15px">${esc(h)}</h3><p style="margin:0;line-height:1.65">${esc(t)}</p>`).join('')}
+    <div class="frm">${u.frm.map(f => `<div>${esc(f)}</div>`).join('')}</div>
+    <details style="margin-top:8px"><summary class="small"><b>Rechenweg</b> · ${esc(u.ex[0])}</summary><p class="small" style="margin:6px 0 0;line-height:1.65">${esc(u.ex[1])}</p></details>
+    <div class="card" style="margin-top:10px;background:var(--surface-2)"><b class="small">Selbst rechnen</b><p style="margin:4px 0">${esc(u.q.p)}</p>
+      ${SHOW ? `<div class="ans" style="line-height:1.6"><b>${esc(String(u.q.a).replace('.', ','))} ${esc(u.q.u)}</b><br>${esc(u.q.s)}</div>`
+        : `<div class="row" style="gap:8px"><input type="number" step="any" id="bc-num" placeholder="${esc(u.q.u)}" style="max-width:140px"><button class="btn sm" data-act="num">Prüfen</button><button class="btn sm" data-act="show">Lösung</button></div>${ANS ? `<span class="small" style="color:${ANS === 'ok' ? 'var(--ok,#2a7)' : 'var(--muted)'}">${ANS === 'ok' ? '✓ Stimmt — Größenordnung sitzt.' : 'Noch nicht. Einheit prüfen und den Rechenweg aufklappen.'}</span>` : ''}`}</div>
+    <div class="row" style="gap:8px"><button class="btn primary grow" data-act="done">${u.cards.length} Karten in die Eule</button>${nextBtn('bio')}</div></section>`;
+}
+const BODY = { bio: bodyBio, say: bodySay, phrase: bodyPhrase, pos: bodyPos, fermi: bodyFermi, case: bodyCase, read: bodyRead, bg: bodyBg };
 
 function render() {
   if (!D.G.length) { app.innerHTML = head() + '<section class="card">Keine Inhalte geladen.</section>'; return; }
@@ -194,6 +208,7 @@ function pushEule() {
   if (!window.EULE) return;
   if (MODE === 'read') { const g = pick('read'); for (const [q, a] of g.cards) EULE.push({ src: 'bcc', ctx: 'Case Competition · ' + g.t, q, a }); }
   if (MODE === 'bg') { const b = pick('bg'); for (const [q, a] of b.cards) EULE.push({ src: 'bcc', ctx: 'Case Competition · ' + b.t, q, a }); }
+  if (MODE === 'bio') { const u = pick('bio'); for (const [q, a] of u.cards) EULE.push({ src: 'bcc', ctx: 'Biochemie · ' + u.t, q, a }); }
 }
 
 app.addEventListener('click', e => {
@@ -202,8 +217,15 @@ app.addEventListener('click', e => {
   const grab = () => { const el = document.getElementById('bc-note'); if (el) NOTE = el.value; };
   if (a === 'clock') { grab(); if (RUN) stopClock(); else startClock(); render(); return; }
   if (a === 'reset') { stopClock(); LEFT = 600; render(); return; }
-  if (a === 'mode') { grab(); MODE = b.dataset.k; SHOW = false; PI = 0; HIT = {}; NOTE = ''; render(); scrollTo(0, 0); return; }
+  if (a === 'mode') { grab(); MODE = b.dataset.k; SHOW = false; PI = 0; HIT = {}; NOTE = ''; ANS = ''; render(); scrollTo(0, 0); return; }
   if (a === 'show') { grab(); SHOW = true; render(); return; }
+  if (a === 'num') {
+    const u = pick('bio'), el = document.getElementById('bc-num'), v = parseFloat((el && el.value || '').replace(',', '.'));
+    if (!isFinite(v)) { toast('Zahl eintragen'); return; }
+    ANS = Math.abs(v - u.q.a) <= u.q.tol ? 'ok' : 'no';
+    if (ANS === 'ok' && window.toast) toast('✓ richtig');
+    render(); return;
+  }
   if (a === 'hit') { HIT[b.dataset.i] = !HIT[b.dataset.i]; render(); return; }
   if (a === 'mini') { startMini(+b.dataset.s, b.dataset.l || ''); return; }
   if (a === 'pnext') { PI++; SHOW = false; render(); return; }
@@ -217,10 +239,10 @@ app.addEventListener('click', e => {
   if (a === 'done') {
     grab();
     if (NOTE && (MODE === 'case' || MODE === 'fermi')) { const s = state(); s.note = (s.note ? s.note + '\n\n' : '') + NOTE; }
-    pushEule(); tick(MODE); SHOW = false; PI = 0; HIT = {}; NOTE = '';
+    pushEule(); tick(MODE); SHOW = false; PI = 0; HIT = {}; NOTE = ''; ANS = '';
     if (window.toast) toast('✓ Einheit erledigt');
     save(); render(); scrollTo(0, 0); return;
   }
-  if (a === 'more') { const k = b.dataset.k; next(k); MODE = k; SHOW = false; PI = 0; HIT = {}; NOTE = ''; render(); scrollTo(0, 0); return; }
+  if (a === 'more') { const k = b.dataset.k; next(k); MODE = k; SHOW = false; PI = 0; HIT = {}; NOTE = ''; ANS = ''; render(); scrollTo(0, 0); return; }
 });
 render();
