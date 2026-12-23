@@ -135,6 +135,10 @@ details{margin:6px 0 10px}summary{min-height:44px;display:flex;align-items:cente
 [data-font=klassisch]{--serif:Newsreader,Georgia,serif;--hw:500;--hw2:500}[data-font=schlicht]{--serif:"Instrument Sans",system-ui,sans-serif;--hw:600;--hw2:600}
 [data-size=gross]{--z:1.12}
 #pal{width:44px;height:44px;display:grid;place-items:center;padding:0;margin-right:-6px}.brand{margin-right:auto}.focus #pal{display:none}
+
+/* Neue Standardszene (23.12.2026) */
+[data-scene=nordlys]{--skybg:linear-gradient(#071126,#0d2244 44%,#15405c 72%,#1d5a6b);--base:#071d2e;--disc:radial-gradient(circle at 42% 36%,#eafff6,#9ef0d8 52%,#4fd1c0);--halo:#8ff0d6;--flt:brightness(.92)}
+:root[data-scene=nordlys]{color-scheme:dark;--ground:#0a1a2e;--panel:#13293f;--line:#27445c;--ink:#eef6fb;--mute:#aac4d6;--soft:#1b3550;--edge:#7fa4bd;--ok1:#17584a;--ok2:#d6f8ec;--no1:#6e2d44;--no2:#ffe2e9;--cl:.18;--st:1}
 .hero h1 span{display:block;overflow-wrap:anywhere}
 .pet{position:absolute;right:14px;bottom:calc(100% - 7px);width:98px;padding:0;transform-origin:50% 100%}.pet svg{display:block;width:100%;overflow:visible;animation:bob 3.6s ease-in-out infinite;transform-origin:50% 100%}
 @keyframes bob{50%{transform:scale(1.02,.975)}}.pet.hop svg{animation:hop .6s}@keyframes hop{30%{transform:translateY(-20px) rotate(-3deg)}55%{transform:scale(1.05,.93)}}
@@ -210,3 +214,9 @@ input[type=date].txt{appearance:none;-webkit-appearance:none;display:block;line-
 /* Alles vorlesen, Antwort sprechen (23.12.2026) */
 [data-all]{margin:10px auto 0;display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;background:var(--panel);border:1px solid var(--line);color:var(--sun);font-weight:600}[data-all] svg,#spk svg{width:20px;height:20px}.opt.now{box-shadow:inset 0 0 0 2px var(--sun)}.link.on{color:var(--act)}
 .speak.mic svg{width:22px;height:22px}.word #bk .speak+.speak{margin-left:12px}.me .speak{background:#ffffff2e;color:#fff}
+
+/* Lernzeit in der Kopfzeile (23.12.2026) */
+#sMin{font-variant-numeric:tabular-nums;opacity:.8;white-space:nowrap}
+#sMin.done{opacity:1;color:var(--sun)}
+.stats{font-size:15px;gap:11px;flex:none}
+.brand{white-space:nowrap}
