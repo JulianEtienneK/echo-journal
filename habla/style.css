@@ -232,6 +232,7 @@ input[type=date].txt{appearance:none;-webkit-appearance:none;display:block;line-
 #gx .impuls{stroke:#fff3d6;stroke-width:1.9;stroke-dasharray:7 117;opacity:.9}#gx .pilze{z-index:4}#gx .kopf svg{-webkit-mask:linear-gradient(#000 84%,transparent 96%);mask:linear-gradient(#000 84%,transparent 96%)}
 :is(#gx.ruhig,.focus #gx) .pilze{-webkit-mask:linear-gradient(#000 70%,transparent);mask:linear-gradient(#000 70%,transparent)}
 #gx .mitte{transition:opacity .6s}#gx.ruhig .mitte{opacity:0}
-[data-scene=galaxie] .hero h1,[data-scene=galaxie] .hero h1+p{text-shadow:0 1px 14px #0009}
+[data-scene=galaxie] .hero h1,[data-scene=galaxie] .hero h1+p{text-shadow:0 1px 3px #0007,0 2px 18px #000c}
+[data-scene=galaxie] .lv button:not(.on){background:color-mix(in srgb,var(--panel) 86%,transparent)}[data-scene=galaxie] :is(.stats,.brand){text-shadow:0 1px 8px #000c}
 [data-scene=galaxie] .hero .foot{background:color-mix(in srgb,var(--panel) 86%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .pick .t[data-scene=galaxie]::before,.pick .t[data-scene=galaxie] i{display:none}

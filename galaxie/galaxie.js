@@ -86,30 +86,42 @@ let W=0,H=0,S=0,cx=0,cy=0,rx=0,ry=0,zt=0,zb=0,F=0,breit=false;
 function zone(){const p=document.querySelector(".hero h1+p"),f=document.querySelector(".hero .foot");if(!p||!f||scrollY>4)return false;
  const a=p.getBoundingClientRect().bottom,b=f.getBoundingClientRect().top;if(b-a<120||(Math.abs(a-zt)<8&&Math.abs(b-zb)<8))return false;zt=a;zb=b;return true}
 /* Beim Üben (Fokus) gehört die Mitte dem Wort: Objekte an den Rand, Flügel weg, Himmel gedimmt (CSS). */
-const quiet=()=>!breit&&!document.querySelector(".hero")&&!document.querySelector(".look");
-function fit(){W=innerWidth;H=box.clientHeight||innerHeight;zone();const a=zt||H*.24,b=zb||H*.735,Z=b-a;
+const quiet=()=>!document.querySelector(".hero")&&!document.querySelector(".look");
+/* Breite ohne Bildlaufleiste, sonst liegen Neonschein (Canvas) und Linie (SVG) nebeneinander. */
+const breite=()=>box.clientWidth||D.clientWidth;
+/* Rechenauflösung des Himmels; sinkt von selbst, wenn das Gerät nicht mitkommt (siehe loop). */
+let fein=innerWidth>1080?900:560,lahm=0;
+function rand(){const h=document.querySelector(".hero h1");if(!h)return hr;const g=document.createRange();g.selectNodeContents(h);return hr=g.getBoundingClientRect().right}
+let hr=0;
+function fit(){W=breite();H=box.clientHeight||innerHeight;zone();const a=zt||H*.24,b=zb||H*.735,Z=b-a;
  // Der Kopf steht auf der Karte und darf bis hinter die Begrüßung ragen; sein Hals verschwindet unten.
- // Breiter Bildschirm: Der Kopf steht groß rechts neben der Spalte, dort ist er nie im Weg.
+ // Breiter Bildschirm: groß in der Mitte auf der Karte, neben der Begrüßung; beim Üben (F→1) gleitet er
+ // rechts neben die Spalte und macht der Übung Platz.
  const frei=W/2-290;breit=frei>250;let hw,hh,hx,hy,fuss=b;
- if(breit){hw=Math.min(frei*.98,(H-150)/1.18,640);hh=hw*1.24;hx=W-frei/2-hw*.52;fuss=H-(document.getElementById("nav")||{offsetHeight:62}).offsetHeight;hy=fuss-hh*.945}
+ if(breit){const h1=Math.min((b-46)/.9,900),w1=h1/1.24,m=Math.min(Math.max(W/2+60,rand()+w1*.30),W/2+300,W-w1*.5),x1=m-w1*.515,y1=b-h1*.945;
+  const w2=Math.min(frei*.98,(H-150)/1.18,640),h2=w2*1.24,x2=W-frei/2-w2*.52,f2=H-(document.getElementById("nav")?.offsetHeight||62),y2=f2-h2*.945,e=F*F*(3-2*F),l=(p,q)=>p+(q-p)*e;
+  hw=l(w1,w2);hh=l(h1,h2);hx=l(x1,x2);hy=l(y1,y2);fuss=l(b,f2)}
  else{hh=Math.min(Math.max(Z*1.09,Math.min(300,H*.42)),W*1.24,760);hw=hh/1.24;hx=W/2-hw*.515;hy=b-hh*.945}
  S=hw;
  cx=hx+hw*.482;cy=hy+hh*.325;rx=Math.min(hw*.47,W*.44);ry=hh*.238;
  kopf.style.cssText=`left:${hx}px;top:${hy}px;width:${hw}px;height:${hh}px`;pilze.style.width=hw*.375+"px";pilze.style.transform=`translate(${(hx+hw*.15).toFixed(1)}px,${(fuss+hh*.012).toFixed(1)}px) translate(-50%,-100%)`;
  for(const o of OBJ)o.el.style.width=o.g*S*Math.sqrt((o.el.naturalWidth||1)/(o.el.naturalHeight||1))+"px";piano.style.width=.33*S+"px";
- if(U){const q=Math.min(.75,560/Math.max(W,1));cv.width=gc.width=Math.max(2,W*q|0);cv.height=gc.height=Math.max(2,H*q|0);gl.viewport(0,0,cv.width,cv.height);gl.uniform2f(U.r,cv.width,cv.height);const e=cv.width/W;gl.uniform2f(U.ce,cx*e,cv.height-cy*e);gl.uniform1f(U.u,hw*e*.47);gl.uniform4f(U.hd,hx*e,cv.height-(hy+hh)*e,hw*e,hh*e)}}
+ if(U){const q=Math.min(.75,fein/Math.max(W,1)),qw=Math.max(2,W*q|0),qh=Math.max(2,H*q|0);if(cv.width!==qw||cv.height!==qh){cv.width=gc.width=qw;cv.height=gc.height=qh}gl.viewport(0,0,cv.width,cv.height);gl.uniform2f(U.r,cv.width,cv.height);const e=cv.width/W;gl.uniform2f(U.ce,cx*e,cv.height-cy*e);gl.uniform1f(U.u,hw*e*.47);gl.uniform4f(U.hd,hx*e,cv.height-(hy+hh)*e,hw*e,hh*e)}}
 const put=(el,x,y,s,r,z,b)=>{el.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%) rotate(${r.toFixed(2)}deg) scale(${s.toFixed(3)})`;if(el._z!==z)el.style.zIndex=el._z=z;b=b.toFixed(2);if(el._b!==b)el.style.filter=`brightness(${el._b=b})`};
-function draw(t){
+function draw(t){const R=breit?0:F;
  if(U){gl.uniform1f(U.t,t+20);gl.drawArrays(gl.TRIANGLES,0,3);c2.drawImage(gc,0,0)}
  for(const o of OBJ){const a=o.w+t*.045+.25,dz=Math.sin(a+.5),s=.9+.17*dz;
-  put(o.el,cx+Math.cos(a)*(rx+(W*.5-rx)*F)+Math.sin(t*.31+o.i*2)*6,cy+(H*.47-cy)*F+Math.sin(a)*(ry+(H*.42-ry)*F)+Math.sin(t*.43+o.i*1.7)*9,s*(1-.15*F),Math.sin(t*.16*o.v+o.i)*24,dz>0?3:1,.86+.14*dz)}
+  put(o.el,cx+Math.cos(a)*(rx+(W*.5-rx)*R)+Math.sin(t*.31+o.i*2)*6,cy+(H*.47-cy)*R+Math.sin(a)*(ry+(H*.42-ry)*R)+Math.sin(t*.43+o.i*1.7)*9,s*(1-.15*R),Math.sin(t*.16*o.v+o.i)*24,dz>0?3:1,.86+.14*dz)}
  IMP.forEach((p,i)=>{p.style.strokeDashoffset=(112-(t*(9+i*1.7)+i*31)%124).toFixed(1)});
  put(piano,cx+Math.sin(t*.23)*9,cy+Math.sin(t*.37)*11,1+.03*Math.sin(t*.29),Math.sin(t*.19)*9,2,1)}
 let on=false,last=0,T=0,chk=0;
 const visible=()=>D.dataset.scene==="galaxie"&&!document.hidden&&parseFloat(D.style.getPropertyValue("--dim")||0)<.9;
-function loop(n){if(!on)return;requestAnimationFrame(loop);if(n-last<30)return;const dt=Math.min(.1,(n-last)/1e3);last=n;if(!visible()){on=false;return}T+=dt;const q=quiet()?1:0;F+=(q-F)*Math.min(1,dt*3.2);if(Math.abs(q-F)<.002)F=q;if(!q&&n-chk>700){chk=n;const c=zt,d=zb;if(zone()&&(c!==zt||d!==zb))fit()}box.classList.toggle("ruhig",!!q);draw(T)}
-function wake(){if(!on&&visible()){if(W!==innerWidth||!W)fit();on=true;last=performance.now();draw(T);requestAnimationFrame(loop)}}
-addEventListener("resize",()=>{if(innerWidth!==W||Math.abs(innerHeight-H)>140){fit();if(visible())draw(T)}});
+function loop(n){if(!on)return;requestAnimationFrame(loop);if(n-last<30)return;const dt=Math.min(.1,(n-last)/1e3);last=n;if(!visible()){on=false;return}T+=dt;const q=quiet()?1:0,f0=F;F+=(q-F)*Math.min(1,dt*3.2);if(Math.abs(q-F)<.002)F=q;
+ let neu=breit&&F!==f0;if(n-chk>700){chk=n;if(breite()!==W||(!q&&zone()))neu=true}
+ lahm=lahm*.96+dt*.04;if(T>4&&lahm>.06&&fein>300){fein*=.75;lahm=.03;neu=true}
+ if(neu)fit();box.classList.toggle("ruhig",!!q&&!breit);draw(T)}
+function wake(){if(!on&&visible()){if(W!==breite()||!W)fit();on=true;last=performance.now();draw(T);requestAnimationFrame(loop)}}
+addEventListener("resize",()=>{if(breite()!==W||Math.abs(innerHeight-H)>140){fit();if(visible())draw(T)}});
 document.addEventListener("visibilitychange",wake);
 new MutationObserver(wake).observe(D,{attributes:true,attributeFilter:["data-scene","style"]});
 window.__gx={draw:t=>{on=false;fit();T=t;draw(t)}};
