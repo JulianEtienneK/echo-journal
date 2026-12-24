@@ -13,6 +13,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <script src="theme.js"></script>
+<script src="zeit.js"></script>
 <script src="kurator.js"></script>
 <script src="karte.js"></script>
 <script src="eule.js" defer></script>
@@ -343,6 +344,12 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 2px 0; width: 100%; }
 .hgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 8px 0 2px; }
 .hgrid.hhead { margin: 0; gap: 5px; }
 .hcell { position: relative; aspect-ratio: .82; border-radius: 9px; background: var(--surface-2); overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.zseg { display: flex; gap: 3px; padding: 3px; border-radius: 12px; background: var(--surface-2); }
+.zseg button { flex: 1; min-height: 38px; border: 0; border-radius: 10px; background: none; color: var(--muted); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.zseg button[aria-pressed="true"] { background: var(--calm); color: #04211b; }
+:root[data-theme="light"] .zseg button[aria-pressed="true"] { color: #fff; }
+.zrow { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; }
+.zrow i { grid-column: 1 / -1; height: 5px; border-radius: 3px; background: var(--calm); opacity: .75; }
 /* Glas mit Flüssigkeitsschichten (24.12.2026): gezeichnet in glasWellen(), Dicke = Minuten der Aufgabe */
 .hcell canvas.hglas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; display: block; }
 .hcell:not(.hfull)::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 3;
@@ -2785,7 +2792,7 @@ async function buildBackup() {
   const memos = [];
   for (const m of S.memos) memos.push(Object.assign({}, m, { blob: m.blob ? await blobToDataURL(m.blob) : null, status: '' }));
   const settings = Object.assign({}, S.set); delete settings.anthropicKey; delete settings.openaiKey; // keys never leave the browser
-  const data = { app: 'echo-journal', version: 1, exportedAt: new Date().toISOString(), memos, dialogs: S.dialogs, recaps: Object.values(S.recaps), goals: Object.values(S.goals), commitments: S.commitments, xw: Object.values(S.xw), played: played(), geo: LS.get('echo-geo', null), games: LS.get('echo-games', null), notes: notesRead(), noteAns: noteAnswers(), fails: fails(), plans: plans(), phone: LS.get('echo-phone', null), med: LS.get('echo-med', null), xwGen: LS.get('echo-xw-gen', []), xwReview: xwReview(), xwRx: xwRx(), tools: LS.get('echo-tools', null), boerse: LS.get('echo-boerse', null), kompass: LS.get('echo-kompass', null), comedy: LS.get('echo-comedy', null), kcl: LS.get('echo-kcl', null), komm: LS.get('echo-komm', null), witz: LS.get('echo-witz', null), labor: LS.get('echo-labor', null), bcc: LS.get('echo-bcc', null), habits: LS.get('echo-habits', null), pruef: LS.get('echo-pruef', null), dansk: LS.get('echo-dansk', null), nl: LS.get('echo-nl', null), flip: LS.get('echo-flip', null), wirkstoffe: LS.get('echo-wirkstoffe', null), ausloeser: LS.get('echo-ausloeser', null), esslot: LS.get('echo-es-slot', null), stammbaum: LS.get('echo-stammbaum', null), wege: LS.get('echo-wege', null), verlauf: LS.get('echo-verlauf', null), rueckblick: LS.get('echo-rueckblick', null), eule: LS.get('echo-eule', null), karten: LS.get('echo-karten', null), stbpfad: LS.get('echo-stbpfad', null), wiwi31021: LS.get('echo-wiwi-31021', null), wiwi31071: LS.get('echo-wiwi-31071', null), wiwi31681: LS.get('echo-wiwi-31681', null), wiwi55207: LS.get('echo-wiwi-55207', null), wiwifree: LS.get('echo-wiwi-free', null), klang: LS.get('echo-klang', null), kurator: LS.get('echo-kurator', null), es: LS.get('echo-es', null), habla: LS.get('echo-habla', null), danskKursus: LS.get('echo-dansk-kursus', null), nlKursus: LS.get('echo-nl-kursus', null), settings };
+  const data = { app: 'echo-journal', version: 1, exportedAt: new Date().toISOString(), memos, dialogs: S.dialogs, recaps: Object.values(S.recaps), goals: Object.values(S.goals), commitments: S.commitments, xw: Object.values(S.xw), played: played(), geo: LS.get('echo-geo', null), games: LS.get('echo-games', null), notes: notesRead(), noteAns: noteAnswers(), fails: fails(), plans: plans(), phone: LS.get('echo-phone', null), med: LS.get('echo-med', null), xwGen: LS.get('echo-xw-gen', []), xwReview: xwReview(), xwRx: xwRx(), tools: LS.get('echo-tools', null), boerse: LS.get('echo-boerse', null), kompass: LS.get('echo-kompass', null), comedy: LS.get('echo-comedy', null), kcl: LS.get('echo-kcl', null), komm: LS.get('echo-komm', null), witz: LS.get('echo-witz', null), labor: LS.get('echo-labor', null), bcc: LS.get('echo-bcc', null), habits: LS.get('echo-habits', null), pruef: LS.get('echo-pruef', null), dansk: LS.get('echo-dansk', null), nl: LS.get('echo-nl', null), flip: LS.get('echo-flip', null), wirkstoffe: LS.get('echo-wirkstoffe', null), ausloeser: LS.get('echo-ausloeser', null), esslot: LS.get('echo-es-slot', null), stammbaum: LS.get('echo-stammbaum', null), wege: LS.get('echo-wege', null), verlauf: LS.get('echo-verlauf', null), rueckblick: LS.get('echo-rueckblick', null), eule: LS.get('echo-eule', null), zeit: (window.ZEIT && ZEIT.flush(), LS.get('echo-zeit', null)), karten: LS.get('echo-karten', null), stbpfad: LS.get('echo-stbpfad', null), wiwi31021: LS.get('echo-wiwi-31021', null), wiwi31071: LS.get('echo-wiwi-31071', null), wiwi31681: LS.get('echo-wiwi-31681', null), wiwi55207: LS.get('echo-wiwi-55207', null), wiwifree: LS.get('echo-wiwi-free', null), klang: LS.get('echo-klang', null), kurator: LS.get('echo-kurator', null), es: LS.get('echo-es', null), habla: LS.get('echo-habla', null), danskKursus: LS.get('echo-dansk-kursus', null), nlKursus: LS.get('echo-nl-kursus', null), settings };
   return new Blob([JSON.stringify(data)], { type: 'application/json' });
 }
 async function exportBackup() {
@@ -2821,6 +2828,7 @@ async function importBackup(file) {
     if (data.med && (data.med.updated || 0) > ((LS.get('echo-med', null) || {}).updated || 0)) LS.set('echo-med', data.med);
     if (data.games && (data.games.xp || 0) > ((LS.get('echo-games', null) || {}).xp || 0)) LS.set('echo-games', data.games);
     for (const [k, key] of [['tools', 'echo-tools'], ['es', 'echo-es'], ['habla', 'echo-habla'], ['danskKursus', 'echo-dansk-kursus'], ['nlKursus', 'echo-nl-kursus'], ['boerse', 'echo-boerse'], ['kompass', 'echo-kompass'], ['comedy', 'echo-comedy'], ['kcl', 'echo-kcl'], ['komm', 'echo-komm'], ['witz', 'echo-witz'], ['labor', 'echo-labor'], ['bcc', 'echo-bcc'], ['habits', 'echo-habits'], ['pruef', 'echo-pruef'], ['dansk', 'echo-dansk'], ['nl', 'echo-nl'], ['flip', 'echo-flip'], ['wirkstoffe', 'echo-wirkstoffe'], ['ausloeser', 'echo-ausloeser'], ['esslot', 'echo-es-slot'], ['stammbaum', 'echo-stammbaum'], ['wege', 'echo-wege'], ['verlauf', 'echo-verlauf'], ['rueckblick', 'echo-rueckblick'], ['stbpfad', 'echo-stbpfad'], ['eule', 'echo-eule'], ['karten', 'echo-karten'], ['wiwi31021', 'echo-wiwi-31021'], ['wiwi31071', 'echo-wiwi-31071'], ['wiwi31681', 'echo-wiwi-31681'], ['wiwi55207', 'echo-wiwi-55207'], ['wiwifree', 'echo-wiwi-free'], ['klang', 'echo-klang'], ['kurator', 'echo-kurator']]) if (data[k] && (data[k].updated || 0) > ((LS.get(key, null) || {}).updated || 0)) LS.set(key, data[k]);
+    if (data.zeit && window.ZEIT) ZEIT.mischen(data.zeit);
     if (data.played) { const pl = played(); for (const [d, ids] of Object.entries(data.played)) pl[d] = [...new Set([...(pl[d] || []), ...ids])]; LS.set('echo-played', pl); }
     if (data.settings) { const keep = { anthropicKey: S.set.anthropicKey, openaiKey: S.set.openaiKey }; S.set = Object.assign({}, S.set, data.settings, keep); saveSettings(); applyTheme(); }
     await loadAll(); toast(t('imported', n), 'ok'); closeSheet(); afterChange();
@@ -3003,12 +3011,28 @@ const hActive = (h, dd) => dd >= (h.from || HSTART) && (!h.to || dd <= h.to);
 const hManual = (id, dd) => !!((hLog().log || {})[id] || {})[dd];
 for (const h of HABITS) { const auto = h.ok; h.ok = (dd, G) => hManual(h.id, dd) || auto(dd, G); }
 /* Welche Teile der App zuletzt benutzt wurden — aus echo-use, siehe tools-common.js */
-const USE_NAMES = { 'index': '🏠 Startseite', 'stb-pfad': '⚖️ StB-Pfad', 'wiwi': '📚 WiWi', 'wiwi-31021': '📚 WiWi 31021', 'wiwi-31071': '📚 WiWi 31071',
+const USE_NAMES = { 'index': '🏠 Startseite', 'raetsel': '🧩 Rätsel', 'dialog': '🦉 Dialog', 'stb-pfad': '⚖️ StB-Pfad', 'wiwi': '📚 WiWi', 'wiwi-31021': '📚 WiWi 31021', 'wiwi-31071': '📚 WiWi 31071',
   'wiwi-31681': '📚 WiWi 31681', 'wiwi-55207': '📚 WiWi 55207', 'labor': '🫀 Kardiologie', 'bcc': '🧫 Kalundborg', 'dansk': '🇩🇰 Dänisch', 'nederlands': '🇳🇱 Niederländisch',
   'spanisch': '🇪🇸 Spanisch', 'spanisch-training': '🇪🇸 Spanisch-Training', 'habla': '🌎 Habla español', 'pruefung': '📝 Sonntagsprüfung', 'medizin': '🧠 Medizin-Atlas', 'wirkstoffe': '💊 Wirkstoffe',
   'kompass': '🧭 Wertearbeit', 'witz': '🎭 Sprechen & Witz', 'comedy': '😄 Comedy', 'kcl': '🎓 King\'s College', 'komm': '💬 Kommunikation',
   'boerse': '📈 Börse', 'zulassungen': '💉 Zulassungen', 'rueckblick': '🗓️ Rückblick', 'verlauf': '📜 Verlauf', 'werkzeuge': '🧰 Werkzeuge',
   'spiele': '🎮 Spiele', 'ausloeser': '🎯 Auslöser', 'stammbaum': '🌳 Stammbaum', 'wege': '🛤️ Wege', 'klangwerk': '🎵 Klangwerk', 'laender': '🌍 Länder', 'duell': '⚔️ Duell' };
+/* Investierte Zeit je Modul und Echozeit insgesamt; gezählt wird in zeit.js */
+let ZR = LS.get('echo-zeit-bereich', 7);
+const zMin = s => { const m = Math.round(s / 60), h = Math.floor(m / 60); return s > 0 && m < 1 ? '< 1 min' : h ? `${h} h ${m % 60} min` : `${m} min`; };
+function zeitCard() {
+  if (!window.ZEIT) return '';
+  const de = S.set.lang === 'de', R = [[1, de ? 'Heute' : 'Today'], [7, de ? '7 Tage' : '7 days'], [30, de ? '30 Tage' : '30 days'], [0, de ? 'Gesamt' : 'All time']];
+  const X = R.map(([n]) => ZEIT.summe(n)), i = Math.max(0, R.findIndex(x => x[0] === ZR)), x = X[i];
+  const L = Object.entries(x.mods).sort((a, b) => b[1] - a[1]), max = L.length ? L[0][1] : 1, alt = ZEIT.seit();
+  return `<section class="card" id="zeitkarte"><div class="stack" style="gap:2px"><span class="eyebrow">⏱ ${de ? 'Zeit in Echo' : 'Time in Echo'}</span>
+      <div class="row" style="align-items:baseline;gap:8px;flex-wrap:wrap"><b class="mono" style="font-size:30px;line-height:1.15">${zMin(x.echo)}</b>
+      ${x.tage > 1 ? `<span class="small muted">${de ? 'im Schnitt' : 'avg.'} ${zMin(x.echo / x.tage)} ${de ? 'je genutztem Tag' : 'per active day'}</span>` : ''}</div>
+      ${x.extern >= 60 ? `<span class="small muted">+ ${zMin(x.extern)} ${de ? 'außerhalb (Podcasts, Studienbriefe)' : 'outside the app'}</span>` : ''}</div>
+    <div class="zseg" role="group">${R.map(([n, t], k) => `<button data-act="zeit-bereich" data-v="${n}" aria-pressed="${k === i}">${t}</button>`).join('')}</div>
+    ${L.length ? `<div class="stack" style="gap:9px">${L.map(([id, s]) => `<div class="zrow"><span class="small">${esc(USE_NAMES[id] || id)}</span><span class="small mono muted">${zMin(s)}</span><i style="width:${Math.max(1.5, s / max * 100).toFixed(1)}%"></i></div>`).join('')}</div>` : `<span class="small muted">${de ? 'Noch keine Zeit erfasst.' : 'No time recorded yet.'}</span>`}
+    ${ZR !== 1 ? `<span class="small muted">${de ? `Alle Module zählen seit ${fmtDate(alt, { day: 'numeric', month: 'long' })}. Davor gibt es nur StB, WiWi, Kardiologie und Sprachen.` : `All modules count since ${alt}.`}</span>` : ''}</section>`;
+}
 function useCard() {
   const U = LS.get('echo-use', null) || { days: {} }, de = S.set.lang === 'de';
   const days = Object.keys(U.days || {}).sort().reverse().slice(0, 30);
@@ -3101,6 +3125,7 @@ function viewTracking() {
   return `<header class="top"><div class="stack" style="gap:4px"><span class="eyebrow">${de ? 'Aufgabenerfüllung' : 'what got done'}</span><h1>${esc(t('tabTracking'))}</h1></div>${flipBtn()}<button class="icon-btn" data-act="settings" aria-label="${esc(t('settings'))}">${icon('gear')}</button></header>
   ${habitGrid()}
   ${vplanCard(true)}
+  ${zeitCard()}
   ${useCard()}
   <a class="card" href="rueckblick.html" style="text-align:left;text-decoration:none;color:inherit"><div class="row"><span style="font-size:28px">🗓️</span><div class="stack grow" style="gap:0"><h3>${de ? 'Rückblick' : 'Review'}</h3><span class="small muted">${de ? 'Monat und Jahr: Ziele, Memos, Highlights' : 'Month and year: goals, memos, highlights'}</span></div></div></a>`;
 }
@@ -3399,6 +3424,7 @@ document.addEventListener('click', async e => {
       x.words = pz.entries.map((e, i) => i).filter(i => !xwEntryDone(pz, { cells: Object.fromEntries(Object.entries(x.cells).filter(([k]) => !x.revealed[k])) }, pz.entries[i]));
       x.revealedAt = Date.now(); await DB.put('xw', x); xwQueueReview(pz, x); toast(t('xwRevealed'), 'ok'); afterChange(); break;
     }
+    case 'zeit-bereich': ZR = +v; LS.set('echo-zeit-bereich', ZR); { const c = document.getElementById('zeitkarte'); if (c) c.outerHTML = zeitCard(); } break;
     case 'tab-recap': S.tab = 'recap'; S.recapDay = today(); render(); scrollTo(0, 0); break;
     case 'shuffle': S.promptShift++; render(); break;
     case 'impulse': S.impulse = v; S.promptShift = 0; render(); break;
@@ -3699,7 +3725,7 @@ if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListen
   // A stuck permission query or a blocked meta database must not keep Echo from starting.
   await Promise.race([abInit(), new Promise(r => setTimeout(() => { if (AB.state !== 'on') AB.state = AB.handle ? 'paused' : 'off'; r(); }, 2500))]);
   window.__echoStep = 'nach der Sicherung';
-  { const g = LS.get('echo-geo', null), gm = LS.get('echo-games', null), md = LS.get('echo-med', null); if ((g && g.updated > (AB.last || 0)) || (gm && gm.updated > (AB.last || 0)) || (md && md.updated > (AB.last || 0))) abSchedule(); }
+  { const g = LS.get('echo-geo', null), gm = LS.get('echo-games', null), md = LS.get('echo-med', null), zt = LS.get('echo-zeit', null); if ((zt && zt.updated > (AB.last || 0)) || (g && g.updated > (AB.last || 0)) || (gm && gm.updated > (AB.last || 0)) || (md && md.updated > (AB.last || 0))) abSchedule(); }
   if (!journalEmpty()) LS.set('echo-restore-hide', false);
   window.__echoStep = 'Startseite zeichnen';
   setTimeout(() => autoGoals().catch(() => {}), 800);
