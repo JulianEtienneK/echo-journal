@@ -40,11 +40,14 @@ function state() {
 const modeOfDay = () => ROT[dayNo() % ROT.length];
 const items = k => MODES[k].list() || [];
 function pick(k) { const l = items(k); if (!l.length) return null; const s = state(); return l[(dayNo() + (s.adv[k] || 0)) % l.length]; }
-function tick(k) { const s = state(); if (!s.done.includes(k)) { s.done.push(k); B.n[k] = (B.n[k] || 0) + 1; save(); } }
+/* Abhaken zählt die Einheit und legt gleich die nächste Aufgabe bereit (24.12.2026: vorher kam nach dem Ende dieselbe noch einmal). */
+function tick(k) { const s = state(); if (!s.done.includes(k)) s.done.push(k); B.n[k] = (B.n[k] || 0) + 1; s.adv[k] = (s.adv[k] || 0) + 1; save(); }
 const didToday = k => state().done.includes(k);
-function next(k) { const s = state(); s.adv[k] = (s.adv[k] || 0) + 1; B.n[k] = (B.n[k] || 0) + 1; save(); }
+function next(k) { const s = state(); s.adv[k] = (s.adv[k] || 0) + 1; save(); }
 
-let ANS = '';
+let ANS = '', FIN = false;
+/* Vorschlag fürs Weitermachen: das nächste Format der Rotation, das heute noch nicht dran war. */
+function suggest() { for (let i = 1; i <= ROT.length; i++) { const k = ROT[(dayNo() + i) % ROT.length]; if (!didToday(k) && items(k).length) return k; } return null; }
 let MODE = modeOfDay(), SHOW = false, NOTE = '', PI = 0, HIT = {}, CLOCK = null, LEFT = 600, RUN = false, MINI = null, MLEFT = 0;
 
 /* ---------- Uhr: eine Einheit sind zehn Minuten ---------- */
@@ -87,6 +90,14 @@ const footer = () => {
 };
 const nextBtn = k => `<button class="btn sm" data-act="more" data-k="${k}">➕ Nächste Einheit</button>`;
 
+function bodyFin() {
+  const k = suggest(), rest = LEFT > 0 && LEFT < 600;
+  return `<section class="card" style="border-color:var(--calm)"><h3 style="margin:0">✓ ${esc(MODES[MODE].t)} erledigt</h3>
+    <span class="small muted">${rest ? 'Noch ' + mmss(LEFT) + ' auf der Uhr.' : 'Für heute zählt der Tag.'} Weiter, oder Schluss für heute?</span>
+    ${k ? `<button class="btn primary" data-act="mode" data-k="${k}">Weiter: ${MODES[k].em} ${esc(MODES[k].t)}</button>` : ''}
+    <button class="btn${k ? '' : ' primary'}" data-act="again">${MODES[MODE].em} ${MODE === 'phrase' ? 'Acht neue Wendungen' : 'Gleiches Format, neue Aufgabe'}</button>
+    <a class="btn ghost" href="index.html" style="text-align:center;text-decoration:none">Fertig für heute</a></section>`;
+}
 /* ---------- die sieben Formate ---------- */
 function bodySay() {
   const s = pick('say'); if (!s) return '';
@@ -115,7 +126,7 @@ function bodyPhrase() {
       <div class="row" style="gap:8px">${PI + 1 < set.length ? '<button class="btn primary grow" data-act="pnext">Nächste Wendung</button>' : '<button class="btn primary grow" data-act="done">Durch — fertig</button>'}
         <button class="btn sm" data-act="eule">🦉 In die Eule</button></div>`
       : `<button class="btn primary" data-act="show">Wendung zeigen</button>`}
-    ${PI + 1 >= set.length && SHOW ? '' : `<div class="row" style="gap:8px;margin-top:4px"><button class="btn sm grow" data-act="done">Abbrechen und abhaken</button></div>`}</section>`;
+    ${PI + 1 >= set.length && SHOW ? '' : `<div class="row" style="gap:8px;margin-top:4px"><button class="btn sm grow" data-act="done">Reicht mir, abhaken</button></div>`}</section>`;
 }
 function bodyPos() {
   const p = pick('pos'); if (!p) return '';
@@ -183,7 +194,7 @@ const BODY = { bio: bodyBio, say: bodySay, phrase: bodyPhrase, pos: bodyPos, fer
 
 function render() {
   if (!D.G.length) { app.innerHTML = head() + '<section class="card">Keine Inhalte geladen.</section>'; return; }
-  app.innerHTML = head() + (BODY[MODE] ? BODY[MODE]() : '') + footer();
+  app.innerHTML = head() + (FIN ? bodyFin() : BODY[MODE] ? BODY[MODE]() : '') + footer();
 }
 
 function caseBox() {
@@ -217,7 +228,8 @@ app.addEventListener('click', e => {
   const grab = () => { const el = document.getElementById('bc-note'); if (el) NOTE = el.value; };
   if (a === 'clock') { grab(); if (RUN) stopClock(); else startClock(); render(); return; }
   if (a === 'reset') { stopClock(); LEFT = 600; render(); return; }
-  if (a === 'mode') { grab(); MODE = b.dataset.k; SHOW = false; PI = 0; HIT = {}; NOTE = ''; ANS = ''; render(); scrollTo(0, 0); return; }
+  if (a === 'mode') { grab(); FIN = false; MODE = b.dataset.k; SHOW = false; PI = 0; HIT = {}; NOTE = ''; ANS = ''; render(); scrollTo(0, 0); return; }
+  if (a === 'again') { FIN = false; render(); scrollTo(0, 0); return; }
   if (a === 'show') { grab(); SHOW = true; render(); return; }
   if (a === 'num') {
     const u = pick('bio'), el = document.getElementById('bc-num'), v = parseFloat((el && el.value || '').replace(',', '.'));
@@ -239,10 +251,10 @@ app.addEventListener('click', e => {
   if (a === 'done') {
     grab();
     if (NOTE && (MODE === 'case' || MODE === 'fermi')) { const s = state(); s.note = (s.note ? s.note + '\n\n' : '') + NOTE; }
-    pushEule(); tick(MODE); SHOW = false; PI = 0; HIT = {}; NOTE = ''; ANS = '';
+    pushEule(); tick(MODE); FIN = true; SHOW = false; PI = 0; HIT = {}; NOTE = ''; ANS = '';
     if (window.toast) toast('✓ Einheit erledigt');
     save(); render(); scrollTo(0, 0); return;
   }
-  if (a === 'more') { const k = b.dataset.k; next(k); MODE = k; SHOW = false; PI = 0; HIT = {}; NOTE = ''; ANS = ''; render(); scrollTo(0, 0); return; }
+  if (a === 'more') { const k = b.dataset.k; next(k); FIN = false; MODE = k; SHOW = false; PI = 0; HIT = {}; NOTE = ''; ANS = ''; render(); scrollTo(0, 0); return; }
 });
 render();
