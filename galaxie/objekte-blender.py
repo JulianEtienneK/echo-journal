@@ -9,6 +9,7 @@ def lin(h):
     h=h.lstrip('#');f=lambda c:c/12.92 if c<=.04045 else ((c+.055)/1.055)**2.4
     return tuple(f(int(h[i:i+2],16)/255) for i in (0,2,4))+(1,)
 def mat(col,rough=.35,metal=0,coat=0,emit=None,es=0,sss=0,trans=0,ior=1.45,bump=None):
+    if not trans:rough=max(rough,.5)+.08;coat*=.10
     m=bpy.data.materials.new('m')
     try:m.use_nodes=True
     except Exception:pass
@@ -98,7 +99,7 @@ def prism(P,z0,z1,m,bev=.012):
     return obj(V,[tuple(range(n))[::-1],tuple(range(n,2*n))]+[(k,(k+1)%n,n+(k+1)%n,n+k) for k in range(n)],m,False,bev=bev)
 
 def volleyball():
-    N=96;ms=[mat('#fff6e6',.42,coat=.35),mat('#ffc21f',.42,coat=.35),mat('#2f6bff',.42,coat=.35)]
+    N=96;ms=[mat('#f1e4c8',.42),mat('#d9952f',.42),mat('#2d4f8f',.42)]
     ax=[((1,0,0),(0,1,0),(0,0,1)),((0,1,0),(0,0,1),(1,0,0)),((0,0,1),(1,0,0),(0,1,0))]
     for f,(nn,a,b) in enumerate(ax):
         for s in(1,-1):
@@ -112,7 +113,7 @@ def volleyball():
             obj(V,F,ms,mi=MI)
     return (25,20,15)
 def piano():
-    blk=mat('#efe3ff',.16,coat=1);gold=mat('#e9b04a',.28,metal=1);wh=mat('#fffaf0',.25,coat=.5);bk=mat('#08060c',.2,coat=.6);red=mat('#b3123f',.8);st=mat('#ffe6b0',.25,metal=1);wood=mat('#c98a4b',.45,bump=(9,.05,'#a4632c'))
+    blk=mat('#e8dccb',.16,coat=1);gold=mat('#e9b04a',.28,metal=1);wh=mat('#fffaf0',.25,coat=.5);bk=mat('#08060c',.2,coat=.6);red=mat('#b3123f',.8);st=mat('#ffe6b0',.25,metal=1);wood=mat('#c98a4b',.45,bump=(9,.05,'#a4632c'))
     C=[(1.5,.18),(1.5,.62),(1.44,.9),(1.22,1.13),(1.03,1.4),(.94,1.72),(.78,2.0),(.48,2.13),(.18,2.06),(.02,1.86)]
     S=[(p[0],p[1]) for p in spline([(x,y,0) for x,y in C],10)]+[(0,1.7),(0,.18)]
     cx,cy=.68,1.0;ins=lambda k:[(cx+(x-cx)*k,cy+(y-cy)*k) for x,y in S]
@@ -194,7 +195,7 @@ def avocado():
     cols=['#3d5d1e','#8fbf3a','#c5de62','#eef0a0','#f7f2b4'];ks=[1,.955,.86,.66,.35,.0];V=[];F=[];MI=[]
     out=[(r,y) for r,y in prof]+[(-r,y) for r,y in prof[::-1]][1:-1]
     fl=mat('#d8e67a',.42,coat=.3,sss=.15);T=fl.node_tree;b=next(x for x in T.nodes if x.type=='BSDF_PRINCIPLED');at=T.nodes.new('ShaderNodeAttribute');at.attribute_name='c';T.links.new(at.outputs['Color'],b.inputs['Base Color'])
-    CC=[lin(x) for x in ['#4e6f22','#a4cb48','#cfe46c','#ecefa0','#f6f1b2','#f6f1b2']]
+    CC=[lin(x) for x in ['#4e6f22','#8db63f','#b9cf5c','#dcdc8c','#e9e0a0','#e9e0a0']]
     for q,k in enumerate(ks):
         for x,y in out:V.append((x*k,(y+.12)*k-.12,.012*(1-k)))
     m=len(out)
@@ -361,29 +362,65 @@ def tulip():
         o=obj(V,F,g);d=o.modifiers.new('s','SOLIDIFY');d.thickness=.02
     return (72,10,20)
 
+def pilze():
+    random.seed(11)
+    st=mat('#f3e6cf',.7,bump=(7,.35,'#d8c4a4'));gcol(st,'z',[(0,'#3f7596'),(.22,'#7fa3a8'),(.62,'#e2d0b0'),(2.6,'#eadcc0')])
+    gi=mat('#94705c',.8,emit='#6b4738',es=.35);ri=mat('#e6d2b0',.75,emit='#a88a6c',es=.22);ri2=mat('#efe0c6',.7,bump=(12,.4,'#cdb797'))
+    def pilz(x,y,h,R,lean,seed,flach=.62):
+        cap=mat('#c98232',.6,bump=(3.2,.25,'#a8621f'));random.seed(seed)
+        P=spline([(x,y,0),(x+lean*.10,y,h*.35),(x+lean*.45,y,h*.72),(x+lean,y,h)],12);n=len(P)
+        o=tube(P,[R*(.27-.13*min(1,k/n*2.2)+.02*sin(k*.5)) for k in range(n)],st,28);top=P[-1]
+        prof=[(0,1.12),(.10,1.09),(.22,.98),(.5,.80),(.8,.46),(.97,.12),(1.0,.0),(.98,-.05),(.93,-.03)];pp=[(p.x,p.y) for p in spline([(a,b,0) for a,b in prof],6)]
+        c=lathe([(a*R,b*R*flach) for a,b in pp],cap,72);gcol(cap,'r',[(0,'#5f2c0e'),(.25*R,'#93490f'),(.62*R,'#c98030'),(.9*R,'#dba551'),(1.0*R,'#8c5220')])
+        u=lathe([(.93*R,-.03*R*flach),(.6*R,.10*R*flach),(.15*R,.16*R*flach)],gi,72);parts=[c,u]
+        for k in range(54):
+            a=2*pi*k/54;q=[(.93*R,-.045*R),(.5*R,-.07*R),(.17*R,.0),(.17*R,.12*R*flach),(.6*R,.12*R*flach),(.93*R,-.0*R)];w=.006*R*2
+            V=[(r_*cos(a)+s_*w*-sin(a),r_*sin(a)+s_*w*cos(a),z_) for s_ in(-1,1) for r_,z_ in q];parts.append(obj(V,[tuple(range(6)),tuple(range(6,12))]+[(i,(i+1)%6,6+(i+1)%6,6+i) for i in range(6)],ri if k%2 else gi,False))
+        rot=Matrix.Rotation(lean*.42/max(h,.5)+random.uniform(-.05,.05),4,'Y')
+        for q in parts:q.matrix_world=Matrix.Translation(top)@rot
+        z=P[int(n*.74)];r0=R*.17;V=[];F=[]
+        for i in range(9):
+            for k in range(60):a=2*pi*k/60;t=i/8;rr=r0+R*.22*t**1.3*(1+.10*sin(a*9)*t);V.append((rr*cos(a),rr*sin(a),-R*.34*t-.03*R*sin(a*9+1)*t))
+        for i in range(8):
+            for k in range(60):F.append((i*60+k,i*60+(k+1)%60,(i+1)*60+(k+1)%60,(i+1)*60+k))
+        o=obj(V,F,ri);o.location=z;d=o.modifiers.new('s','SOLIDIFY');d.thickness=.012
+    pilz(0,0,2.35,.74,.10,1);pilz(-.34,-.12,1.45,.46,-.52,2,.74);pilz(.32,-.1,1.62,.47,.55,3,.7);pilz(-.24,-.4,.80,.27,-.36,4,.85);pilz(.16,-.46,.62,.21,.10,5,.9);pilz(.46,-.3,.84,.26,.52,6,.85)
+    return (0,0,8)
 def render(name,size,samp):
     reset();e=globals()[name]();S=bpy.context.scene;vl=bpy.context.view_layer;vl.update()
     pts=[o.matrix_world@Vector(c) for o in S.objects if o.type=='MESH' and not o.hide_render for c in o.bound_box]
     c=sum((Vector((f(p[i] for p in pts) for i in range(3))) for f in(min,max)),Vector())/2;rad=max((p-c).length for p in pts)
     # Kamera: Neigung, Rollen, Drehung
-    el,ro,az=[math.radians(x) for x in e];el=pi/2-el if name not in('volleyball','piano','flask') else el
+    el,ro,az=[math.radians(x) for x in e];el=pi/2-el if name not in('volleyball','piano','flask','pilze') else el
     # el = Blick von oben
-    top={'volleyball':20,'piano':21,'flask':12,'molecule':62,'avocado':58,'chili':62,'corn':10,'snegl':48,'hotdog':44,'smorre':46,'wafel':42,'gouda':30,'tulip':8}[name];top=math.radians(top)
+    top={'volleyball':20,'piano':21,'flask':12,'molecule':62,'avocado':58,'chili':62,'corn':10,'snegl':48,'hotdog':44,'smorre':46,'wafel':42,'gouda':30,'tulip':8,'pilze':-13}[name];top=math.radians(top)
     d=Vector((sin(az)*cos(top),-cos(az)*cos(top),sin(top)));cam=bpy.data.objects.new('c',bpy.data.cameras.new('c'));S.collection.objects.link(cam);cam.data.lens=70
     D=rad/sin(math.atan(18/70))*1.02;cam.location=c+d*D;q=(-d).to_track_quat('-Z','Y').to_matrix().to_4x4();q.translation=cam.location;cam.matrix_world=q@Matrix.Rotation(ro,4,'Z');cam.data.clip_end=1e4;S.camera=cam
     X,Y=q.to_3x3().col[0],q.to_3x3().col[1]
     def area(v,col,en,sz):
         l=bpy.data.lights.new('l','AREA');l.color=lin(col)[:3];l.energy=en*rad*rad;l.size=sz*rad;o=bpy.data.objects.new('l',l);S.collection.objects.link(o);p=(X*v[0]+Y*v[1]+d*v[2])*rad*3;o.location=c+p;o.rotation_euler=(-p).to_track_quat('-Z','Y').to_euler();o.visible_camera=False
-    area((-.5,.9,.9),'#fff1dd',330,1.6);area((-1.2,-.3,-.35),'#ff2fb0',620,1.6);area((1.2,.25,-.4),'#27d3ff',620,1.6);area((.5,-1,.5),'#8a4bff',190,2.2)
+    area((-.5,.9,.9),'#ffe6bd',270,1.3);area((-1.2,-.3,-.35),'#ff7a9a',230,1.6);area((1.2,.25,-.4),'#5fd6e0',300,1.6);area((.5,-1,.5),'#6a4bb0',90,2.2)
     w=bpy.data.worlds.new('w');S.world=w
     try:w.use_nodes=True
     except Exception:pass
     T=w.node_tree;bg=next(n for n in T.nodes if n.type=='BACKGROUND');n=T.nodes.new('ShaderNodeTexNoise');n.inputs['Scale'].default_value=2.2;r=T.nodes.new('ShaderNodeValToRGB');E=r.color_ramp.elements
-    E[0].position=.35;E[0].color=lin('#1a0b4a');E[1].position=.7;E[1].color=lin('#ffb0e8');x=E.new(.5);x.color=lin('#5a3cff');co=T.nodes.new('ShaderNodeTexCoord');T.links.new(co.outputs['Generated'],n.inputs['Vector']);T.links.new(n.outputs[0],r.inputs[0]);T.links.new(r.outputs[0],bg.inputs[0]);bg.inputs[1].default_value=.75
+    E[0].position=.35;E[0].color=lin('#1a0b4a');E[1].position=.7;E[1].color=lin('#ffb0e8');x=E.new(.5);x.color=lin('#5a3cff');co=T.nodes.new('ShaderNodeTexCoord');T.links.new(co.outputs['Generated'],n.inputs['Vector']);T.links.new(n.outputs[0],r.inputs[0]);T.links.new(r.outputs[0],bg.inputs[0]);bg.inputs[1].default_value=.42
     S.render.engine='CYCLES';C=S.cycles;C.device='CPU';C.samples=samp;C.use_adaptive_sampling=True;C.adaptive_threshold=.03;C.use_denoising=True;C.max_bounces=8;C.film_transparent_glass=True;S.render.film_transparent=True
     S.view_settings.view_transform='Standard';S.render.resolution_x=S.render.resolution_y=size;S.render.image_settings.file_format='PNG';S.render.image_settings.color_mode='RGBA';S.render.filepath=f'/tmp/gx/out/{name}.png'
-    t=time.time();bpy.ops.render.render(write_still=True);print('OK',name,round(time.time()-t,1),flush=True)
-names=sys.argv[3:] or ['volleyball','piano','flask','molecule','avocado','chili','corn','snegl','hotdog','smorre','wafel','gouda','tulip']
+    t=time.time();bpy.ops.render.render(write_still=True)
+    C.samples=8;C.use_denoising=False;C.film_transparent_glass=False;S.view_settings.view_transform='Raw' if 'Raw' in [x.identifier for x in S.view_settings.bl_rna.properties['view_transform'].enum_items] else 'Standard'
+    for kind in('n','i'):
+        m=bpy.data.materials.new(kind)
+        try:m.use_nodes=True
+        except Exception:pass
+        T=m.node_tree;T.nodes.clear();o=T.nodes.new('ShaderNodeOutputMaterial');e=T.nodes.new('ShaderNodeEmission');T.links.new(e.outputs[0],o.inputs[0])
+        if kind=='n':
+            g=T.nodes.new('ShaderNodeNewGeometry');v=T.nodes.new('ShaderNodeVectorMath');v.operation='MULTIPLY_ADD';v.inputs[1].default_value=(.5,.5,.5);v.inputs[2].default_value=(.5,.5,.5);T.links.new(g.outputs['Normal'],v.inputs[0]);T.links.new(v.outputs[0],e.inputs[0])
+        else:
+            g=T.nodes.new('ShaderNodeObjectInfo');w=T.nodes.new('ShaderNodeTexWhiteNoise');w.noise_dimensions='1D';T.links.new(g.outputs['Random'],w.inputs['W']);T.links.new(w.outputs['Color'],e.inputs[0])
+        bpy.context.view_layer.material_override=m;S.render.filepath=f'/tmp/gx/out/{name}_{kind}.png';bpy.ops.render.render(write_still=True)
+    print('OK',name,round(time.time()-t,1),flush=True)
+names=sys.argv[3:] or ['volleyball','piano','flask','molecule','avocado','chili','corn','snegl','hotdog','smorre','wafel','gouda','tulip','pilze']
 import traceback
 for n in names:
     try:render(n,int(sys.argv[1]),int(sys.argv[2]))
