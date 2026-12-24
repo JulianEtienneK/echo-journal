@@ -389,7 +389,7 @@ const daysTo=d=>Math.round((new Date(d+"T12:00")-new Date(today()+"T12:00"))/864
 // Tempo zum Ziel: 70 % des Wortschatzes aller Stufen bis zur Zielstufe
 function aimCalc(){const g=S.aim;if(!g)return null;const Ls=LV.slice(0,S.lvls.indexOf(g.lvl)+1);let need=0,tot=0;Ls.forEach(L=>{const cs=L.decks.flatMap(d=>d.cards),t=Math.ceil(cs.length*.7);tot+=t;need+=Math.max(0,t-cs.filter(learned).length)});const days=daysTo(g.date);return{days,need,tot,p:tot?1-need/tot:0,per:Math.ceil(need/Math.max(1,days))}}
 const inDays=n=>n>1?`noch ${n} Tage`:n===1?"morgen":n===0?"heute":"vorbei";
-function goalRow(){const mz=minHeute(),r=(l,v,p)=>`<div class="goal"><span>${l}</span><b>${v}</b></div><div class="meter"><i style="width:${Math.min(100,p*100)}%"></i></div>`,A=aimCalc();
+function goalRow(){const mz=minHeute(),r=(l,v,p)=>`<div class="goal"><span>${l}</span><b>${v}</b></div><div class="meter keys"><i style="width:${Math.min(100,p*100)}%"></i></div>`,A=aimCalc();
  if(S.cfg.home==="woche")return r("Diese Woche",`${weekDone()} von ${S.cfg.days} Lerntagen`,weekDone()/S.cfg.days);
  if(S.cfg.home==="ziel"&&A)return r(esc(S.aim.title||"Stufe "+S.aim.lvl),inDays(A.days),A.p);
  return r("Tagesziel",`${Math.min(S.dayXp,S.goal)} von ${S.goal} XP`,S.dayXp/S.goal)}
