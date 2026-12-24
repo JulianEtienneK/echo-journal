@@ -104,14 +104,14 @@ stars();let rw=innerWidth;addEventListener("resize",()=>{if(innerWidth!==rw){rw=
 
 
 // ================== GESTALTUNG ==================
-const SCN=[["nordlys","Nordlicht","nordlys","#0b1f3a"],["kyst","Küstenmorgen","kyst","#7fc4e8"],["havn","Hafenhäuser","havn","#6fb9e4"],["skov","Buchenwald","skov","#8ed0b4"],["aften","Abendrot","kyst","#e0a9a0"],["nat","Sternennacht","kyst","#15224d"]];
+const SCN=[["galaxie","Galaxie","../galaxie/still-da","#160a2c"],["nordlys","Nordlicht","nordlys","#0b1f3a"],["kyst","Küstenmorgen","kyst","#7fc4e8"],["havn","Hafenhäuser","havn","#6fb9e4"],["skov","Buchenwald","skov","#8ed0b4"],["aften","Abendrot","kyst","#e0a9a0"],["nat","Sternennacht","kyst","#15224d"]];
 const ACC=[["pink","Pink","#c8115a","#ff9dc0"],["orange","Orange","#b34300","#ffb07a"],["gruen","Grün","#1f7038","#8be0a2"],["tuerkis","Türkis","#0a6f73","#6fdcd6"],["blau","Blau","#1459bd","#9cc6ff"],["lila","Lila","#6a3cc2","#cbb0ff"]];
 const FNT=[["rund","Rund","Fredoka"],["klassisch","Klassisch","Newsreader"],["schlicht","Schlicht","'Instrument Sans'"]];
 const PET=[["maage","Möwe"],["hare","Hase"],["sael","Seehund"],["none","Keiner"]];
 const has=(L,v,d)=>L.some(x=>x[0]===v)?v:d,txt=(x,n)=>typeof x==="string"?x.replace(/\s+/g," ").trim().slice(0,n):"";
-const cleanLook=o=>{o=o&&typeof o==="object"?o:{};return{scene:has(SCN,o.scene,"nordlys"),accent:has(ACC,o.accent,"blau"),font:has(FNT,o.font,"rund"),size:o.size==="gross"?"gross":"normal",pet:has(PET,o.pet,"none"),petName:txt(o.petName,16),name:txt(o.name,20)}};
+const cleanLook=o=>{o=o&&typeof o==="object"?o:{};return{gx:1,scene:o.gx?has(SCN,o.scene,"galaxie"):"galaxie",accent:has(ACC,o.accent,"blau"),font:has(FNT,o.font,"rund"),size:o.size==="gross"?"gross":"normal",pet:has(PET,o.pet,"none"),petName:txt(o.petName,16),name:txt(o.name,20)}};
 function applyLook(){const K=S.look=cleanLook(S.look),E=document.documentElement,c=ACC.find(x=>x[0]===K.accent),sc=SCN.find(x=>x[0]===K.scene);E.dataset.scene=K.scene;E.dataset.font=K.font;E.dataset.size=K.size;
- root.setProperty("--act",c[2]);root.setProperty("--sun",K.scene==="noche"?c[3]:c[2]);const f=sc[2]+".svg";if($("andes").getAttribute("src")!==f)$("andes").src=f;document.querySelector("meta[name=theme-color]").content=sc[3]}
+ root.setProperty("--act",c[2]);root.setProperty("--sun",["galaxie","noche","nat","nacht"].includes(K.scene)?c[3]:c[2]);const f=sc[2]+(sc[0]==="galaxie"?".webp":".svg");if($("andes").getAttribute("src")!==f)$("andes").src=f;document.querySelector("meta[name=theme-color]").content=sc[3]}
 // Begleiter; Decke, Mütze und Quasten tragen die gewählte Farbe
 const EYE=(x,y,r=3.6)=>`<g><circle cx="${x}" cy="${y}" r="${r}" fill="#2b2230"/><circle cx="${x+1.1}" cy="${y-1.2}" r="${r*.34}" fill="#fff"/></g>`;
 const PETS={
@@ -125,7 +125,7 @@ document.addEventListener("click",e=>{const p=e.target.closest("[data-pet]");if(
  const c=CHEER[Math.random()*CHEER.length|0];say(c[0]);document.querySelectorAll(".say").forEach(x=>x.remove());if(p.closest(".word"))return pop(c[0]);p.insertAdjacentHTML("afterend",`<div class="say rise" role="status"><span lang="da">${c[0]}</span><small>${S.look.petName?esc(S.look.petName)+": ":""}${c[1]}</small></div>`);const b=p.nextElementSibling;setTimeout(()=>b.remove(),3200)});
 function design(){mode("look");home_=false;const w=Math.max(innerWidth,640)*.6;scene(12,0,15-(100-w/innerHeight*100));
  const K=S.look,grid=(k,L,f)=>`<div class="pick">${L.map(x=>`<button data-k="${k}" data-v="${x[0]}" class="${K[k]===x[0]?"on":""}" aria-pressed="${K[k]===x[0]}">${f(x)}${x[1]}</button>`).join("")}</div>`;
- app.innerHTML=`<div class="view"><h2 id="lkT"></h2><div id="lkP"></div></div><div class="opts"><h3>Landschaft</h3>${grid("scene",SCN,x=>`<span class="t" data-scene="${x[0]}" style="--im:url(${x[2]}.svg)"><i></i></span>`)}
+ app.innerHTML=`<div class="view"><h2 id="lkT"></h2><div id="lkP"></div></div><div class="opts"><h3>Landschaft</h3>${grid("scene",SCN,x=>`<span class="t" data-scene="${x[0]}" style="--im:url(${x[2]}${x[0]==="galaxie"?".webp":".svg"})"><i></i></span>`)}
  <h3>Farbe</h3><div class="sw">${ACC.map(x=>`<button data-k="accent" data-v="${x[0]}" class="${K.accent===x[0]?"on":""}" aria-pressed="${K.accent===x[0]}" aria-label="${x[1]}" style="--c:${x[2]}"></button>`).join("")}</div>
  <h3>Begleiter</h3>${grid("pet",PET,x=>`<span class="p">${PETS[x[0]]?petSvg(x[0]):ic("x")}</span>`)}
  <h3>Schrift</h3>${grid("font",FNT,x=>`<span class="f" style="font-family:${x[2]};font-weight:${x[0]==="klassisch"?500:600}">Hola</span>`)}
@@ -427,7 +427,7 @@ const daysTo=d=>Math.round((new Date(d+"T12:00")-new Date(today()+"T12:00"))/864
 // Tempo zum Ziel: 70 % des Wortschatzes aller Stufen bis zur Zielstufe
 function aimCalc(){const g=S.aim;if(!g)return null;const Ls=LV.slice(0,S.lvls.indexOf(g.lvl)+1);let need=0,tot=0;Ls.forEach(L=>{const cs=L.decks.flatMap(d=>d.cards),t=Math.ceil(cs.length*.7);tot+=t;need+=Math.max(0,t-cs.filter(learned).length)});const days=daysTo(g.date);return{days,need,tot,p:tot?1-need/tot:0,per:Math.ceil(need/Math.max(1,days))}}
 const inDays=n=>n>1?`noch ${n} Tage`:n===1?"morgen":n===0?"heute":"vorbei";
-function goalRow(){const mz=minHeute(),r=(l,v,p)=>`<div class="goal"><span>${l}</span><b>${v}</b></div><div class="meter keys"><i style="width:${Math.min(100,p*100)}%"></i></div>`,A=aimCalc();
+function goalRow(){const mz=minHeute(),r=(l,v,p)=>`<div class="goal"><span>${l}</span><b>${v}</b></div><div class="meter"><i style="width:${Math.min(100,p*100)}%"></i></div>`,A=aimCalc();
  if(S.cfg.home==="woche")return r("Diese Woche",`${weekDone()} von ${S.cfg.days} Lerntagen`,weekDone()/S.cfg.days);
  if(S.cfg.home==="ziel"&&A)return r(esc(S.aim.title||"Stufe "+S.aim.lvl),inDays(A.days),A.p);
  return r("Tagesziel",`${Math.min(S.dayXp,S.goal)} von ${S.goal} XP`,S.dayXp/S.goal)}
