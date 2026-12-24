@@ -1,4 +1,4 @@
-/* Echo · Laborgrundlagen — 30 Minuten am Morgen, ab 19.12.2026.
+/* Echo · Laborgrundlagen — 10 Minuten am Morgen, ab 19.12.2026 (Tagesziel am 24.12.2026 von 30 auf 10 gesenkt).
    Ablauf je Thema: Hintergrund lesen, Fragen frei beantworten, Karten wandern in die Eule,
    eine Frage fürs Labor notieren.
    22.12.2026: freies Tempo. Du wählst das Thema selbst und machst so viele am Tag, wie du willst;
@@ -26,7 +26,7 @@ const doneToday = () => D.topics.filter(x => done(x.id)).length;
 
 /* learning clock (22.12.2026), same rules as in the StB-Pfad: runs while the page is visible, pauses after 3 minutes without input,
    stops once the topic is finished. Seconds per day in C.sec; reloading the page continues today's total. */
-const DAYMIN = 30;
+const DAYMIN = 10; // 24.12.2026, Julian: Tagesziel von 30 auf 10 Minuten
 let CLK = null, lastInput = Date.now();
 ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(ev => addEventListener(ev, () => { lastInput = Date.now(); }, { passive: true }));
 const secToday = () => C.sec[today()] || 0;
@@ -60,7 +60,7 @@ function finish(topic, score) {
 function head(inner) {
   const w = curWeek(), n = Object.values(C.t).filter(x => x.n).length;
   return `<div class="topbar">${inner ? '<button class="link" data-act="list">← Themen</button>' : '<a class="link" href="index.html">← Echo</a>'}<span class="small muted">${n}/${D.topics.length} Themen</span></div>
-  ${inner ? '' : `<div class="stack"><span class="eyebrow">Dein Tempo · Vorschlag 30 Minuten</span><h1>🫀 Kardiologie-Vorbereitung</h1>
+  ${inner ? '' : `<div class="stack"><span class="eyebrow">Dein Tempo · Vorschlag 10 Minuten</span><h1>🫀 Kardiologie-Vorbereitung</h1>
   ${w ? `<p class="muted">KW ${w[0]} · ${esc(w[3])}<br><span class="small">${esc(w[4])}</span></p>` : '<p class="muted">Makrophagen, Efferocytose und die Methoden drumherum. Wähle selbst, wie weit du heute kommst.</p>'}</div>`}`;
 }
 
