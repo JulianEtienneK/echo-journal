@@ -175,7 +175,7 @@ input[type=date].txt{appearance:none;-webkit-appearance:none;display:block;line-
 
 /* ===== Nachschlagen, Lesen, Sprichwörter ===== */
 .w{cursor:pointer;border-radius:5px;text-decoration:underline dotted color-mix(in srgb,currentColor 38%,transparent) 1.5px;text-underline-offset:.22em}.w.sel{background:#ffd84d;color:#12324a}
-.opt .w,.word .es .w{text-decoration:none}.lookup .opt{cursor:default;outline:2px dashed var(--edge);outline-offset:-2px}.lookup .opt .w{text-decoration:underline dotted 1.5px}
+.opt .w,.chip .w{text-decoration:none}.lookup .opt{cursor:default;outline:2px dashed var(--edge);outline-offset:-2px}.lookup .opt .w{text-decoration:underline dotted 1.5px}
 #tip{position:fixed;z-index:30;max-width:min(340px,calc(100vw - 24px));width:max-content;background:var(--panel);color:var(--ink);border-radius:18px;padding:12px 12px 12px 16px;display:flex;align-items:center;gap:10px;box-shadow:0 10px 34px #0a1c2b59;font:400 16px/1.35 var(--sans)}
 #tip b{display:block;font-weight:600;font-size:18px}#tip .g span{display:block}#tip i{font-style:normal;font-weight:500;color:var(--sun)}#tip .speak{width:44px;height:44px;background:var(--soft)}
 .hint{font-size:14px;color:var(--mute)!important;margin:12px 0 0!important}.stage>div:not(.panel)>.hint{color:var(--ink)!important;margin:-10px 0 14px!important}
@@ -236,3 +236,6 @@ input[type=date].txt{appearance:none;-webkit-appearance:none;display:block;line-
 [data-scene=galaxie] .lv button:not(.on){background:color-mix(in srgb,var(--panel) 86%,transparent)}[data-scene=galaxie] :is(.stats,.brand){text-shadow:0 1px 8px #000c}
 [data-scene=galaxie] .hero .foot{background:color-mix(in srgb,var(--panel) 86%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .pick .t[data-scene=galaxie]::before,.pick .t[data-scene=galaxie] i{display:none}
+/* Überall antippbar, Zahlen erklärt (25.12.2026) */
+.opt,.chip{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.opt.off .w,.chip.off .w,.lookup .chip .w{text-decoration:underline dotted 1.5px}.lookup .chip{outline:2px dashed var(--edge);outline-offset:-2px}.lookup .chip.used{pointer-events:auto}
+.miss{display:flex;gap:10px;align-items:center;margin-top:8px}.miss .speak,.spt .speak{flex:none;width:40px;height:40px;background:var(--soft)}.miss p{margin:0}.znote{line-height:1.45}#tip{z-index:70}#tip .znote b{display:inline}.spt .speak{display:inline-grid;vertical-align:middle;margin:0 6px}

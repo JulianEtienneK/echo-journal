@@ -213,30 +213,54 @@ function review(list,ret=()=>go("home")){focus(ret);
  const step=()=>{if(i>=q.length){const xp=right*4+5;addXp(xp);return result("Flot klaret!",`${right} gewusst, +${xp} XP`,[...(more?[["Nächste Runde",()=>review(list?list.filter(c=>!learned(c)):null,ret)]]:[]),["Fertig",ret,more]])}
   const c=q[i],known=learned(c),fresh=!S.srs[c.id],D=S.cfg.dir,prod=known&&(D==="de"||(D==="mix"&&Math.random()<.5)),typ=prod&&c.da.length<40&&(S.cfg.type==="immer"||(S.cfg.type==="auto"&&/B1|B2|C1|C2/.test(c.lvl))),front=prod?c.de:c.da,back=prod?c.da:c.de;
   prog(i/q.length,`${i+1} von ${q.length}`);
-  app.innerHTML=`<div class="stage"><div class="word"><p class="ask">${prod?"Wie heißt das auf Dänisch?":!fresh?"Was bedeutet das?":c.own?"Dein eigenes Wort":"Neue Karte"}</p><div class="da rise" lang="${prod?"de":"da"}" style="${fs(front)}">${esc(front)}</div>${c.pe?'<span class="tag">Typisch Dänemark</span>':""}${prod?"":spk(c.da)}<div id="bk"></div></div>
+  app.innerHTML=`<div class="stage"><div class="word"><p class="ask">${prod?"Wie heißt das auf Dänisch?":!fresh?"Was bedeutet das?":c.own?"Dein eigenes Wort":"Neue Karte"}</p><div class="da rise" lang="${prod?"de":"da"}" style="${fs(front)}">${prod||!/\s/.test(front.trim())?esc(front):tw(front)}</div>${c.pe?'<span class="tag">Typisch Dänemark</span>':""}${prod?"":spk(c.da)}<div id="bk"></div></div>
   <div class="dock"><div class="panel" id="dk">${typ?`<input class="txt" id="ty" aria-label="Antwort auf Dänisch" placeholder="Auf Dänisch tippen" autocomplete="off" autocapitalize="off" spellcheck="false">`:""}<button class="btn" id="show">${typ?"Prüfen":"Antwort zeigen"}${ic("go")}</button>${fresh?`<button class="link" id="know">Kenne ich schon</button>`:""}</div></div></div>`;
   if(!prod&&S.cfg.auto)say(c.da);
   const kn=$("know");if(kn)kn.onclick=()=>{know(c);right++;i++;step()};
   $("show").onclick=()=>{const val=typ?$("ty").value:"",ok=typ&&variants(c.da).includes(norm(val.replace(/\//g," ")));
-   $("bk").innerHTML=`<p class="ans rise" lang="${prod?"es":"de"}">${esc(back)}</p>`;if(prod){if(S.cfg.auto)say(c.da);$("bk").insertAdjacentHTML("beforeend",spk(c.da))}$("bk").insertAdjacentHTML("beforeend",micIc(c.da));
+   $("bk").innerHTML=`<p class="ans rise" lang="${prod?"es":"de"}">${prod?tw(back):esc(back)}</p>`;if(prod){if(S.cfg.auto)say(c.da);$("bk").insertAdjacentHTML("beforeend",spk(c.da))}$("bk").insertAdjacentHTML("beforeend",micIc(c.da));
    $("dk").innerHTML=(typ?`<div class="fb ${ok?"ok":"bad"}" style="margin:0 0 12px">${ok?"Richtig getippt":"Deine Antwort: "+esc(val||"leer")}</div>`:"")+`<div class="row3"><button class="g0" data-g="0">Nochmal<small>gleich</small></button><button class="g1" data-g="1">Schwer<small>bald</small></button><button class="g2" data-g="2">Gewusst<small>später</small></button></div>`;
    app.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{const g=+b.dataset.g;grade(c,g);if(g>0)right++;else q.push(c);i++;step()})};
   if(typ)$("ty").onkeydown=e=>{if(e.key==="Enter")$("show").click()}};step()}
 addEventListener("keydown",e=>{if(!document.body.classList.contains("focus")||e.target.matches("input,textarea,button,summary"))return;const s=$("show");if(s&&(e.key===" "||e.key==="Enter")){e.preventDefault();s.click()}else if("123".includes(e.key)){const b=app.querySelector(`[data-g="${e.key-1}"]`);if(b)b.click()}});
 
 // ================== WÖRTER NACHSCHLAGEN ==================
-let LOOK=false;const RW=/([A-Za-zÆØÅæøåÉéÀà]+)/;
+// ================== ZAHLEN ==================
+// Ziffern werden ausgeschrieben und mit einfacher Lautschrift erklärt; Einspracherkennung und Antippen nutzen dieselbe Funktion
+const Z=[["nul","nöll"],["en","een"],["to","toh"],["tre","träh"],["fire","fii-a"],["fem","femm"],["seks","seks"],["syv","süw"],["otte","ohde"],["ni","nii"],["ti","tii"],["elleve","elwe"],["tolv","toll"],["tretten","tratten"],["fjorten","fjorten"],["femten","femten"],["seksten","sajsten"],["sytten","sütten"],["atten","atten"],["nitten","nitten"]],ZT=[["_","_"],["_","_"],["tyve","tüüwe"],["tredive","tradhwe"],["fyrre","för-a"],["halvtreds","hal-träss"],["tres","träss"],["halvfjerds","hal-fjärs"],["firs","fiers"],["halvfems","hal-femms"]];
+const numP=n=>{if(n<20)return[Z[n]];if(n<100)return n%10?[Z[n%10],["og","o"],ZT[n/10|0]]:[ZT[n/10|0]];
+ const u=["_","_"],a=["og","o"],r=(x,k)=>x?(k||x<100?[u,a,u,...numP(x)]:[u,...numP(x)]):[];
+ if(n<1000)return[...(n<200?[]:[Z[n/100|0],u]),["hundrede","hunn-re"],...r(n%100)];
+ if(n>=1100&&n<2000)return[...numP(n/100|0),u,["hundrede","hunn-re"],...r(n%100)];
+ return[...(n<2000?[]:[...numP(n/1000|0),u]),["tusind","tuhsen"],...r(n%1000)]};
+const numX=n=>{const t=n%100,z=t/10|0,e=t%10,h={5:"halvtreds kommt von „halb drei mal zwanzig“",6:"tres heißt eigentlich „drei mal zwanzig“",7:"halvfjerds kommt von „halb vier mal zwanzig“",8:"firs heißt eigentlich „vier mal zwanzig“",9:"halvfems kommt von „halb fünf mal zwanzig“"}[z];return(t>20&&e?`. Erst die ${e}, dann die ${z*10}, wie im Deutschen`:"")+(h?". "+h:"")+"."};
+const zJoin=n=>numP(n).map(x=>x[0]).join("").replace(/_/g," "),zSay=n=>numP(n).map(x=>x[1]).filter(Boolean).join("-").replace(/-?_-?/g," ");
+const zText=t=>String(t).replace(/(\d)\.(?=\d{3}(?!\d))/g,"$1").replace(/\d+/g,n=>+n<1e6?zJoin(+n):n);
+const zNote=n=>+n<1e6?`<b lang="da">${n}</b> = <b lang="da">${zJoin(+n)}</b>, gesprochen etwa „${zSay(+n)}“${numX(+n)}`:"";
+const zNotes=t=>[...new Set(String(t).match(/\d+/g)||[])].filter(n=>+n<1e6).slice(0,3).map(n=>`<p class="sm znote">${zNote(n)}</p>`).join("");
+let LOOK=false;const RW=/([A-Za-zÀ-ÖØ-öø-ÿ]+)/;
+// Ergänzung zum Glossar (25.12.2026): Form=Bedeutung
+`morgen=Morgen; morgen (i morgen)|enig=einig|enige=einig (Mehrzahl)|uenig=uneinig|ej=nicht (gehoben)|højre=rechts, rechte|venstre=links, linke|videre=weiter|følsomhedsanalyse=Sensitivitätsanalyse|pose=Tüte|posen=die Tüte|spørgsmål=Frage, Fragen|spørgsmålstegn=Fragezeichen|beklager=bedauere, tut mir leid|solen=die Sonne|sol=Sonne|tyskland=Deutschland|tyskere=Deutsche|engelsk=Englisch|næste=nächste|ingenting=nichts|ernæringsmedicin=Ernährungsmedizin|ernæringsvidenskab=Ernährungswissenschaft|mening=Meinung; Sinn|halvdelen=die Hälfte|spurgte=fragte|spurgt=gefragt|skinner=scheint|caféen=das Café|café=Café|nyt=neu; Neues|stumt=stumm|spændende=spannend|øve=üben|måde=Art, Weise|drej=bieg ab|drejer=biegt ab, dreht|idé=Idee|grundidéen=die Grundidee|lytter=hört zu|indgår=ist enthalten, geht ein|indgå=eingehen, abschließen|opdateret=aktualisiert|grænsen=die Grenze|grænser=Grenzen|tilføjer=füge hinzu|tilføje=hinzufügen|nøje=genau, sorgfältig|procent=Prozent|rimelig=angemessen, vernünftig|adressere=ansprechen, aufgreifen|underleverandør=Unterlieferant|alternativ=alternativ; Alternative|buffer=Puffer|imod=gegen; entgegen|berettiget=berechtigt|uddyber=erläutere näher|tilsvarende=entsprechend|ivrig=eifrig|jubilaren=der Jubilar|hold=halt; Team|sner=schneit|travlt=beschäftigt, eilig|strøm=Strom|langsomt=langsam|langsom=langsam|skabe=schaffen, erzeugen|set=gesehen|side=Seite|styr=Kontrolle (have styr på: im Griff haben)|drage=ziehen|hurtig=schnell|hurtige=schnelle|hurtigst=am schnellsten|gensyn=Wiedersehen|fornuftigt=vernünftig|fornuftig=vernünftig|droppe=fallen lassen, streichen|projektet=das Projekt|beholde=behalten|acceptabelt=annehmbar|omformulerer=formuliere um|omformulere=umformulieren|frafald=Ausfall, Abbrecher|konkret=konkret|højde=Höhe (tage højde for: berücksichtigen)|formulere=formulieren|formulerer=formuliert|sværest=am schwersten|sværeste=schwerste|svær=schwer|tag=nimm, fahr; Dach|diskussion=Diskussion|justeres=wird angepasst|justere=anpassen|hensigten=die Absicht|hensigt=Absicht|sulten=hungrig|tørstig=durstig|te=Tee|gæster=Gäste|optaget=besetzt; aufgenommen|blæser=es ist windig, bläst|blæse=blasen, pusten|staten=der Staat|forfra=von vorn|kollegaen=der Kollege, die Kollegin|kollegernes=der Kollegen (Genitiv)|beder=bittet|bedt=gebeten|slutter=endet|søge=suchen; beantragen|kedeligt=langweilig|begejstret=begeistert|entydigt=eindeutig|gentage=wiederholen|aftalens=der Vereinbarung (Genitiv)|boede=wohnte|aflevere=abgeben|afleveret=abgegeben|solgt=verkauft|solgte=verkaufte|smager=schmeckt|smage=schmecken|utroligt=unglaublich|utrolig=unglaublich|utrolige=unglaubliche|glæder=freut|glæde=freuen; Freude|kvart=Viertel|ked=traurig (ked af det)|fald=Fall|vægt=Gewicht|slå=schlagen|risiko=Risiko|indsats=Einsatz|vække=wecken|grundlag=Grundlage|planken=die Planke|undergang=Untergang|ko=Kuh|isen=das Eis|boller=Brötchen|konkurrence=Wettbewerb|studere=studieren|studerer=studiere|derovre=da drüben|niogtyve=neunundzwanzig|herfra=von hier|derhen=dorthin|lægehuset=die Arztpraxis|sygesikringskort=Krankenversicherungskarte|drak=trank|vænnet=gewöhnt|leveringen=die Lieferung|levering=Lieferung|leverancen=die Lieferung|foreslå=vorschlagen|foreslås=wird vorgeschlagen|fortæl=erzähl|bidrage=beitragen|ugen=die Woche|tilbyde=anbieten|montering=Montage|service=Service, Wartung|inkluderer=einschließt|inkludere=einschließen|inkluderede=einschlösse|rapport=Bericht|rapporten=der Bericht|grundig=gründlich|antyder=deutet an|tabel=Tabelle|sammenlignelig=vergleichbar|følsom=empfindlich|svaghed=Schwäche|svækkelse=Abschwächung|ærligt=ehrlich|ærlig=ehrlich|uærlige=unehrliche|tættere=näher|ærgerligt=ärgerlich, schade|driller=neckt; macht Probleme|sluger=verschluckt|jylland=Jütland|vadehavet=das Wattenmeer|selektion=Selektion|modsatte=Gegenteil|modsat=entgegengesetzt|indrømmelse=Eingeständnis|afbrød=unterbrach|fair=fair|værterne=die Gastgeber|glemmer=vergisst|gaden=die Straße|pasta=Nudeln|sov=schlief|hospitalet=das Krankenhaus|vinteren=der Winter|kontanter=Bargeld|telefonen=das Telefon|biografen=das Kino|vinden=der Wind|vindstille=windstill|én=ein, eine (betont)|spare=sparen|billigere=billiger|arbejdskraft=Arbeitskraft|hovedproblemet=das Hauptproblem|hovedpointen=die Hauptaussage|grammatikken=die Grammatik|grammatik=Grammatik|forlænges=wird verlängert|betones=wird betont|betoning=Betonung|endelse=Endung|fordelt=verteilt|fordeling=Verteilung|køn=Geschlecht|skadelig=schädlich|nulresultat=Nullergebnis|tæller=zählt|publicere=veröffentlichen|trukket=gezogen|strengere=strenger|fandtes=gab es, existierte|tjener=verdient|prale=prahlen|dovne=faule|cellerne=die Zellen|målet=das Ziel|mål=Ziel; Maß|reagerer=reagiert|griner=lacht|adskiller=unterscheidet|enkle=einfache|møllerne=die Windräder, Mühlen|markedslogik=Marktlogik|naboskab=Nachbarschaft|vigtigere=wichtiger|motiverede=motivierte|yngste=jüngste|halverede=halbierte|brevets=des Briefes|brevet=der Brief|genovervejet=neu überdacht|licens=Lizenz|afsenderen=der Absender|manglende=fehlend|varsel=Vorlauf, Vorwarnung|subsidiære=hilfsweise|register=Register, Stilebene|formelt=förmlich|forvaltningssprog=Behördensprache|talesprog=Umgangssprache|juridisk=juristisch|domsstil=Urteilsstil|føle=fühlen|tæpper=Decken; Teppiche|undgår=vermeidet|konflikt=Konflikt|kritiske=kritische|afviser=lehnt ab|kuriosum=Kuriosität|beskriver=beschreibt|økonomernes=der Ökonomen|estimater=Schätzungen|ubrugelige=unbrauchbare|velfærdsstat=Wohlfahrtsstaat|falske=falsche|fund=Fund, Befunde|forskningsfrihed=Forschungsfreiheit|forskningsmidler=Forschungsgelder|forhindrer=verhindert|rammes=wird getroffen|staveregel=Rechtschreibregel|stave=buchstabieren|stavningen=die Schreibweise|afviger=weicht ab|litteratur=Literatur|gloser=Vokabeln|oplæggets=des Vortrags|foredrag=Vortrag|struktur=Struktur|udvide=erweitern|æstetisk=ästhetisch|møbler=Möbel|uoversætteligt=unübersetzbar|sproglige=sprachliche|uudtalt=unausgesprochen|analytisk=analytisch|ironisk=ironisch|fordømmende=verurteilend|skriftlighedskrav=Schriftformerfordernis|notarkrav=Notarpflicht|modparten=die Gegenseite|stærkere=stärker|paradokset=das Paradox|steg=stieg|skjule=verbergen|skimmelæsning=überfliegendes Lesen|referatlæsning=zusammenfassendes Lesen|fremmedsprogets=der Fremdsprache|uventede=unerwartete|essayet=der Essay|essayets=des Essays|byer=Städte|leger=spielen (Kinder)|legetøj=Spielzeug|fyn=Fünen (Insel)|lukkes=wird geschlossen|lukker=schließt|serveret=serviert|serveres=wird serviert|ring=ruf an; Ring|ringen=der Ring|aflyst=abgesagt|tydelig=deutlich|tydelige=deutliche|afhænger=hängt ab|deltager=nimmt teil; Teilnehmer|konferencen=die Konferenz|dato=Datum|forklaring=Erklärung|afstemning=Abstimmung|anbefale=empfehlen|vegetar=Vegetarier|regningen=die Rechnung|væk=weg|herrer=Herren|forgårs=vorgestern (i forgårs)|sal=Stockwerk; Saal|rydde=räumen|vaske=waschen|vild=wild; verirrt|vildt=wild, krass|speciale=Masterarbeit|deadline=Abgabetermin|forkølet=erkältet|bedring=Besserung|pas=pass; Reisepass|spille=spielen|spil=Spiel|spillet=das Spiel|fodbold=Fußball|bad=Bad|stop=Halt, Stopp|nemt=leicht, einfach|lykke=Glück|lykkes=gelingen; des Glücks|fornøjelse=Vergnügen|uvenner=zerstritten|bekymre=sorgen|desto=desto|resten=der Rest|gengæld=Gegenleistung (til gengæld: dafür)|blandt=unter, zwischen|trods=trotz|angår=betrifft|indberetning=Meldung|vedvarende=erneuerbar; anhaltend|plantebaseret=pflanzlich|kost=Kost, Ernährung|tilpasse=anpassen|stilling=Stellung, Stelle|falde=fallen|overens=überein|ligeglad=gleichgültig|nytte=Nutzen|plan=Plan|fokus=Fokus|opnå=erreichen|begå=begehen|yde=leisten|opsigt=Aufsehen|interesse=Interesse|danne=bilden|bringe=bringen|afsæt=Ausgangspunkt|hænge=hängen|jf=vergleiche|pga=wegen|mht=bezüglich|ift=im Verhältnis zu|bl=unter anderem (bl.a.)|fx=zum Beispiel|dvs=das heißt|mv=und so weiter|argumentere=argumentieren|blodet=das Blut|rabundus=pleite (gå rabundus)|herrens=des Herrn|mark=Feld|fødder=Füße|stikke=stecken; stechen|busken=der Busch|male=malen|fanden=der Teufel|væggen=die Wand|skyde=schießen|skudt=geschossen|papegøjen=der Papagei|træde=treten|spinaten=der Spinat|tanker=Gedanken|nakken=der Nacken|spidsen=die Spitze|rykke=rücken|bølgelængde=Wellenlänge|næsen=die Nase|sorteper=Schwarzer Peter|smide=werfen|håndklædet=das Handtuch|rusland=Russland|has=få has på: in den Griff bekommen|sammensatte=zusammengesetzte|bortse=absehen (von)|henholde=sich berufen|hidrøre=herrühren|bero=beruhen|særdeleshed=Besonderheit (i særdeleshed: insbesondere)|omfang=Umfang|ueffen=übel (ikke ueffen: nicht übel)|jamen=ja aber|kæft=Klappe (derb)|bedrift=Leistung|just=gerade, eben|gran=Körnchen; Tanne|panik=Panik|al=all|respekt=Respekt|smagssag=Geschmackssache|kh=liebe Grüße|mvh=mit freundlichen Grüßen|killing=Kätzchen|rullende=rollend|flad=flach|gennembrud=Durchbruch|stammen=der Stamm|roser=Rosen|torne=Dornen|skue=beurteilen (nach dem Äußeren)|alting=alles|bække=Bäche|smede=schmieden|smed=Schmied|jernet=das Eisen|skindet=das Fell|bjørnen=der Bär|ræv=Fuchs|katten=die Katze|musene=die Mäuse|brændt=gebrannt|skyr=scheut|ilden=das Feuer|krage=Krähe|mage=Partner, seinesgleichen|kaste=werfen|sten=Stein, Steine|glashus=Glashaus|nød=Not; Nuss|nøgen=nackt|spinde=spinnen (Garn)|graver=gräbt|grav=Grube, Grab|glimter=glänzt|rotter=Ratten|toogtredive=zweiunddreißig|treogtyve=dreiundzwanzig`.split("|").forEach(x=>{const i=x.indexOf("="),f=x.slice(0,i);if(!Object.hasOwn(GF,f)){GF[f]=[GL.length];GL.push([f,x.slice(i+1)])}});
+// Wörter, die nur auf Karten stehen, sind damit auch überall antippbar
+ALLCARDS.forEach(c=>String(c.da).split(/\s*\/\s*/).forEach(v=>{const w=v.trim().replace(/\s*\(.*?\)/g,"").replace(/^(en|et|at) /i,"").replace(/[.!?¡¿…]/g,"");if(!w||/\s/.test(w))return;const k=w.toLowerCase();if(!Object.hasOwn(GF,k)&&!Object.hasOwn(GF,w.toLowerCase())){GF[k]=[GL.length];GL.push([v.trim(),c.de])}}));
+const hasW=x=>/^\d/.test(x)?+x<1e6:GF[x.toLowerCase()];
 const wrapW=t=>t.split(RW).map((x,i)=>i%2&&GF[x.toLowerCase()]?`<span class="w">${x}</span>`:x).join("");
-const tw=t=>String(t).split(RW).map((x,i)=>i%2&&GF[x.toLowerCase()]?`<span class="w">${x}</span>`:esc(x)).join("");
+const RWN=/([A-Za-zÀ-ÖØ-öø-ÿ]+|\d+)/,tw=t=>String(t).split(RWN).map((x,i)=>i%2&&hasW(x)?`<span class="w">${x}</span>`:esc(x)).join("");
+const twQ=t=>String(t).split(/([„“«"][^„“”»"]+[“”»"])/).map((x,i)=>i%2?tw(x):esc(x)).join("");
 const twHtml=h=>h.replace(/<i>([\s\S]*?)<\/i>/g,(m,x)=>"<i>"+x.split(/(<[^>]+>)/).map((s,i)=>i%2?s:wrapW(s)).join("")+"</i>");
-const HINT='<p class="hint">Tipp auf ein dänisches Wort, um die Übersetzung zu sehen.</p>';
+const HINT='<p class="hint">Tipp auf ein dänisches Wort, um die Übersetzung zu sehen. In Antworten: lange auf das Wort drücken.</p>';
 function tipOff(){const t=$("tip");if(t)t.remove();document.querySelectorAll(".w.sel").forEach(x=>x.classList.remove("sel"))}
-function addOwn(es,de){es=txt(es,80);de=txt(de,120);if(!es||!de||S.own.length>=500||S.own.some(o=>norm(o.da)===norm(es)))return 0;S.own.push({n:S.own.reduce((m,o)=>Math.max(m,o.n),0)+1,es,de});save();return 1}
-function tip(el){tipOff();const f=el.textContent,L=(GF[f.toLowerCase()]||[]).map(i=>GL[i]);if(!L.length)return;el.classList.add("sel");const d=document.createElement("div");d.id="tip";d.setAttribute("role","status");
- d.innerHTML=`<div class="g"><b lang="da">${esc(f)}</b>${L.map(x=>`<span>${x[0]!==f.toLowerCase()?`<i lang="da">${esc(x[0])}</i> `:""}${esc(x[1])}</span>`).join("")}</div>${spk(f)}<button class="mini" id="tipA">Merken</button>`;document.body.append(d);
+function addOwn(es,de){es=txt(es,80);de=txt(de,120);if(!es||!de||S.own.length>=500||S.own.some(o=>norm(o.da)===norm(es)))return 0;S.own.push({n:S.own.reduce((m,o)=>Math.max(m,o.n),0)+1,da:es,de});save();return 1}
+function tip(el){tipOff();const f=el.textContent,L=(GF[f.toLowerCase()]||[]).map(i=>GL[i]),num=/^\d+$/.test(f);if(!L.length&&!num)return;el.classList.add("sel");const d=document.createElement("div");d.id="tip";d.setAttribute("role","status");
+ d.innerHTML=num?`<div class="g znote">${zNote(f)}</div>${spk(zJoin(+f))}`:`<div class="g"><b lang="da">${esc(f)}</b>${L.map(x=>`<span>${x[0]!==f.toLowerCase()?`<i lang="da">${esc(x[0])}</i> `:""}${esc(x[1]+(/\([^)]*$/.test(x[1])?")":""))}</span>`).join("")}</div>${spk(f)}<button class="mini" id="tipA">Merken</button>`;document.body.append(d);
  const r=el.getBoundingClientRect(),w=d.offsetWidth,h=d.offsetHeight;d.style.left=Math.max(12,Math.min(innerWidth-w-12,r.left+r.width/2-w/2))+"px";d.style.top=(r.top-h-10>62?r.top-h-10:Math.min(innerHeight-h-12,r.bottom+10))+"px";
- $("tipA").onclick=()=>{const l=L[0],c=ALLCARDS.find(c=>c.da.toLowerCase().replace(/^(el|la|los|las) /,"")===l[0]);pop(addOwn(c?c.da:l[0],c?c.de:l[1])?"Bei deinen eigenen Wörtern gespeichert":"Das Wort hast du schon");tipOff()}}
-document.addEventListener("click",e=>{const w=e.target.closest(".w");if(w&&(!w.closest(".opt")||LOOK)){if(w.classList.contains("sel"))tipOff();else tip(w)}else if(!e.target.closest("#tip"))tipOff();
+ if($("tipA"))$("tipA").onclick=()=>{const l=L[0],c=ALLCARDS.find(c=>c.da.toLowerCase().replace(/^(el|la|los|las) /,"")===l[0]);pop(addOwn(c?c.da:l[0],c?c.de:l[1])?"Bei deinen eigenen Wörtern gespeichert":"Das Wort hast du schon");tipOff()}}
+let HELD=0,holdT;const holdOff=()=>clearTimeout(holdT);
+document.addEventListener("pointerdown",e=>{HELD=0;const w=e.target.closest(".opt .w,.chip .w");if(w)holdT=setTimeout(()=>{HELD=1;tip(w)},450)});
+["pointerup","pointercancel","pointermove"].forEach(t=>document.addEventListener(t,e=>{if(t!=="pointermove"||Math.abs(e.movementY)>4)holdOff()}));
+document.addEventListener("contextmenu",e=>{if(e.target.closest(".opt,.chip"))e.preventDefault()});
+document.addEventListener("click",e=>{if(HELD&&e.target.closest(".opt,.chip")){e.stopPropagation();e.preventDefault();setTimeout(()=>{HELD=0},0)}},true);
+document.addEventListener("click",e=>{const w=e.target.closest(".w");if(HELD)return;if(w&&(!w.closest(".opt,.chip")||LOOK||w.closest(".off"))){if(w.classList.contains("sel"))tipOff();else tip(w)}else if(!e.target.closest("#tip"))tipOff();
  const t=e.target.closest("[data-tr]");if(t){const n=t.closest(".bubble,.fb").querySelector(".de");n.hidden=!n.hidden;t.setAttribute("aria-expanded",!n.hidden)}
  const l=e.target.closest("[data-look]");if(l){LOOK=!LOOK;l.setAttribute("aria-pressed",LOOK);l.textContent=LOOK?"Fertig, jetzt antworten":"Wort nachschlagen";document.body.classList.toggle("lookup",LOOK)}});
 addEventListener("scroll",()=>{if($("tip"))tipOff()},{passive:true});
@@ -257,10 +281,11 @@ function listen(b,done){if(RC){RC.stop();return}hush();const r=RC=new SR(),old=b
  b.classList.add("on");b.innerHTML=ic("stop")+"Ich höre zu, tippen zum Beenden";try{r.start()}catch(e){er="not-allowed";end()}}
 // Wer die Antwort kürzer oder länger sagt, soll trotzdem die passende treffen: Anteil am Ziel und am Gehörten zusammen
 const micBest=(t,al)=>al.map(a=>{const m=micMatch(t,a),h=mnrm(a).split(" ").length,k=m.hit.filter(Boolean).length;return{a,m,r:2*k/(m.words.length+h)}}).sort((x,y)=>y.r-x.r)[0];
-const micLine=m=>`<div class="micline">${m.words.map((w,k)=>`<span class="${m.hit[k]?"ok":"no"}">${esc(w)}</span>`).join(" ")}</div>`;
+const micLine=m=>`<div class="micline">${m.words.map((w,k)=>`<span class="${m.hit[k]?"ok":"no"}">${tw(w)}</span>`).join(" ")}</div>`;
 // Kurzer Hinweis, worauf es bei einem nicht erkannten Wort ankommt
 const TIPS=[["[aeiouyæøå]d", "d nach Vokal ist weich: Zungenspitze unten, fast wie ein l."], ["[aeiouyæøå]g", "g nach Vokal ist kaum zu hören oder wird zu i/u, zum Beispiel jeg als „jai“."], ["^hv|^hj", "h vor v und j ist stumm."], ["ø", "ø klingt wie ö."], ["å", "å klingt wie ein offenes o."], ["æ", "æ klingt wie ä."], ["y", "y klingt wie ü."], ["nd$|ld$", "d nach n und l ist stumm."], ["r", "r sitzt hinten im Rachen, nach Vokal fast wie ein a."], ["et$", "Die Endung -et klingt wie „-eð“ mit weichem d."], ["e$", "Das e am Ende ist nur ganz schwach."]].map(([r,t])=>[new RegExp(r,"i"),t]);
-const micTips=ws=>ws.map(w=>[w,TIPS.find(([r])=>r.test(w))]).filter(x=>x[1]).slice(0,3).map(([w,t])=>`<p class="sm"><b lang="da">${esc(w)}</b>: ${t[1]}</p>`).join("");
+const micTips=ws=>ws.slice(0,4).map(w=>{const n=/^\d+$/.test(w),g=!n&&(GF[w]||[]).map(i=>GL[i][1])[0],t=n?[]:TIPS.filter(([r])=>r.test(w)).slice(0,2).map(x=>x[1]);
+ return`<div class="miss">${spk(n?zJoin(+w):w)}<p class="sm">${n?`<b>${zJoin(+w)}</b><br>„${zSay(+w)}“`:`<b lang="da">${tw(w)}</b>${g?" = "+esc(g):""}${t.length?"<br>"+t.join(" "):""}`}</p></div>`}).join("");
 const micIc=t=>SR?`<button class="speak mic" data-mic="${encodeURIComponent(t)}" aria-label="Selbst sagen">${ic("mic")}</button>`:"";
 const lookBtn=()=>`<button class="link" data-look aria-pressed="false">Wort nachschlagen</button>`,unlook=()=>{LOOK=false;document.body.classList.remove("lookup")};
 const bubble=(t,c)=>`<div class="bubble ${c}" lang="da"><span class="g">${tw(t)}${SATZ[t]?`<span class="de" lang="de" hidden>${esc(SATZ[t])}</span>`:""}</span>${SATZ[t]?`<button class="trb" data-tr aria-expanded="false" aria-label="Satz übersetzen">DE</button>`:""}${c==="them"?spk(t):micIc(t)}</div>`;
@@ -272,7 +297,9 @@ function dialog(id){focus(()=>go("talk"));const my=V,t=ALLTALKS.find(x=>x.id===i
  const next=()=>{if(my!==V)return;
   if(i>=t.lines.length){const xp=Math.max(10,30-err*5);S.talk[id]=1;PL().t++;addXp(xp);return result("Fremragende!",`${esc(t.title)}, +${xp} XP`,[["Weiter",()=>go("talk")],["Nochmal üben",()=>dialog(id),1]])}
   const Ln=t.lines[i];
-  if(Ln.t){log.push(bubble(Ln.t,"them"));i++;draw();const chain=t.lines[i]&&t.lines[i].t;const c=()=>setTimeout(next,250);say(Ln.t,0,chain?c:null);if(!chain)setTimeout(next,350);return}
+  if(Ln.t){log.push(bubble(Ln.t,"them"));i++;draw();say(Ln.t);if(t.lines[i]&&t.lines[i].me)setTimeout(next,350);
+   // Es geht nur per Klick weiter, damit Zeit zum Nachsprechen bleibt
+   else{$("opts").innerHTML=`<div class="panel"><button class="btn" id="nx">Weiter${ic("go")}</button></div>`;$("nx").onclick=next;scrollTo({top:document.body.scrollHeight})}return}
   draw();unlook();$("opts").innerHTML=`<div class="panel">${allBtn(t.lines[i-1]&&t.lines[i-1].t,Ln.me)}${shuffle(Ln.me.map((m,k)=>k)).map(k=>`<button class="opt" lang="da" data-k="${k}">${tw(Ln.me[k])}</button>`).join("")}${SR?`<button class="link" id="spk">${ic("mic")}Antwort sprechen</button>`:""}${lookBtn()}</div>`;scrollTo({top:document.body.scrollHeight});let done=0,spoke="";
   if($("spk"))$("spk").onclick=()=>listen($("spk"),(al,msg)=>{app.querySelectorAll(".dock .sp").forEach(x=>x.remove());if(done)return;
    const r=al&&Ln.me.map((m,k)=>({k,...micBest(m,al)})).sort((a,b)=>b.r-a.r)[0];
@@ -280,19 +307,22 @@ function dialog(id){focus(()=>go("talk"));const my=V,t=ALLTALKS.find(x=>x.id===i
    if(r.k===Ln.ok){const pct=Math.round(r.m.p*100);spoke=`<div class="sp" role="status">${micLine(r.m)}<p class="sm"><b>${pct} %</b> verstanden${pct<100?`. Erkannt: „${esc(r.a.trim())}“`:""}</p>${micTips(r.m.words.filter((_,k)=>!r.m.hit[k]))}</div>`}
    app.querySelector(`.opt[data-k="${r.k}"]`).click()});
   app.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{if(done||LOOK)return;const k=+b.dataset.k;
-   if(k===Ln.ok){done=1;micOff();app.querySelectorAll("[data-all],.dock .sp,#spk").forEach(x=>x.remove());b.classList.add("ok");log.push(bubble(Ln.me[k],"me"));i++;let gone=0;const on=()=>{if(gone||my!==V)return;gone=1;next()};
-    // Erst weiter, wenn die Antwort ganz vorgelesen ist
-    const l=app.querySelector("[data-look]");l.removeAttribute("data-look");l.className="btn";l.innerHTML="Weiter"+ic("go");l.onclick=on;l.insertAdjacentHTML("beforebegin",spoke+micBtn(Ln.me[k]));scrollTo({top:document.body.scrollHeight});say(Ln.me[k],0,spoke?null:()=>setTimeout(()=>{if(!document.querySelector(".micov"))on()},350))}
-   else{if(!b.classList.contains("bad"))err++;b.classList.add("bad");if(!$("why")){b.closest(".panel").querySelector("[data-look]").insertAdjacentHTML("beforebegin",`<div class="fb bad" id="why">${esc(Ln.why)}</div>`);scrollTo({top:document.body.scrollHeight})}}})};
+   if(k===Ln.ok){done=1;micOff();app.querySelectorAll(".opt").forEach(x=>x.classList.add("off"));app.querySelectorAll("[data-all],.dock .sp,#spk").forEach(x=>x.remove());b.classList.add("ok");log.push(bubble(Ln.me[k],"me"));i++;let gone=0;const on=()=>{if(gone||my!==V)return;gone=1;next()};
+    const l=app.querySelector("[data-look]");l.removeAttribute("data-look");l.className="btn";l.innerHTML="Weiter"+ic("go");l.onclick=on;l.insertAdjacentHTML("beforebegin",spoke+micBtn(Ln.me[k]));scrollTo({top:document.body.scrollHeight});say(Ln.me[k])}
+   else{if(!b.classList.contains("bad"))err++;b.classList.add("bad");if(!$("why")){b.closest(".panel").querySelector("[data-look]").insertAdjacentHTML("beforebegin",`<div class="fb bad" id="why">${twQ(Ln.why)}</div>`);scrollTo({top:document.body.scrollHeight})}}})};
  next()}
-let built=0;function build(){const okS=c=>{const n=c.da.split(" ").length;return n>=4&&n<=12&&!/[…\/]/.test(c.da)};
- const pool=cur().decks.flatMap(d=>d.cards).filter(okS),src=pool.length?pool:ALLCARDS.filter(okS),s=src[Math.random()*src.length|0],w=s.da.replace(/\(.*?\)/g,"").trim().split(/\s+/),sh=shuffle(w.map((x,k)=>k));let pick=[],done=0;
- const draw=()=>{app.innerHTML=`<div class="stage"><div class="word"><p class="ask">Sag es auf Dänisch</p><div class="da" style="${fs(s.de)}">${esc(s.de)}</div></div><div class="dock"><div class="panel"><div class="chips slot" style="margin-top:0">${pick.map((k,j)=>`<button class="chip" data-r="${j}">${esc(w[k])}</button>`).join("")}</div>
- <div class="chips">${sh.map(k=>`<button class="chip ${pick.includes(k)?"used":""}" data-a="${k}">${esc(w[k])}</button>`).join("")}</div><div id="res"></div><button class="btn" id="chk">Prüfen${ic("go")}</button></div></div></div>`;
- app.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{if(!done){pick.push(+b.dataset.a);draw()}});
- app.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{if(!done){pick.splice(+b.dataset.r,1);draw()}});
- $("chk").onclick=()=>{done=1;const ok=norm(pick.map(k=>w[k]).join(" "))===norm(w.join(" "));say(s.da);if(ok){addXp(8);built++}prog(Math.min(1,built/5));
-  $("res").innerHTML=`<div class="fb ${ok?"ok":"bad"}">${ok?"Rigtigt! +8 XP":"Richtig ist: "+esc(w.join(" "))}</div>`;$("res").insertAdjacentHTML("beforeend",micBtn(w.join(" ")));$("chk").textContent="Nächster Satz";$("chk").onclick=build}};draw()}
+// Eine Runde hat 8 Sätze; ein falscher kommt am Ende einmal wieder. Schon gebaute Sätze kommen in dieser Sitzung zuletzt
+const BSEEN=new Set();function build(R){const okS=c=>{const n=c.da.split(" ").length;return n>=4&&n<=12&&!/[…\/]/.test(c.da)};
+ const pool=cur().decks.flatMap(d=>d.cards).filter(okS),src=pool.length?pool:ALLCARDS.filter(okS);
+ if(!R){const f=shuffle(src).sort((a,b)=>BSEEN.has(a.id)-BSEEN.has(b.id)).slice(0,8);R={l:f,i:0,n:f.length,ok:0,xp:0,rep:new Set()}}
+ if(R.i>=R.l.length)return result("Runde geschafft",`${R.ok} von ${R.n} gleich richtig, +${R.xp} XP`,[["Noch eine Runde",()=>build()],["Fertig",()=>go("talk"),1]]);
+ const s=R.l[R.i],w=s.da.replace(/\(.*?\)/g,"").trim().split(/\s+/),sh=shuffle(w.map((x,k)=>k));let pick=[],done=0;
+ const draw=()=>{unlook();prog(R.i/R.l.length,`${R.i+1} von ${R.l.length}`);app.innerHTML=`<div class="stage"><div class="word"><p class="ask">Sag es auf Dänisch</p><div class="da" style="${fs(s.de)}">${esc(s.de)}</div></div><div class="dock"><div class="panel"><div class="chips slot" style="margin-top:0">${pick.map((k,j)=>`<button class="chip" data-r="${j}">${tw(w[k])}</button>`).join("")}</div>
+ <div class="chips">${sh.map(k=>`<button class="chip ${pick.includes(k)?"used":""}" data-a="${k}">${tw(w[k])}</button>`).join("")}</div><div id="res"></div>${lookBtn()}<button class="btn" id="chk">Prüfen${ic("go")}</button></div></div></div>`;
+ app.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{if(!done&&!LOOK){pick.push(+b.dataset.a);draw()}});
+ app.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{if(!done&&!LOOK){pick.splice(+b.dataset.r,1);draw()}});
+ $("chk").onclick=()=>{done=1;unlook();app.querySelectorAll(".chip").forEach(x=>x.classList.add("off"));const lk=app.querySelector("[data-look]");if(lk)lk.remove();const ok=norm(pick.map(k=>w[k]).join(" "))===norm(w.join(" "));say(s.da);BSEEN.add(s.id);if(ok){addXp(8);R.xp+=8;if(!R.rep.has(s.id))R.ok++}else if(!R.rep.has(s.id)){R.rep.add(s.id);R.l.push(s)}R.i++;prog(R.i/R.l.length,`${R.i} von ${R.l.length}`);
+  $("res").innerHTML=`<div class="fb ${ok?"ok":"bad"}">${ok?"Rigtigt! +8 XP":"Richtig ist: "+tw(w.join(" "))}</div>`;$("res").insertAdjacentHTML("beforeend",micBtn(w.join(" ")));$("chk").innerHTML=(R.i<R.l.length?"Nächster Satz":"Zum Ergebnis")+ic("go");$("chk").onclick=()=>build(R)}};draw()}
 
 // ================== GRAMMATIK, LESEN ==================
 // ================== BAUEN: selbst formulieren ==================
@@ -308,25 +338,25 @@ function byg(){const L=BYGG();
   bygOpen);
  if($("tlk"))$("tlk").onclick=()=>go("talk")}
 function bygOpen(id){const b=(window.BYG||[]).find(x=>x.id===id);if(!b)return;focus(()=>go("byg"));prog(.4);
- const hint=b.kind==="open"&&b.w&&b.w.length?`<p class="ans">Hilfswörter: ${b.w.map(esc).join(", ")}</p>`:"";
+ const hint=b.kind==="open"&&b.w&&b.w.length?`<p class="ans">Hilfswörter: ${b.w.map(tw).join(", ")}</p>`:"";
  app.innerHTML=`<div class="stage"><div class="word"><p class="ask">${b.kind==="open"?"Formuliere auf Dänisch":"Forme um"}</p>
-  <div class="da rise" style="--fs:${b.t.length<60?30:24}px;line-height:1.3">${esc(b.t)}</div>${hint}</div>
+  <div class="da rise" style="--fs:${b.t.length<60?30:24}px;line-height:1.3">${b.kind==="exact"?tw(b.t):esc(b.t)}</div>${hint}</div>
   <div class="dock"><div class="panel"><input class="txt" id="bt" aria-label="Dein Satz auf Dänisch" placeholder="Auf Dänisch tippen" autocomplete="off" autocapitalize="off" spellcheck="false">
   <button class="btn" id="bgo" style="margin-top:10px">${b.kind==="open"?"Vergleichen":"Prüfen"}${ic("go")}</button></div></div></div>`;
  const inp=$("bt");inp.focus();
  const done=()=>{const mine=inp.value.trim();
   if(b.kind==="exact"){const ok=[b.a].concat(b.alt||[]).some(x=>norm(x)===norm(mine));
    S.byg=S.byg||{};if(ok){S.byg[b.id]=1;PL().b++}save();addXp(ok?6:2);
-   result(ok?"Rigtigt!":"Fast",`<span class="da">${esc(b.a)}</span><br>${esc(b.w||"")}${ok?"":`<br><br>Deins: ${esc(mine)||"—"}`}`,
+   result(ok?"Rigtigt!":"Fast",`<span class="da">${tw(b.a)}</span><br>${esc(b.w||"")}${ok?"":`<br><br>Deins: ${esc(mine)||"—"}`}`,
     [["Weiter",()=>go("byg")],["Nochmal",()=>bygOpen(id),1]]);say(b.a)}
   else{S.byg=S.byg||{};S.byg[b.id]=1;PL().b++;save();addXp(8);
    const models=(b.m||[]).map(m=>`<div class="ref"><p class="da" lang="da">${tw(m[0])}</p><div class="mean"><p>${esc(m[1])}</p></div><div class="act"><button class="mini" data-say="${esc(m[0])}">Vorlesen</button></div></div>`).join("");
-   const check=(b.c||[]).map(c=>`<li>${esc(c)}</li>`).join("");
+   const check=(b.c||[]).map(c=>`<li>${twQ(c)}</li>`).join("");
    mode("focus");back=()=>go("byg");prog(1);
    app.innerHTML=`<div class="stage"><div class="top"><h2>Vergleiche</h2><p>Dein Satz: <b>${esc(mine)||"—"}</b></p></div>
     <div class="rows">${models}</div>
     ${check?`<div class="panel"><h2>Worauf es ankommt</h2><ul>${check}</ul></div>`:""}
-    ${b.r?`<div class="panel"><p>${esc(b.r)}</p></div>`:""}
+    ${b.r?`<div class="panel"><p>${twQ(b.r)}</p></div>`:""}
     <div class="dock"><button class="btn" id="bw">Weiter${ic("go")}</button><button class="btn sec" id="bn">Nochmal versuchen</button></div></div>`;
    app.querySelectorAll("[data-say]").forEach(x=>x.onclick=()=>say(x.dataset.say));
    $("bw").onclick=()=>go("byg");$("bn").onclick=()=>bygOpen(id);
@@ -335,9 +365,10 @@ function bygOpen(id){const b=(window.BYG||[]).find(x=>x.id===id);if(!b)return;fo
 function gram(){listView("gram","Grammatik","Kurze Regel, dann sofort anwenden. Themen unter 60 % nach ein paar Tagen wiederholen.",cur().gram.map(g=>{const p=S.gram[g.id];return row(g.id,g.title,p==null?"Neu":p>=60?"Sitzt":"Nochmal wiederholen",p)}).join(""),"",lesson)}
 function quiz(Q,done,es){let i=0,ok=0;
  const step=()=>{if(i>=Q.length)return done(ok);const [s,opts,a]=Q[i];prog(i/Q.length,`${i+1} von ${Q.length}`);scrollTo(0,0);
-  app.innerHTML=`<div class="stage"><div class="word"><div class="da rise" style="--fs:${s.length<45?38:29}px;line-height:1.2">${(s.includes("___")||es?s.split("___").map(tw).join("___"):esc(s)).replace("___",'<span style="color:var(--sun);white-space:nowrap;word-break:keep-all">＿\u2060＿</span>')}</div>${s.includes("___")||es?allBtn(gapQ(s),opts):""}</div><div class="dock"><div class="panel">${shuffle(opts.map((o,k)=>k)).map(k=>`<button class="opt" data-k="${k}">${s.includes("___")||es?tw(opts[k]):esc(opts[k])}</button>`).join("")}<div id="fb">${s.includes("___")||es?lookBtn():""}</div></div></div></div>`;
+  const ow=opts.join(" ").match(new RegExp(RW.source,"g"))||[],zi=s.includes("___")||es||(ow.length>0&&ow.filter(x=>hasW(x)).length/ow.length>=.7);
+  app.innerHTML=`<div class="stage"><div class="word"><div class="da rise" style="--fs:${s.length<45?38:29}px;line-height:1.2">${(s.includes("___")||es?s.split("___").map(tw).join("___"):esc(s)).replace("___",'<span style="color:var(--sun);white-space:nowrap;word-break:keep-all">＿\u2060＿</span>')}</div>${s.includes("___")||es?allBtn(gapQ(s),opts):""}</div><div class="dock"><div class="panel">${shuffle(opts.map((o,k)=>k)).map(k=>`<button class="opt" data-k="${k}">${zi?tw(opts[k]):esc(opts[k])}</button>`).join("")}<div id="fb">${zi?lookBtn():""}</div></div></div></div>`;
   unlook();app.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{if(LOOK)return;const k=+b.dataset.k,gap=s.includes("___"),full=gap?s.replace("___",opts[a]).replace(/\s*\(.*?\)\s*$/,""):opts[a];
-   hush();const al=app.querySelector("[data-all]");if(al)al.remove();app.querySelectorAll(".opt").forEach(x=>{x.disabled=true;if(+x.dataset.k===a)x.classList.add("ok")});if(k===a)ok++;else b.classList.add("bad");if(gap)say(full);
+   hush();const al=app.querySelector("[data-all]");if(al)al.remove();app.querySelectorAll(".opt").forEach(x=>{x.onclick=null;x.classList.add("off");if(+x.dataset.k===a)x.classList.add("ok")});if(k===a)ok++;else b.classList.add("bad");if(gap)say(full);
    $("fb").innerHTML=`${gap||SATZ[full]?`<div class="fb ${k===a?"ok":"bad"}">${tw(full)}${SATZ[full]?`<span class="de">${esc(SATZ[full])}</span>`:""}</div>`:""}<button class="btn" id="nx">Weiter${ic("go")}</button>`;$("nx").onclick=()=>{i++;step()};scrollTo({top:document.body.scrollHeight})})};step()}
 function lesson(id){focus(()=>go("gram"));scene(80,.35,14);const g=ALLGRAM.find(x=>x.id===id);
  app.innerHTML=`<div class="stage"><div class="panel gram" style="margin-top:8px"><h2>${esc(g.title)}</h2>${HINT}${twHtml(g.html)}</div><button class="btn" id="gq" style="margin-top:auto"><span>Jetzt üben<br><small>${g.qs.length} Aufgaben</small></span>${ic("go")}</button></div>`;
@@ -442,12 +473,12 @@ function hub(){const d=dueCards().length,n=Math.min(newCards().length,Math.max(0
  app.querySelector(".rows").insertAdjacentHTML("beforebegin",`<button class="btn" data-go="lernen" style="margin:0 0 22px"><span>Heute lernen<br><small>${d+n?`${d} fällig, ${n} neu`:"Für heute ist alles erledigt"}</small></span>${ic("go")}</button><h2 style="margin-bottom:12px">Themen in ${S.cur}</h2>`)}
 function theme(key){const t=THEMES.find(x=>x.key===key),on=S.focus.includes(key),open=t.cards.filter(c=>!learned(c)),again=()=>{const y=scrollY;theme(key);scrollTo(0,y)};
  page(t.name,`${t.cards.length-open.length} von ${t.cards.length} gelernt`,`<div class="panel"><button class="btn" id="thGo"><span>${open.length?"Thema lernen":"Thema wiederholen"}<br><small>${open.length?open.length+" offen":t.cards.length+" Karten"}</small></span>${ic("go")}</button><button class="sw2" id="thFo" role="switch" aria-checked="${on}"><span>Neue Karten zuerst aus diesem Thema</span><i></i></button></div>
- <div class="rows words">${t.cards.map((c,i)=>`<div><button class="speak" data-say="${esc(c.da)}" aria-label="Anhören">${ic("say")}</button><span class="g"><b lang="da">${esc(c.da)}</b><span>${esc(c.de)}</span></span>${learned(c)?ring(100):`<button class="mini" data-w="${i}">Kann ich</button>`}</div>`).join("")}</div>`,()=>go("review"),"review");
+ <div class="rows words">${t.cards.map((c,i)=>`<div><button class="speak" data-say="${esc(c.da)}" aria-label="Anhören">${ic("say")}</button><span class="g"><b lang="da">${tw(c.da)}</b><span>${esc(c.de)}</span></span>${learned(c)?ring(100):`<button class="mini" data-w="${i}">Kann ich</button>`}</div>`).join("")}</div>`,()=>go("review"),"review");
  $("thGo").onclick=()=>review(shuffle(open.length?open:t.cards),()=>theme(key));$("thFo").onclick=()=>{S.focus=on?S.focus.filter(x=>x!==key):S.focus.concat(key);save();again()};
  app.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{know(t.cards[b.dataset.w]);again()})}
 function own(){page("Eigene Wörter","Sie kommen bei neuen Karten immer zuerst dran.",`<form class="panel" id="owF"><label for="owE">Dänisch</label><input class="txt" id="owE" maxlength="80" lang="da" placeholder="el atardecer" autocomplete="off" autocapitalize="off"><label for="owD">Deutsch</label><input class="txt" id="owD" maxlength="120" placeholder="der Sonnenuntergang" autocomplete="off"><button class="btn">Hinzufügen${ic("plus")}</button>
  <details><summary>Mehrere auf einmal einfügen</summary><textarea class="txt" id="owM" rows="4" aria-label="Mehrere Wörter, eines pro Zeile" placeholder="la ola = die Welle&#10;la arena = der Sand"></textarea><button class="btn sec" type="button" id="owA">Alle übernehmen</button></details></form>
- ${S.own.length?`<div class="rows words">${S.own.slice().reverse().map(o=>`<div><button class="speak" data-say="${esc(o.da)}" aria-label="Anhören">${ic("say")}</button><span class="g"><b lang="da">${esc(o.da)}</b><span>${esc(o.de)}</span></span><button class="mini del" data-d="${o.n}" aria-label="${esc(o.da)} löschen">${ic("bin")}</button></div>`).join("")}</div>`:""}`,()=>go("review"),"review");
+ ${S.own.length?`<div class="rows words">${S.own.slice().reverse().map(o=>`<div><button class="speak" data-say="${esc(o.da)}" aria-label="Anhören">${ic("say")}</button><span class="g"><b lang="da">${tw(o.da)}</b><span>${esc(o.de)}</span></span><button class="mini del" data-d="${o.n}" aria-label="${esc(o.da)} löschen">${ic("bin")}</button></div>`).join("")}</div>`:""}`,()=>go("review"),"review");
  const add=addOwn;
  $("owF").onsubmit=e=>{e.preventDefault();const E=$("owE").value,D=$("owD").value;if(!E.trim()||!D.trim())return pop("Füll bitte beide Felder aus");if(!add(E,D))return pop("Das Wort hast du schon");save();own();pop("Gespeichert");$("owE").focus()};
  $("owA").onclick=()=>{const L=$("owM").value.split("\n").map(l=>l.split(/\s*(?:=|;|\t|\s[–-]\s)\s*/)).filter(p=>p.length>1),k=L.reduce((s,p)=>s+add(p[0],p.slice(1).join(", ")),0);if(!k)return pop("Schreib pro Zeile: dänisch = deutsch");save();own();pop(k===1?"1 Wort übernommen":k+" Wörter übernommen")};
@@ -483,7 +514,7 @@ function me(){hdr();const w=weekDone(),wk=[0,1,2,3,4,5,6].map(i=>S.log[ld(plus(w
  ${BACKUP()}
  <button class="btn sec wide" id="rst">Fortschritt zurücksetzen</button>`,()=>go("home"),"home");
  bindBackup();$("rst").onclick=()=>{const b=$("rst");if(b.dataset.c){try{localStorage.removeItem(KEY)}catch(e){}location.reload()}else{b.dataset.c=1;b.textContent="Sicher? Nochmal tippen zum Löschen"}}}
-S.cfg=cleanCfg(S.cfg);S.own=cleanOwn(S.own);S.log=cleanLog(S.log);if(S.dayXp&&!S.log[S.day])S.log[S.day]={x:S.dayXp,c:S.newToday||0};S.aim=cleanAim(S.aim);S.focus=cleanFocus(S.focus);
+S.cfg=cleanCfg(S.cfg);if(Array.isArray(S.own))S.own.forEach(o=>{if(o&&!o.da&&o.es){o.da=o.es;delete o.es}});S.own=cleanOwn(S.own);S.log=cleanLog(S.log);if(S.dayXp&&!S.log[S.day])S.log[S.day]={x:S.dayXp,c:S.newToday||0};S.aim=cleanAim(S.aim);S.focus=cleanFocus(S.focus);
 
 const MICLANG="da-DK";
 
@@ -502,16 +533,20 @@ function micMatch(target, heard) { // Welche Zielwörter kamen in der Erkennung 
   for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++) D[i][j] = t[i - 1] === h[j - 1] ? D[i - 1][j - 1] + 1 : Math.max(D[i - 1][j], D[i][j - 1]);
   const hit = new Array(n).fill(false); let i = n, j = m;
   while (i > 0 && j > 0) { if (t[i - 1] === h[j - 1]) { hit[i - 1] = true; i--; j-- } else if (D[i - 1][j] >= D[i][j - 1]) i--; else j-- }
+  // Zahlen gelten als erkannt, egal ob die Erkennung sie als Ziffer oder ausgeschrieben liefert; Zusammengesetztes auch getrennt
+  const flat = x => mnrm(zText(x)).normalize("NFD").replace(/[\u0300-\u036f ]/g, ""), joined = flat(heard);
+  t.forEach((w, k) => { const z = flat(w); if (!hit[k] && (/\d/.test(w) || w.length > 5) && joined.includes(z)) hit[k] = true });
   return { words: t, hit, p: n ? hit.filter(Boolean).length / n : 0 };
 }
 function micTry(target) {
   if (!SR) { pop("Dieser Browser kann nicht zuhören"); return }
   const ov = document.createElement("div"); ov.className = "micov";
   ov.innerHTML = `<div class="micbox"><p class="sm">Sag laut, so gut du kannst:</p>
-    <p class="mictarget" lang="${MICLANG.slice(0, 2)}">${esc(target)}</p>
+    <p class="mictarget" lang="${MICLANG.slice(0, 2)}">${tw(target)}</p>${zNotes(target)}
     <div id="micres"></div>
     <button class="btn" id="micgo">🎤 Aufnehmen</button>
-    <button class="mini" id="micsay">Erst vorsprechen lassen</button>
+    <button class="mini" id="micsay">Vorsprechen</button>
+    <button class="mini" id="micslow">Langsam vorsprechen</button>
     <button class="mini del" id="micx">Schließen</button>
     <p class="sm mute" style="margin:10px 0 0">Geprüft wird, ob die Erkennung dich versteht — keine Aussprachenote. Die Spracherkennung läuft über deinen Browser, bei Chrome über einen Dienst von Google.</p></div>`;
   document.body.appendChild(ov);
@@ -521,6 +556,7 @@ function micTry(target) {
   ov.addEventListener("click", e => { if (e.target === ov) close() });
   $("micx").onclick = close;
   $("micsay").onclick = () => say(target);
+  $("micslow").onclick = () => say(target, .6);
   const res = $("micres"), go = $("micgo");
   go.onclick = () => {
     if (running) { stop(); go.textContent = "🎤 Aufnehmen"; return }
@@ -534,9 +570,9 @@ function micTry(target) {
       const pct = Math.round(bm.p * 100);
       const miss = bm.words.filter((_, k) => !bm.hit[k]);
       const verdict = pct >= 90 ? "Verstanden. Genau so." : pct >= 60 ? "Fast — das hat gefehlt:" : "Noch nicht erkannt. Ruhig langsamer und lauter.";
-      res.innerHTML = `<div class="micline">${bm.words.map((w, k) => `<span class="${bm.hit[k] ? "ok" : "no"}">${esc(w)}</span>`).join(" ")}</div>
+      res.innerHTML = `<div class="micline">${bm.words.map((w, k) => `<span class="${bm.hit[k] ? "ok" : "no"}">${tw(w)}</span>`).join(" ")}</div>
         <p class="sm"><b>${pct} %</b> · ${esc(verdict)}${pct < 90 && miss.length ? " " + esc(miss.join(", ")) : ""}</p>
-        <p class="sm mute">Erkannt: „${esc(best)}“</p>${pct<90?micTips(miss):""}`;
+        <p class="sm mute">Erkannt: „${esc(best)}“</p>${micTips(miss)}`;
       if (pct >= 90) { addXp(5); pop("+5 XP fürs Sprechen") }
     };
     rec.onerror = ev => {
