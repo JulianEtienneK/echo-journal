@@ -344,6 +344,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 2px 0; width: 100%; }
 .hgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 8px 0 2px; }
 .hgrid.hhead { margin: 0; gap: 5px; }
 .hcell { position: relative; aspect-ratio: .82; border-radius: 9px; background: var(--surface-2); overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.podf.podin { padding: 12px 0 0; border-top: 1px solid var(--line); }
 .zseg { display: flex; gap: 3px; padding: 3px; border-radius: 12px; background: var(--surface-2); }
 .zseg button { flex: 1; min-height: 38px; border: 0; border-radius: 10px; background: none; color: var(--muted); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
 .zseg button[aria-pressed="true"] { background: var(--calm); color: #04211b; }
@@ -3020,6 +3021,8 @@ const USE_NAMES = { 'index': '🏠 Startseite', 'raetsel': '🧩 Rätsel', 'dial
 /* Investierte Zeit je Modul und Echozeit insgesamt; gezählt wird in zeit.js */
 let ZR = LS.get('echo-zeit-bereich', 7);
 const zMin = s => { const m = Math.round(s / 60), h = Math.floor(m / 60); return s > 0 && m < 1 ? '< 1 min' : h ? `${h} h ${m % 60} min` : `${m} min`; };
+const PODMODS = ['wiwi-31021', 'wiwi-31071', 'wiwi-55207', 'wiwi-31681', 'stb-pfad', 'medizin', 'labor', 'bcc', 'habla', 'dansk', 'nederlands', 'kcl', 'wirkstoffe', 'boerse', 'komm'];
+addEventListener('podcast', () => { const c = document.getElementById('zeitkarte'); if (c) c.outerHTML = zeitCard(); abSchedule(); });
 function zeitCard() {
   if (!window.ZEIT) return '';
   const de = S.set.lang === 'de', R = [[1, de ? 'Heute' : 'Today'], [7, de ? '7 Tage' : '7 days'], [30, de ? '30 Tage' : '30 days'], [0, de ? 'Gesamt' : 'All time']];
@@ -3031,6 +3034,7 @@ function zeitCard() {
       ${x.extern >= 60 ? `<span class="small muted">+ ${zMin(x.extern)} ${de ? 'außerhalb (Podcasts, Studienbriefe)' : 'outside the app'}</span>` : ''}</div>
     <div class="zseg" role="group">${R.map(([n, t], k) => `<button data-act="zeit-bereich" data-v="${n}" aria-pressed="${k === i}">${t}</button>`).join('')}</div>
     ${L.length ? `<div class="stack" style="gap:9px">${L.map(([id, s]) => `<div class="zrow"><span class="small">${esc(USE_NAMES[id] || id)}</span><span class="small mono muted">${zMin(s)}</span><i style="width:${Math.max(1.5, s / max * 100).toFixed(1)}%"></i></div>`).join('')}</div>` : `<span class="small muted">${de ? 'Noch keine Zeit erfasst.' : 'No time recorded yet.'}</span>`}
+    ${ZEIT.podFeld(PODMODS.map(id => [id, USE_NAMES[id]]), ZEIT.podLetztes(), 'podin')}
     ${ZR !== 1 ? `<span class="small muted">${de ? `Alle Module zählen seit ${fmtDate(alt, { day: 'numeric', month: 'long' })}. Davor gibt es nur StB, WiWi, Kardiologie und Sprachen.` : `All modules count since ${alt}.`}</span>` : ''}</section>`;
 }
 function useCard() {

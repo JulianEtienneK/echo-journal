@@ -32,17 +32,14 @@ for (const l of LESSONS) if (P.done[l.id]) for (const id of l.cards.map((_, i) =
    die Zeit verteilt sich gleichmaessig auf die Themen des Pfades (bei vier Themen also je ein Viertel). */
 const POD_ON = /^echo-wiwi-/.test(CFG.key);
 const podLog = () => ((P.pod = P.pod || { log: [] }).log = P.pod.log || []);
-const podToday = () => podLog().filter(x => x.d === today()).reduce((a, x) => a + x.min, 0);
 const podTotal = () => podLog().reduce((a, x) => a + x.min, 0);
 const podTopics = () => D.ROADMAP.filter(m => (D.LESSONS[m.id] || []).length).length || 1;
 const podPerTopic = () => podTotal() / podTopics();
-function podAdd(min) {
-  min = Math.max(1, Math.min(600, Math.round(min)));
-  podLog().push({ d: today(), min });
-  const d = P.days[today()] || (P.days[today()] = { sec: 0, rev: 0 });
+function podAdd(min, tag = today()) {
+  podLog().push({ d: tag, min });
+  const d = P.days[tag] || (P.days[tag] = { sec: 0, rev: 0 });
   d.sec = (d.sec || 0) + min * 60; d.pod = (d.pod || 0) + min;
   save(); gainXP(CFG.xp, min);
-  return min;
 }
 function podUndo() {
   const l = podLog(); if (!l.length) return 0;
@@ -50,16 +47,10 @@ function podUndo() {
   if (d) { d.sec = Math.max(0, (d.sec || 0) - last.min * 60); d.pod = Math.max(0, (d.pod || 0) - last.min); }
   save(); return last.min;
 }
-function podCard() {
-  if (!POD_ON) return '';
-  const t = podToday(), tot = podTotal(), n = podTopics();
-  /* 23.12.2026, Julian: kleiner und ohne Schnellwahl — nur ein ordentliches Eingabefeld. */
-  return `<section class="card" style="gap:8px;padding:12px 14px">
-    <div class="row spread"><span class="small"><b>\u{1F3A7} Podcast</b> <span class="muted">z\u00e4hlt als Lernzeit, gleichm\u00e4\u00dfig auf ${n} Themen</span></span><span class="mono small muted">${t ? t + ' min heute' : tot ? hmPod(tot) + ' gesamt' : ''}</span></div>
-    <div class="row" style="gap:8px"><input class="input" type="number" inputmode="numeric" id="podmin" min="1" max="600" placeholder="Minuten" style="flex:1;min-width:0"><button class="btn" data-act="podadd">Eintragen</button>${tot ? '<button class="btn" data-act="podundo" aria-label="Letzten Eintrag zur\u00fccknehmen">\u21ba</button>' : ''}</div>
-  </section>`;
-}
-const hmPod = min => min >= 60 ? Math.floor(min / 60) + ' h ' + (min % 60 ? (min % 60) + ' min' : '') : min + ' min';
+/* 25.12.2026: Das Feld kommt gemeinsam für alle Module aus zeit.js (mit Tagesauswahl zum Nachtragen); hier bleibt nur das Speichern. */
+const PODMOD = CFG.key === 'echo-stbpfad' ? 'stb-pfad' : POD_ON ? CFG.key.slice(5) : '';
+if (PODMOD) { window.PODPFAD = { add: podAdd, undo: podUndo }; addEventListener('podcast', () => { if (!SS && !DR && !EX) render(); }); }
+const podCard = () => PODMOD && window.ZEIT ? ZEIT.podFeld([[PODMOD, CFG.short]], PODMOD) : '';
 
 /* ---------- cards ---------- */
 // context line for Eule cards (07.12.2026: "Was hemmt den Ablauf?" alone was ambiguous): path, lesson title, norms
@@ -903,9 +894,6 @@ app.addEventListener('click', e => {
     (P.exams || (P.exams = {}))[e.id] = [...((P.exams || {})[e.id] || []), { d: today(), pts, max }];
     EX.weak = weak; EX.phase = 'done'; act(); save(); gainXP(CFG.xp, Math.round(pts * 2) + 100); toast('+' + (Math.round(pts * 2) + 100) + ' XP'); render(); return;
   }
-  if (a === 'pod') { const m = podAdd(+b.dataset.v); toast(`\u{1F3A7} ${m} min eingetragen`); render(); return; }
-  if (a === 'podadd') { const el = document.getElementById('podmin'); const v = parseInt(el && el.value, 10) || 0; if (!v) { toast('Minuten eintragen'); return; } const m = podAdd(v); toast(`\u{1F3A7} ${m} min eingetragen`); render(); return; }
-  if (a === 'podundo') { const m = podUndo(); toast(m ? `${m} min zur\u00fcckgenommen` : 'Nichts einzutragen'); render(); return; }
   if (a === 'resetday') { if (!RESET) { RESET = true; render(); setTimeout(() => { RESET = false; if (!SS) render(); }, 4000); return; } RESET = false; const d = P.days[today()]; if (d) { d.sec = 0; save(); } toast('Zeit für heute auf 0:00'); render(); return; }
   if (a === 'home') { e.preventDefault(); SS = null; history.replaceState(null, '', location.pathname); save(); render(); return; }
   if (a === 'today') { startToday(); return; }

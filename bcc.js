@@ -93,7 +93,7 @@ const nachlesen = () => `<details class="card"${LESEN.includes(MODE) ? ' open' :
   <div class="chips" style="margin-top:10px">${LESEN.map(k => `<button class="chip${k === MODE ? ' on' : ''}" data-act="mode" data-k="${k}">${MODES[k].em} ${esc(MODES[k].t)}</button>`).join('')}</div></details>`;
 const footer = () => {
   const tot = Object.keys(MODES).reduce((a, k) => a + (B.n[k] || 0), 0);
-  return `${MODE === 'step' ? leiter() : ''}${nachlesen()}${caseBox()}${notes()}<section class="card" style="text-align:center"><span class="small muted">Insgesamt ${tot} Einheiten${Object.keys(MODES).filter(k => B.n[k]).length ? ' · ' + Object.keys(MODES).filter(k => B.n[k]).map(k => MODES[k].em + ' ' + B.n[k]).join(' · ') : ''}</span></section>`;
+  return `${MODE === 'step' ? leiter() : ''}${window.ZEIT ? ZEIT.podFeld([['bcc', 'Kalundborg']], 'bcc') : ''}${nachlesen()}${caseBox()}${notes()}<section class="card" style="text-align:center"><span class="small muted">Insgesamt ${tot} Einheiten${Object.keys(MODES).filter(k => B.n[k]).length ? ' · ' + Object.keys(MODES).filter(k => B.n[k]).map(k => MODES[k].em + ' ' + B.n[k]).join(' · ') : ''}</span></section>`;
 };
 const nextBtn = k => `<button class="btn sm" data-act="more" data-k="${k}">➕ Nächste Einheit</button>`;
 

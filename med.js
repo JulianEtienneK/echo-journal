@@ -569,6 +569,7 @@ function viewHome() {
     <button class="mode" data-act="soc-pick"><span>🦉</span><b>Sokrates</b><small>Ein Thema durchdenken</small></button>
     <a class="mode" href="./?xw=med"><span>🧩</span><b>Kreuzworträtsel</b><small>Kategorie Medizin</small></a>
   </div>
+  ${window.ZEIT ? ZEIT.podFeld([['medizin', 'Medizin']], 'medizin') : ''}
   <section class="card"><div class="row spread"><h3>Fortschritt nach System</h3><span class="small muted">Stufen 1–4</span></div>${sysRows}</section>
   <section class="card"><div class="row spread"><div style="display:grid"><b>Alle Stufen freischalten</b><span class="small muted">Sonst öffnet sich die nächste Stufe eines Organs, wenn du 70 % der aktuellen kannst.</span></div><button class="chip" aria-pressed="${M.all}" data-act="all">${M.all ? 'An' : 'Aus'}</button></div></section>`;
 }

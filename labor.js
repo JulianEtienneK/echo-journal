@@ -76,7 +76,7 @@ function list() {
   <section class="card flat"><span class="small muted">${dt ? dt + ' Thema' + (dt === 1 ? '' : 'en') + ' heute geschafft. Weiter, solange du magst.' : 'Such dir aus, womit du anfängst. Du kannst beliebig viele Themen hintereinander machen.'}</span></section>
   ${[1, 2, 3].map(s => { const xs = D.topics.filter(x => x.s === s); if (!xs.length) return '';
     return `<h2 style="margin:16px 4px 2px;font-size:17px">${esc(STAGE[s])}</h2>${xs.map(row).join('')}`; }).join('')}
-  ${askList()}${plan()}${overview()}`;
+  ${window.ZEIT ? ZEIT.podFeld([['labor', 'Kardiologie']], 'labor') : ''}${askList()}${plan()}${overview()}`;
 }
 
 function render() {

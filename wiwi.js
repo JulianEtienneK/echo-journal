@@ -81,6 +81,7 @@ function view() {
       <details><summary class="small muted">Zeit nachtragen</summary><div class="row" style="gap:8px;margin-top:8px"><select id="nr">${SRC.map(x => `<option value="${x.nr}" ${x.nr === sel ? 'selected' : ''}>${x.label}</option>`).join('')}</select><input type="number" id="addmin" min="1" max="600" placeholder="Min." style="max-width:90px"><button class="btn" data-act="add">Eintragen</button></div></details>
     </div>
     <span class="small muted">Zählt Pfade und Timer zusammen. Der StB-Pfad zählt nicht dazu.</span></section>
+  ${window.ZEIT ? ZEIT.podFeld(WIWI.MODS.map(m => ['wiwi-' + m.nr, m.nr + ' ' + m.t]), ZEIT.podLetztes()) : ''}
   ${planCard()}
   <h3 style="margin:8px 4px 0">Module</h3>
   ${WIWI.MODS.map(modCard).join('')}
@@ -90,6 +91,7 @@ function view() {
     <span>Alle Lektionen geben doppelte XP.</span></div></details>`;
 }
 function render() { app.innerHTML = view(); }
+addEventListener('podcast', render);
 app.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act;
   if (a === 'start') { if (F.run) stopRun(); sel = b.dataset.v; LS.set('echo-wiwi-last', sel); F.run = { start: Date.now(), nr: sel }; saveF(); render(); }
