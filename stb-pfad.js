@@ -252,7 +252,9 @@ const phase = (n, cur) => `<div class="phase">${Array.from({ length: n }, (_, i)
 const rateBtns = () => `<div class="rate"><button class="btn" data-act="rate" data-v="0">Nicht gewusst</button><button class="btn" data-act="rate" data-v="1">Mit Mühe</button><button class="btn primary" data-act="rate" data-v="2">Gewusst</button></div>`;
 
 /* ---------- session state (memory only) ---------- */
-let SS = null;
+let SS = null, BACK = '', FELD = {};
+/* Nach dem Fragefenster nur neu zeichnen, wenn gerade keine Runde läuft: sonst wäre die angefangene Antwort weg. */
+const nachFrage = () => { if (!SS && !DR && !EX) render(); };
 function startToday() {
   const due = interleave(dueIds()).slice(0, 40);
   SS = { kind: 'today', queue: due.map(id => ({ id })), total: due.length, i: 0, shown: false, conf: null, typed: '', xp: 0 };
@@ -630,11 +632,11 @@ function askClick(e) {
   if (e.target.id === 'askov') { ASK = null; askDraw(); return; }
   const b = e.target.closest("[data-q]"); if (!b) return; const k = b.dataset.q;
   const ta = document.getElementById('askin'), text = ta ? ta.value.trim() : '';
-  if (k === 'close') { ASK = null; askDraw(); render(); }
+  if (k === 'close') { ASK = null; askDraw(); nachFrage(); }
   else if (k === 'send') { if (text && !ASK.busy) { if (ta) ta.value = ''; ASK.draft = ''; askSend(text); } }
   else if (k === 'deep') { if (!ASK.busy) askSend(WHY); }
   else if (k === 'retry') { const t = ASK.retry; ASK.retry = null; if (t && !ASK.busy) askSend(t); }
-  else if (k === 'note') { if (!text) return; P.qa.push({ d: today(), lid: ASK.lid, q: text, a: '' }); save(); toast('Frage notiert'); ASK = null; askDraw(); render(); }
+  else if (k === 'note') { if (!text) return; P.qa.push({ d: today(), lid: ASK.lid, q: text, a: '' }); save(); toast('Frage notiert'); ASK = null; askDraw(); nachFrage(); }
   else if (k === 'mic') dictate('de-DE', t => { const el = document.getElementById('askin'); if (el) el.value = (el.value ? el.value + ' ' : '') + t; });
   else if (k === 'card2') { // die KI hat keinen Kartenvorschlag mitgeliefert: aus Frage und Antwort selbst eine machen
     const lastQ = [...ASK.msgs].reverse().find(m => m.role === 'user'), lastA = [...ASK.msgs].reverse().find(m => m.role === 'assistant');
@@ -649,7 +651,7 @@ function askClick(e) {
     P.qcards[id] = { q: text.slice(0, 200), a: ans, d: today() }; P.cards[id] = { b: 0, due: addDays(1), n: 0, lapses: 0, last: today() };
     P.qa.push({ d: today(), lid: ASK.lid, q: text, a: ans }); save(); gainXP(CFG.xp + '-frage', 10);
     window.EULE && EULE.push({ src: CFG.src, q: text, a: ans, ctx: ASK.lid ? ctxOf(ASK.lid) : '' });
-    ASK.draft = ''; ASK.draftA = ''; toast('Karte angelegt, zum ersten Mal morgen'); ASK = null; askDraw(); render(); return;
+    ASK.draft = ''; ASK.draftA = ''; toast('Karte angelegt, zum ersten Mal morgen'); ASK = null; askDraw(); nachFrage(); return;
   }
   else if (k === 'card' && (ASK.cards || []).length) {
     const i = +(b.dataset.i || 0), c = ASK.cards[i]; if (!c) return;
@@ -674,7 +676,7 @@ function viewPapa() {
       <button class="link small" data-act="papa-edit" data-id="${x.id}" style="background:none;border:0;cursor:pointer;font:inherit;color:var(--muted);justify-self:start">Antwort ändern</button>`
       : `<textarea id="pa-${x.id}" rows="3" class="input" placeholder="Was Papa gesagt hat — in deinen Worten, kurz"></textarea>
       <button class="btn sm" data-act="papa-ans" data-id="${x.id}">Antwort speichern</button>`}</div>`;
-  return `<div class="topbar"><a class="link" href="#" data-act="home">← ${esc(CFG.short)}</a><button class="link" data-act="ask" style="background:none;border:0;cursor:pointer;font:inherit;color:var(--calm)">❓ Frage</button></div>
+  return `<div class="topbar">${BACK ? `<a class="link" href="${BACK}"><b>← Weiterlernen</b></a>` : `<a class="link" href="#" data-act="home">← ${esc(CFG.short)}</a>`}<button class="link" data-act="ask" style="background:none;border:0;cursor:pointer;font:inherit;color:var(--calm)">❓ Frage</button></div>
   <header class="stack" style="gap:4px"><h1>📓 Fragen für Papa</h1><span class="small muted">Was beim Lernen offen bleibt, landet hier. Nach dem Gespräch die Antwort eintragen — daraus wird auf Wunsch eine Karteikarte, gekennzeichnet mit 👔.</span></header>
   <section class="card"><span class="eyebrow">Neue Frage</span>
     <textarea class="input" id="papa-new" rows="3" placeholder="z. B. Wann lohnt sich die Option zur Körperschaftsteuer nach § 1a KStG in der Praxis?"></textarea>
@@ -982,7 +984,18 @@ app.addEventListener('keydown', e => {
   if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
   const btn = app.querySelector('[data-act="check"], [data-act="navcheck"], [data-act="drillcheck"], [data-act="conf"][data-v="sure"]'); if (btn) { e.preventDefault(); btn.click(); }
 });
-window.addEventListener('hashchange', () => { if (!/^#(heute|fall|boss(-\w+)?)$/.test(location.hash) && !location.hash.startsWith('#l-')) SS = null; if (!location.hash.startsWith('#rechnen-')) DR = null; if (!location.hash.startsWith('#klausur-')) { if (EX && EX.phase === 'write') collectExam(); EX = null; } render(); });
+/* 25.12.2026, Julian: Nach einer Frage fingen Uhr und Kartenstapel von vorn an. Der Weg zu „Für Papa“ verwarf die laufende Runde.
+   Jetzt bleibt sie samt getippter Felder stehen, bis man zurückkommt. */
+window.addEventListener('hashchange', e => {
+  const alt = '#' + ((e.oldURL || '').split('#')[1] || '');
+  if (/^#(papa|fragen)$/.test(location.hash) && (SS || DR || EX)) {
+    if (!/^#(papa|fragen)$/.test(alt)) { BACK = alt; if (EX && EX.phase === 'write') collectExam(); FELD = {}; app.querySelectorAll('input[id], textarea[id]').forEach(f => { FELD[f.id] = f.value; }); }
+    render(); return;
+  }
+  const wieder = BACK && location.hash === BACK ? FELD : null; BACK = ''; FELD = {};
+  if (!/^#(heute|fall|boss(-\w+)?)$/.test(location.hash) && !location.hash.startsWith('#l-')) SS = null; if (!location.hash.startsWith('#rechnen-')) DR = null; if (!location.hash.startsWith('#klausur-')) { if (EX && EX.phase === 'write') collectExam(); EX = null; } render();
+  if (wieder) for (const [id, v] of Object.entries(wieder)) { const f = document.getElementById(id); if (f && v && !f.value) f.value = v; }
+});
 { const before = JSON.stringify(P.meta || null); const P0 = P.updated; save(); if (before === JSON.stringify(P.meta)) { P.updated = P0; LS.set(CFG.key, P); } }
 render();
 window.STB_TEST = { P, checkNorm, rate, interleave, LESSONS, track, knowStats };
