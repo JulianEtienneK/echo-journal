@@ -1,5 +1,6 @@
 /* Echo · Biochemie-Auffrischung (25.12.2026, Julian: „eher eine BC-Auffrischung mit gelegentlichem Bezug zu Projekten
-   als ein Auswendiglernen der Projekte"). Themenauswahl nach dem, was in BC1 und BC2 geprüft wurde; alle Texte und Aufgaben
+   als ein Auswendiglernen der Projekte"). Themenauswahl nach dem, was in BC1 und BC2 geprüft wurde, danach mit
+   dem Vorlesungsstoff abgeglichen und ergänzt (e9, e10, k9, m4, m5, g7–g9, Kapitel „Vertiefung“); alle Texte und Aufgaben
    sind selbst formuliert, nichts ist aus Klausuren oder Skripten übernommen (öffentliches Repo).
    Schritt = [Titel, Häppchen, Frage, Kurzfassung]; x = Aufgabe auf Klausurniveau [Frage, Lösung];
    pj = Projektbezug, nur wo er sich wirklich anbietet. */
@@ -104,6 +105,21 @@ window.BCCBC = [
   x: ['Warum reguliert eine Zelle bevorzugt den ersten festlegenden Schritt?', 'So entstehen keine nutzlosen Zwischenprodukte, und kein Kohlenstoff wird verschwendet.'],
   pj: 'Industriestämme schalten Feedbackhemmung gezielt ab, damit Aminosäuren im Überschuss entstehen.',
   sum: 'Proenzyme werden irreversibel durch Schnitt aktiv, Allosterie und Phosphorylierung schalten umkehrbar. Endprodukte hemmen oft den ersten festlegenden Schritt.', en: 'Overproducing strains are often just strains with broken feedback inhibition.' },
+{ id: 'e9', b: 'Energie & Enzyme', em: '⏱', t: 'Enzymaktivität messen', st: [
+  ['Einheiten', '1 Unit setzt 1 µmol Substrat pro Minute um. 1 Katal setzt 1 mol pro Sekunde um, das sind 60 Millionen Units. Spezifische Aktivität heißt Units pro mg Protein.', 'Was ist eine Unit, was die spezifische Aktivität?', '1 µmol pro Minute. Units pro mg Protein.'],
+  ['Reinheit', 'Beim Reinigen sinkt die Gesamtaktivität, weil etwas verloren geht. Die spezifische Aktivität steigt, weil Fremdprotein verschwindet. Bleibt sie konstant, ist das Enzym rein.', 'Woran erkennst du, dass die Reinigung gelingt?', 'Die spezifische Aktivität steigt.'],
+  ['pH und Wärme', 'Der pH bestimmt, ob die Reste im aktiven Zentrum richtig geladen sind. Wärme beschleunigt zuerst und entfaltet dann. Das Optimum ist deshalb ein Kompromiss und hängt von der Messdauer ab.', 'Warum gibt es ein Temperaturoptimum?', 'Schnellere Reaktion gegen beginnende Entfaltung.'],
+  ['Isoenzyme', 'Isoenzyme machen dieselbe Reaktion, haben aber andere Sequenz und Kinetik. Hexokinase hat ein kleines KM und arbeitet immer. Glucokinase der Leber hat ein großes und arbeitet erst bei viel Glucose.', 'Was unterscheidet Hexokinase und Glucokinase?', 'KM klein und immer aktiv, gegen KM groß und nur bei viel Glucose.']],
+  x: ['0,1 ml Enzym in 1 ml Ansatz: ΔA₃₄₀ = 0,0622 pro Minute, d = 1 cm. Units pro ml Enzym?', '0,0622/6,22 = 0,01 mM pro Minute. In 1 ml sind das 0,01 µmol pro Minute, also 0,01 U. Bezogen auf 0,1 ml: 0,1 U/ml.'],
+  pj: 'Bei Industrieenzymen zahlt man für Units, nicht für Gramm. Die Aktivität pro Gramm entscheidet über die Kosten.',
+  sum: '1 U = 1 µmol pro Minute. Beim Reinigen steigt die spezifische Aktivität. pH und Wärme verändern Ladung und Faltung. Isoenzyme: gleiche Reaktion, andere Kinetik.', en: 'Specific activity tells you how pure your enzyme is.' },
+{ id: 'e10', b: 'Energie & Enzyme', em: '💊', t: 'Penicillin: ein Enzym blockieren', st: [
+  ['Ziel', 'Bakterien vernetzen ihre Zellwand aus Peptidoglykan. Das Enzym Transpeptidase knüpft die Querbrücken und greift dafür zwei D-Alanin-Reste an.', 'Was macht die Transpeptidase?', 'Sie vernetzt die Peptidoglykan-Stränge.'],
+  ['Trick', 'Penicillin sieht dem D-Ala-D-Ala-Ende ähnlich. Sein gespannter β-Lactam-Ring öffnet sich und bindet kovalent an ein Serin im aktiven Zentrum. Das Enzym bleibt blockiert.', 'Warum ist die Hemmung irreversibel?', 'Der geöffnete Ring hängt kovalent am Serin.'],
+  ['Warum wir es vertragen', 'Menschliche Zellen haben keine Peptidoglykan-Wand. Am besten wirkt Penicillin auf wachsende Bakterien, denn nur sie bauen gerade Wand. Ohne Wand platzen sie durch den osmotischen Druck.', 'Warum trifft Penicillin vor allem wachsende Bakterien?', 'Nur sie bauen gerade Zellwand.'],
+  ['Resistenz', 'β-Lactamasen spalten den Ring mit Wasser. Dagegen gibt man einen Hemmstoff wie Clavulansäure dazu. MRSA hat eine veränderte Transpeptidase, die Penicilline kaum noch bindet.', 'Zwei Wege zur Resistenz?', 'Ring spalten (β-Lactamase) oder Ziel verändern (MRSA).']],
+  x: ['In hypertonem Medium überleben Bakterien trotz Penicillin. Warum?', 'Der Druckunterschied fehlt, sie platzen auch ohne feste Wand nicht.'],
+  sum: 'Penicillin ahmt D-Ala-D-Ala nach und blockiert die Transpeptidase kovalent. Betroffen sind wachsende Bakterien. Resistenz: β-Lactamase oder verändertes Ziel.', en: 'Penicillin is a suicide substrate: the enzyme destroys itself by using it.' },
 { id: 'e8', b: 'Energie & Enzyme', em: '🩹', t: 'Blutgerinnung als Kaskade', st: [
   ['Zwei Wege', 'Extrinsisch startet durch Gewebefaktor bei Verletzung, intrinsisch durch Kontaktflächen. Beide treffen sich bei Faktor X.', 'Wo treffen sich die beiden Wege?', 'Bei Faktor X.'],
   ['Prothrombinase', 'Faktor Xa, Va, Calcium und Phospholipide bilden einen Komplex. Er macht aus Prothrombin Thrombin.', 'Woraus besteht der Prothrombinase-Komplex?', 'Xa, Va, Calcium und Phospholipide.'],
@@ -172,6 +188,14 @@ window.BCCBC = [
   x: ['Warum bekommen Menschen mit G6PD-Mangel nach Fava-Bohnen Hämolyse?', 'Erythrozyten machen NADPH nur über diesen Weg. Ohne NADPH wird Glutathion nicht regeneriert, Oxidantien zerstören die Zelle.'],
   pj: 'Auch in Produktionsstämmen ist NADPH oft der Engpass, etwa bei Fetten und Aminosäuren.',
   sum: 'Oxidativer Teil: 2 NADPH, unumkehrbar, G6PD regelt. Nichtoxidativer Teil: Pentosen und Glykolyse ineinander umwandelbar. Bedarf entscheidet: Ribose oder NADPH.', en: 'NADH is for burning, NADPH is for building.' },
+{ id: 'k9', b: 'Kohlenhydrate', em: '🧷', t: 'Zucker an Proteinen und Lipiden', st: [
+  ['Glykierung', 'Glucose reagiert ohne Enzym mit Aminogruppen. Am N-Terminus der β-Kette von Hämoglobin entsteht so HbA1c. Es zeigt den mittleren Blutzucker der letzten zwei bis drei Monate.', 'Warum zeigt HbA1c Monate an und nicht den heutigen Wert?', 'Erythrozyten leben rund 120 Tage und sammeln die Glucose an.'],
+  ['Reduktion und Oxidation', 'Wird die Aldehydgruppe reduziert, entsteht ein Zuckeralkohol: aus Glucose Sorbit. Wird sie oxidiert, entsteht Gluconsäure. Auf dieser Oxidation beruht die Fehling-Probe.', 'Was entsteht aus Glucose durch Reduktion, was durch Oxidation?', 'Sorbit, Gluconsäure.'],
+  ['Drei Gruppen', 'Glykoprotein: viel Protein, wenig Zucker. Proteoglykan: wenig Protein, lange geladene Zuckerketten, die Wasser binden, etwa im Knorpel. Glykolipid: Zucker auf einem Membranlipid.', 'Glykoprotein oder Proteoglykan: Wo überwiegt der Zucker?', 'Beim Proteoglykan.'],
+  ['Blutgruppen', 'Alle tragen dieselbe Grundkette H. Gruppe A hängt N-Acetylgalactosamin an, Gruppe B Galactose. Bei 0 ist die Transferase defekt, es bleibt bei H.', 'Welcher Zucker macht A, welcher B?', 'A: N-Acetylgalactosamin. B: Galactose.']],
+  x: ['Ein Patient hat verkürzt lebende Erythrozyten. Was passiert mit dem HbA1c?', 'Es ist falsch niedrig, weil die Zellen weniger Zeit hatten, Glucose zu binden.'],
+  pj: 'Die Maillard-Reaktion beim Braten beginnt genauso: Zucker plus Aminogruppe. Sie gibt Fleischersatz Farbe und Aroma.',
+  sum: 'Glykierung geht ohne Enzym, HbA1c zeigt Monate. Reduktion gibt Sorbit, Oxidation Gluconsäure. Proteoglykane bestehen vor allem aus Zucker. A und B unterscheiden sich in einem Zucker.', en: 'Glycation happens by chance, glycosylation by enzyme.' },
 /* ---------- Zentraler Stoffwechsel ---------- */
 { id: 'z1', b: 'Citratzyklus & Atmung', em: '🚪', t: 'Pyruvatdehydrogenase', st: [
   ['Reaktion', 'Pyruvat + CoA + NAD⁺ → Acetyl-CoA + CO₂ + NADH. Der Schritt ist unumkehrbar. Darum führt vom Acetyl-CoA kein Weg zurück zu Pyruvat.', 'Was entsteht aus Pyruvat?', 'Acetyl-CoA, CO₂ und NADH, unumkehrbar.'],
@@ -225,6 +249,14 @@ window.BCCBC = [
   ['ABC-Transporter', 'Zwei Membran- und zwei ATP-bindende Domänen. ATP-Bindung klappt den Transporter um, Hydrolyse setzt ihn zurück. Beispiele: CFTR und MDR1, das Krebsmittel aus Zellen pumpt.', 'Wie arbeitet ein ABC-Transporter?', 'ATP-Bindung klappt um, Hydrolyse setzt zurück.']],
   x: ['Herzglykoside hemmen Na⁺/K⁺-ATPase. Warum schlägt das Herz kräftiger?', 'Na⁺ innen steigt, der Na⁺/Ca²⁺-Austauscher schafft weniger Ca²⁺ hinaus. Mehr Ca²⁺ bleibt für die Kontraktion.'],
   sum: 'Ungesättigte Fettsäuren machen Membranen flüssig, Cholesterin puffert. Primär aktiv nutzt ATP, sekundär einen Gradienten. Na⁺/K⁺: 3 raus, 2 rein. SERCA: 2 Ca²⁺.', en: 'The sodium gradient is a battery that many transporters share.' },
+{ id: 'm4', b: 'Membran & Transport', em: '🫧', t: 'Membranlipide', st: [
+  ['Bauplan', 'Glycerophospholipid: Glycerin, zwei Fettsäuren, Phosphat und eine Kopfgruppe. In der Mitte sitzt meist eine ungesättigte Fettsäure. Ihr Knick hält die Membran flüssig.', 'Woraus besteht ein Glycerophospholipid?', 'Glycerin, zwei Fettsäuren, Phosphat, Kopfgruppe.'],
+  ['Köpfe und Ladung', 'Phosphatidylcholin und -ethanolamin sind bei pH 7 insgesamt neutral. Phosphatidylserin und -inositol sind negativ. Serin liegt innen. Erscheint es außen, ist das ein Signal für Apoptose.', 'Welche Köpfe sind negativ, und was heißt Serin außen?', 'Serin und Inositol. Die Zelle stirbt durch Apoptose.'],
+  ['Sphingolipide', 'Hier ist das Grundgerüst Sphingosin statt Glycerin. Mit einer Fettsäure heißt es Ceramid. Mit Phosphocholin wird es Sphingomyelin, mit Zucker Cerebrosid oder Gangliosid.', 'Was ist Ceramid, und was wird daraus?', 'Sphingosin plus Fettsäure. Sphingomyelin oder Glykolipide.'],
+  ['Besondere Lipide', 'Cardiolipin hat zwei Phosphate und vier Fettsäuren und sitzt in der inneren Mitochondrienmembran. Aus PIP₂ entstehen die Botenstoffe IP₃ und DAG.', 'Wo sitzt Cardiolipin, und was liefert PIP₂?', 'Innere Mitochondrienmembran. IP₃ und DAG.']],
+  x: ['Beim Morbus Gaucher fehlt die Glucocerebrosidase. Was staut sich, und warum hilft Enzymersatz?', 'Glucocerebrosid staut sich in den Lysosomen von Makrophagen. Zugeführtes Enzym wird aufgenommen und gelangt genau dorthin.'],
+  pj: 'Phospholipide wie Lecithin sind Emulgatoren. In Fleischersatz halten sie Fett und Wasser zusammen.',
+  sum: 'Glycerophospholipide tragen Phosphat und Kopf, Sphingolipide bauen auf Ceramid auf. Serin außen heißt Apoptose. Cardiolipin sitzt im Mitochondrium, PIP₂ liefert Botenstoffe.', en: 'Lipids are not just walls, they are signals too.' },
 { id: 'm2', b: 'Membran & Transport', em: '⚡', t: 'Potenziale und Kanäle', st: [
   ['Ruhepotenzial', 'Etwa −70 mV. K⁺ strömt durch offene Kanäle hinaus, bis Spannung und Konzentration sich ausgleichen. Die Pumpe hält die Gradienten aufrecht.', 'Wodurch entsteht das Ruhepotenzial vor allem?', 'Durch ausströmendes K⁺ über offene Kanäle.'],
   ['Aktionspotenzial', 'Schwelle erreicht, Na⁺-Kanäle öffnen, Spannung springt auf etwa +30 bis +40 mV. Dann inaktivieren sie, K⁺-Kanäle öffnen und stellen zurück.', 'Welche Ionen machen Anstieg und Abfall?', 'Na⁺ hinein, K⁺ hinaus.'],
@@ -232,6 +264,13 @@ window.BCCBC = [
   ['Selektivität', 'Im K⁺-Kanal ersetzen Carbonylgruppen genau die Wasserhülle von K⁺. Na⁺ ist zu klein und passt energetisch nicht. Aquaporine lassen Wasser, aber keine Protonen durch.', 'Warum lässt der K⁺-Kanal kein Na⁺ durch?', 'Na⁺ ist zu klein, die Carbonyle ersetzen seine Hülle nicht.']],
   x: ['Energie, um 1 mol Na⁺ hinauszupumpen: innen 12, außen 145 mM, −60 mV, 37 °C?', 'RT·ln(145/12) ≈ 6,4 plus F·0,06 ≈ 5,8, zusammen rund 12 kJ/mol.'],
   sum: 'Ruhe: K⁺ dominiert, −70 mV. Aktionspotenzial: Na⁺ hinein, dann K⁺ hinaus. S4 fühlt die Spannung, ein Pfropf inaktiviert. Selektivität entsteht durch passgenaue Carbonyle.', en: 'Selectivity comes from replacing the water shell exactly.' },
+{ id: 'm5', b: 'Membran & Transport', em: '🧮', t: 'Transport berechnen', st: [
+  ['Zwei Kräfte', 'Auf ein Ion wirken Konzentration und Spannung: ΔG = RT ln(c innen/c außen) + zFΔV. Das gilt für den Weg nach innen. Negativ heißt, es strömt von allein hinein.', 'Welche zwei Terme hat die Gleichung?', 'Konzentrationsterm und Spannungsterm.'],
+  ['Nernst', 'Bei ΔG = 0 heben sich beide auf. Für ein einwertiges Kation bei 37 °C gilt: V = 61 mV · log(c außen/c innen). Für K⁺ mit 5 außen und 140 innen kommt etwa −89 mV heraus.', 'Was ist das Nernst-Potenzial?', 'Die Spannung, bei der ein Ion nicht mehr netto fließt.'],
+  ['Darm', 'SGLT1 zieht mit 2 Na⁺ eine Glucose in die Darmzelle. Auf der Blutseite geht sie passiv über GLUT2 hinaus. Kurze Peptide kommen zusammen mit Protonen herein, über PEPT1.', 'Wie kommt Glucose vom Darm ins Blut?', 'SGLT1 mit Na⁺ hinein, GLUT2 passiv hinaus.'],
+  ['CFTR und Ionophore', 'CFTR gehört zu den ABC-Proteinen, ist aber ein Chloridkanal. PKA schaltet ihn frei, ATP öffnet ihn. Defekt macht er Mukoviszidose. Ionophore wie Valinomycin tragen Ionen durch Membranen.', 'Was braucht CFTR zum Öffnen?', 'Phosphorylierung durch PKA und gebundenes ATP.']],
+  x: ['Warum hilft bei Durchfall eine Lösung aus Salz und Zucker besser als Wasser?', 'Glucose und Na⁺ werden über SGLT1 gemeinsam aufgenommen, Wasser folgt osmotisch.'],
+  sum: 'Konzentration und Spannung ergeben ΔG. Nernst ist die Spannung ohne Nettofluss, für K⁺ rund −89 mV. SGLT1 nutzt Na⁺, PEPT1 Protonen. CFTR braucht PKA und ATP.', en: 'Sugar and salt travel together, and water follows.' },
 { id: 'm3', b: 'Membran & Transport', em: '📦', t: 'Sekretion und Glykosylierung', st: [
   ['Signalsequenz', 'Eine hydrophobe Sequenz am N-Terminus wird vom SRP erkannt, sobald sie aus dem Ribosom kommt. SRP bringt das Ribosom zum ER, das Protein wandert während der Synthese hinein.', 'Was macht das SRP?', 'Es erkennt die Signalsequenz und bringt das Ribosom zum ER.'],
   ['N und O', 'N-Glykosylierung: fertiger Zuckerblock im ER an Asparagin, Motiv Asn-X-Ser/Thr. O-Glykosylierung: einzeln im Golgi an Serin oder Threonin.', 'Unterschied N- und O-Glykosylierung?', 'N: Block im ER an Asn. O: einzeln im Golgi an Ser/Thr.'],
@@ -288,6 +327,14 @@ window.BCCBC = [
   ['Thymin statt Uracil', 'Cytosin wird spontan zu Uracil desaminiert. Weil DNA normal Thymin nutzt, erkennt die Reparatur jedes Uracil als Fehler. Verpackt ist DNA um Histon-Oktamere.', 'Warum hat DNA Thymin statt Uracil?', 'Damit desaminiertes Cytosin als Fehler auffällt.']],
   x: ['Warum steigt die Absorption bei 260 nm beim Schmelzen?', 'Hyperchromer Effekt: Entstapelte Basen absorbieren mehr. Daran liest man die Schmelztemperatur ab.'],
   sum: 'Basenstapelung stabilisiert, G–C hat drei H-Brücken. B-Form ist normal, A-Form bei RNA. Faktoren lesen die große Furche. Thymin macht Uracil als Schaden erkennbar.', en: 'Proteins read DNA through the major groove.' },
+{ id: 'g9', b: 'Gene & Proteine bauen', em: '🧶', t: 'Chromatin und Epigenetik', st: [
+  ['Nukleosom', 'Rund 146 Basenpaare laufen in etwa 1,65 linksgängigen Windungen um acht Histone: je zwei H2A, H2B, H3 und H4. H1 sitzt außen und klammert die DNA fest.', 'Woraus besteht der Histonkern?', 'Je zwei H2A, H2B, H3 und H4.'],
+  ['Warum es hält', 'Histone sind reich an Lysin und Arginin und damit positiv. Sie binden das negative Rückgrat der DNA, weitgehend unabhängig von der Basenfolge.', 'Warum binden Histone fast jede DNA?', 'Positive Reste binden das negative Rückgrat.'],
+  ['Acetylierung', 'Acetylgruppen nehmen Lysin die positive Ladung. Das Chromatin lockert sich und Gene werden lesbar. HAT hängt an, HDAC nimmt ab. Methylierung von Histonen kann je nach Stelle an- oder abschalten.', 'Was bewirkt Histon-Acetylierung?', 'Weniger Ladung, lockeres Chromatin, mehr Transkription.'],
+  ['DNA-Methylierung', 'Methylgruppen sitzen am C5 von Cytosin in CG-Folgen, übertragen von SAM. Im Promotor schalten sie das Gen meist stumm. CpG-Inseln an aktiven Genen bleiben meist frei.', 'Wo wird DNA methyliert, mit welcher Folge?', 'Cytosin in CG-Folgen. Im Promotor wird das Gen still.']],
+  x: ['Warum sind CG-Folgen im Genom seltener als erwartet?', 'Methyliertes Cytosin wird durch Desaminierung zu Thymin. Das fällt schlechter auf als Uracil, so gingen viele CG verloren.'],
+  pj: 'SAM hängt an Folat und B12. Hier treffen sich Ernährung und Genregulation.',
+  sum: '146 Basenpaare um acht Histone, H1 klammert. Acetylierung lockert und aktiviert, DNA-Methylierung im Promotor schaltet stumm. SAM liefert die Methylgruppe.', en: 'Epigenetics changes the reading, not the text.' },
 { id: 'g2', b: 'Gene & Proteine bauen', em: '🪞', t: 'Replikation und Reparatur', st: [
   ['Gabel', 'Helikase öffnet, SSB hält die Stränge offen, Topoisomerase löst Verdrillung, Primase setzt RNA-Primer. Polymerase baut nur von 5′ nach 3′.', 'Aufgaben von Helikase, SSB, Primase?', 'Öffnen, offen halten, RNA-Primer setzen.'],
   ['Zwei Stränge', 'Der Leitstrang entsteht am Stück, der Folgestrang in Okazaki-Fragmenten. In E. coli ersetzt Polymerase I die Primer, Ligase schließt die Lücken.', 'Warum gibt es Okazaki-Fragmente?', 'Polymerase baut nur 5′→3′, der Folgestrang läuft andersherum.'],
@@ -303,6 +350,22 @@ window.BCCBC = [
   x: ['Bakterien wachsen auf Glucose plus Lactose. Wie sieht die Kurve aus?', 'Diauxie: erst Glucose, dann eine Pause zum Bau der Lac-Enzyme, dann Wachstum auf Lactose.'],
   pj: 'Genau so trennt man Wachsen und Produzieren: Glucose aufbrauchen, dann induzieren.',
   sum: 'Repressor blockiert, Allolactose oder IPTG löst ihn. CAP-cAMP verstärkt bei Glucosemangel. Eukaryotische mRNA bekommt Kappe, Poly-A und wird gespleißt.', en: 'Lactose removes the brake; low glucose presses the gas.' },
+{ id: 'g7', b: 'Gene & Proteine bauen', em: '✂️', t: 'Spleißen und mRNA-Reifung', st: [
+  ['Kappe und Schwanz', 'Die Kappe ist ein 7-Methylguanosin, über eine 5′-5′-Triphosphatbrücke verknüpft. Der Poly-A-Schwanz steht nicht im Gen, er wird nach einem Schnitt angehängt. Beide schützen und helfen beim Start der Translation.', 'Was ist an der Kappe chemisch ungewöhnlich?', 'Die 5′-5′-Verknüpfung.'],
+  ['Spleißstellen', 'Introns beginnen fast immer mit GU und enden mit AG. Im Inneren liegt ein Adenosin als Verzweigungspunkt. Ein Fehler um eine Base verschiebt das Leseraster.', 'Womit beginnt und endet ein Intron?', 'GU am Anfang, AG am Ende.'],
+  ['Zwei Schritte', 'Die 2′-OH-Gruppe des Adenosins greift den Anfang des Introns an, es entsteht ein Lasso. Dann greift das freie Ende von Exon 1 das Exon 2 an. Es sind zwei Umesterungen, die Zahl der Bindungen bleibt gleich.', 'Welche Reaktion läuft zweimal ab?', 'Eine Umesterung.'],
+  ['Spleißosom', 'U1 erkennt den Anfang des Introns, U2 den Verzweigungspunkt. U4, U5 und U6 kommen dazu. U2 und U6 bilden das katalytische Zentrum aus RNA. Alternatives Spleißen macht aus einem Gen mehrere Proteine.', 'Was erkennen U1 und U2?', 'U1 den Intronanfang, U2 den Verzweigungspunkt.']],
+  x: ['Eine Mutation macht aus dem GU am Intronanfang ein AU. Was kann passieren?', 'U1 bindet schlecht. Das Intron bleibt drin oder ein Exon wird übersprungen, oft mit verschobenem Leseraster.'],
+  pj: 'Bakterien spleißen nicht. Für E. coli nimmt man deshalb cDNA oder ein synthetisches Gen ohne Introns.',
+  sum: 'Kappe und Poly-A schützen die mRNA. Introns laufen von GU bis AG. Zwei Umesterungen entfernen sie als Lasso, katalysiert von RNA im Spleißosom.', en: 'The cell edits its messages before reading them.' },
+{ id: 'g8', b: 'Gene & Proteine bauen', em: '🔡', t: 'Genetischer Code und Wobble', st: [
+  ['Grundregeln', 'Drei Basen codieren eine Aminosäure, ohne Lücken und ohne Überlappung. Von 64 Codons stehen 61 für Aminosäuren. UAA, UAG und UGA sind Stopps. AUG ist Start und Methionin.', 'Wie viele Codons codieren Aminosäuren, welche stoppen?', '61. UAA, UAG, UGA.'],
+  ['Degeneration', 'Die meisten Aminosäuren haben mehrere Codons, Leu, Ser und Arg je sechs. Nur Met und Trp haben eins. Synonyme unterscheiden sich meist in der dritten Base, darum bleiben viele Mutationen stumm.', 'Welche Aminosäuren haben nur ein Codon?', 'Met und Trp.'],
+  ['Entschlüsselt', 'Nirenberg und Matthaei gaben künstliche RNA nur aus U in einen Zellextrakt. Es entstand eine Kette nur aus Phenylalanin. Also steht UUU für Phe.', 'Was bewies das Poly-U-Experiment?', 'UUU codiert Phenylalanin.'],
+  ['Wobble', 'Die ersten zwei Basen des Codons paaren streng, die dritte locker. Inosin im Anticodon passt zu U, C und A. Darum reichen weniger als 61 tRNAs.', 'Mit welchen Basen paart Inosin?', 'Mit U, C und A.']],
+  x: ['Aus dem Codon UGG wird UGA. Welche Mutation ist das, und was folgt?', 'Nonsense-Mutation: Trp wird zum Stopp, das Protein bricht zu früh ab.'],
+  pj: 'Codon-Optimierung nutzt die Degeneration: gleiches Protein, aber Codons, die der Wirt gern liest.',
+  sum: '61 Codons für Aminosäuren, drei Stopps. Der Code ist degeneriert, meist in der dritten Base. Wobble spart tRNAs, Inosin paart mit U, C und A.', en: 'The third base is where the code forgives.' },
 { id: 'g4', b: 'Gene & Proteine bauen', em: '🏭', t: 'Translation und Antibiotika', st: [
   ['Beladen', 'Aminoacyl-tRNA-Synthetasen verknüpfen Aminosäure und passende tRNA über einen Ester. Das kostet zwei energiereiche Bindungen. Hier entscheidet sich die Genauigkeit des Codes.', 'Welche Bindung, welche Kosten?', 'Ester, zwei energiereiche Bindungen.'],
   ['Start', 'Bakterien: Shine-Dalgarno-Sequenz bindet an 16S-rRNA, Start mit Formylmethionin. Eukaryoten: Ribosom sucht ab der Kappe das erste AUG.', 'Wie findet das Ribosom den Start?', 'Bakterien: Shine-Dalgarno. Eukaryoten: Scannen ab der Kappe.'],
@@ -350,10 +413,103 @@ window.BCCBC = [
   ['ELISA', 'Sandwich: zwei Antikörper, mehr Antigen gibt mehr Signal. Kompetitiv: markiertes Antigen konkurriert, mehr Antigen gibt weniger Signal. Gut für kleine Moleküle.', 'Signal beim kompetitiven ELISA?', 'Es fällt, je mehr Antigen in der Probe ist.']],
   x: ['Negativkontrolle der PCR zeigt eine Bande. Was heißt das?', 'Verunreinigung mit Vorlage oder Primerdimere. Die Ergebnisse sind nicht verwertbar, Reagenzien tauschen.'],
   pj: 'Mit PCR prüft man auch, ob ein Produkt noch DNA des Produktionsstamms enthält.',
-  sum: 'PCR verdoppelt je Zyklus. Primer: ähnliche Schmelztemperatur, der zweite ist das umgekehrte Komplement. Weiß heißt Einbau. Kompetitiver ELISA: mehr Antigen, weniger Signal.', en: 'Thirty cycles turn one molecule into a billion.' }
+  sum: 'PCR verdoppelt je Zyklus. Primer: ähnliche Schmelztemperatur, der zweite ist das umgekehrte Komplement. Weiß heißt Einbau. Kompetitiver ELISA: mehr Antigen, weniger Signal.', en: 'Thirty cycles turn one molecule into a billion.' },
+/* ---------- Vertiefung aus dem Vorlesungsstoff BC2 (25.12.2026) ---------- */
+{ id: 'v1', b: 'Vertiefung', em: '✋', t: 'DNA-Polymerase von innen', st: [
+  ['Die Hand', 'Die Polymerase hat Finger, Daumen und Handfläche. Zwei Mg²⁺-Ionen, gehalten von Aspartaten, aktivieren die 3′-OH-Gruppe und stabilisieren das Phosphat. Die 3′-OH greift das α-Phosphat an.', 'Was machen die zwei Mg²⁺?', '3′-OH aktivieren, Phosphat stabilisieren.'],
+  ['Passform', 'Bindet das richtige Nukleotid, schließen sich die Finger zu einer engen Tasche. Nur A–T und G–C passen hinein. Reste in der Tasche schließen zudem Ribonukleotide aus, weil deren 2′-OH stört.', 'Wie erkennt die Polymerase das richtige Paar?', 'An der Form, die Finger schließen sich nur dann.'],
+  ['Drei Stufen Genauigkeit', 'Auswahl allein: etwa ein Fehler auf 10⁴ bis 10⁵. Mit Korrekturlesen und Mismatch-Reparatur bleibt etwa einer auf 10⁹ bis 10¹⁰.', 'Welche zwei Mechanismen verbessern die Auswahl?', 'Korrekturlesen und Mismatch-Reparatur.'],
+  ['Klenow und Nick-Translation', 'Polymerase I hat zusätzlich eine 5′→3′-Exonuklease und ersetzt so RNA-Primer. Ohne diesen Teil heißt sie Klenow-Fragment. Polymerase III repliziert das Genom, eine Ringklammer hält sie an der DNA.', 'Was fehlt dem Klenow-Fragment?', 'Die 5′→3′-Exonuklease.']],
+  x: ['Warum stoppt ein Didesoxynukleotid die Kette?', 'Ihm fehlt die 3′-OH, die das nächste Phosphat angreifen müsste. Darauf beruht die Sanger-Sequenzierung.'],
+  sum: 'Zwei Mg²⁺ und die 3′-OH machen die Bindung. Die Finger prüfen die Form. Auswahl, Korrekturlesen und Mismatch-Reparatur ergeben zusammen höchste Genauigkeit.', en: 'Polymerase checks shape first and chemistry second.' },
+{ id: 'v2', b: 'Vertiefung', em: '🔁', t: 'Replikation bei Eukaryoten', st: [
+  ['Viele Startpunkte', 'Eukaryotische Gabeln laufen langsam, etwa 50 Basen pro Sekunde. Dafür gibt es Tausende Startpunkte. Bakterien haben einen Startpunkt und sind rund 20-mal schneller.', 'Wie gleicht die Zelle das langsame Tempo aus?', 'Mit sehr vielen Startpunkten.'],
+  ['Lizenz', 'In G1 belädt der Komplex ORC die Startpunkte mit der Helikase MCM. Aktiv wird sie erst in der S-Phase mit Cdc45 und GINS. Neu beladen wird nicht, darum wird jeder Abschnitt nur einmal kopiert.', 'Warum wird die DNA nur einmal pro Zyklus kopiert?', 'Beladen nur in G1, starten nur in S.'],
+  ['Arbeitsteilung', 'Polymerase α setzt den Anfang aus RNA und etwas DNA. Polymerase ε baut den Leitstrang, δ den Folgestrang. γ arbeitet im Mitochondrium.', 'Wer baut Leitstrang und Folgestrang?', 'ε den Leitstrang, δ den Folgestrang.'],
+  ['Klammer', 'PCNA ist ein Ring aus drei Teilen und hält die Polymerase an der DNA. RFC lädt ihn mit ATP auf. RPA schützt den Einzelstrang, wie SSB bei Bakterien.', 'Aufgabe von PCNA und RPA?', 'Polymerase festhalten. Einzelstrang schützen.']],
+  x: ['PCNA wird im Gewebeschnitt angefärbt. Was zeigt eine starke Färbung?', 'Viele Zellen in Teilung, denn PCNA wird vor allem in der S-Phase gebraucht.'],
+  sum: 'Viele Startpunkte gleichen das Tempo aus. MCM wird in G1 geladen und in S gestartet. ε baut den Leitstrang, δ den Folgestrang, PCNA hält fest.', en: 'Load in G1, fire in S, never twice.' },
+{ id: 'v3', b: 'Vertiefung', em: '🧵', t: 'Telomere', st: [
+  ['Das Endproblem', 'Am Ende des Folgestrangs kann der letzte Primer nicht durch DNA ersetzt werden. Bei jeder Teilung geht deshalb ein Stück verloren.', 'Warum werden lineare Chromosomen kürzer?', 'Der letzte Primer am Ende ist nicht ersetzbar.'],
+  ['Aufbau', 'Telomere wiederholen beim Menschen TTAGGG viele Tausend Mal. Das überstehende 3′-Ende faltet sich in eine Schleife. So hält die Zelle es nicht für einen Bruch.', 'Wovor schützen Telomere?', 'Vor Abbau, Verschmelzung und falschem Bruchalarm.'],
+  ['Telomerase', 'Sie ist eine reverse Transkriptase mit eigener RNA als Vorlage. Die RNA ist nur Vorlage, die Chemie macht das Protein TERT, wieder mit zwei Metallionen.', 'Was ist an der Telomerase besonders?', 'Sie bringt ihre RNA-Vorlage selbst mit.'],
+  ['Alter und Krebs', 'Körperzellen haben kaum Telomerase und teilen sich nur begrenzt. Keim- und Stammzellen haben sie. Etwa 85 bis 90 % der Tumoren schalten sie wieder an.', 'Warum ist Telomerase ein Krebsziel?', 'Die meisten Tumoren brauchen sie zum endlosen Teilen.']],
+  x: ['Warum brauchen Bakterien keine Telomerase?', 'Ihr Chromosom ist meist ringförmig und hat kein Ende.'],
+  pj: 'Kultivierte Fleischzellen müssen sich oft teilen. Immortalisierte Linien umgehen die Grenze, das ist eine typische Sicherheitsfrage.',
+  sum: 'Lineare Enden schrumpfen bei jeder Teilung. Telomerase verlängert sie mit eigener RNA-Vorlage. In Körperzellen ist sie fast aus, in den meisten Tumoren an.', en: 'Telomerase carries its own template.' },
+{ id: 'v4', b: 'Vertiefung', em: '🦠', t: 'HIV und reverse Transkriptase', st: [
+  ['Drei Aktivitäten', 'Das Enzym macht DNA nach RNA-Vorlage, baut die RNA mit RNase H ab und macht dann den zweiten DNA-Strang. Die Integrase setzt das Ergebnis ins Genom ein.', 'Welche drei Aktivitäten hat die reverse Transkriptase?', 'DNA nach RNA, RNase H, DNA nach DNA.'],
+  ['Fehler', 'Es gibt kein Korrekturlesen. So entstehen ständig Varianten, und Resistenzen kommen schnell.', 'Warum mutiert HIV so schnell?', 'Die reverse Transkriptase liest nicht Korrektur.'],
+  ['AZT', 'AZT trägt am Zucker statt der 3′-OH eine Azidogruppe. Zellen machen daraus das Triphosphat. Wird es eingebaut, ist die Kette zu Ende.', 'Wie stoppt AZT die DNA-Kette?', 'Ohne 3′-OH kann nichts mehr angehängt werden.'],
+  ['Zweiter Angriffspunkt', 'Nicht-nukleosidische Hemmer wie Nevirapin binden in einer Tasche neben dem Zentrum und hemmen allosterisch. Man kombiniert mehrere Mittel, weil Resistenz gegen alle zugleich unwahrscheinlich ist.', 'Warum kombiniert man Wirkstoffe?', 'Gleichzeitige Resistenz gegen alle ist sehr unwahrscheinlich.']],
+  x: ['Warum hat AZT Nebenwirkungen an Muskel und Knochenmark?', 'Auch die mitochondriale Polymerase γ baut es teilweise ein, und teilende Zellen leiden.'],
+  pj: 'Reverse Transkriptase ist auch Laborwerkzeug: Sie macht aus mRNA cDNA zum Klonieren.',
+  sum: 'Reverse Transkriptase: RNA zu DNA, RNase H, zweiter Strang, kein Korrekturlesen. AZT bricht die Kette ab, Nevirapin hemmt allosterisch. Kombination beugt Resistenz vor.', en: 'No proofreading means fast evolution.' },
+{ id: 'v5', b: 'Vertiefung', em: '☢️', t: 'Mutagene und Reparatur', st: [
+  ['Basen verändern', 'Salpetrige Säure desaminiert Basen: Aus Adenin wird Hypoxanthin, das mit C paart. Radikale machen aus Guanin 8-Oxoguanin, das gern mit A paart. Beides ändert nach der Replikation das Basenpaar.', 'Mit wem paart 8-Oxoguanin fälschlich?', 'Mit Adenin.'],
+  ['Einschieben und verkleben', 'Flache Moleküle wie Ethidium schieben sich zwischen Basen und verschieben das Leseraster. UV verbindet benachbarte Thymine. Aflatoxin wird erst in der Leber zum reaktiven Epoxid und bindet Guanin.', 'Was machen Interkalatoren?', 'Sie verursachen Einschübe oder Verluste, also Rasterverschiebungen.'],
+  ['Direkt reparieren', 'Photolyase löst Thymindimere mit Lichtenergie, der Mensch hat sie nicht. MGMT nimmt die Methylgruppe von O⁶-Methylguanin auf ein eigenes Cystein und ist danach verbraucht.', 'Warum ist MGMT kein echtes Enzym?', 'Es wird bei der Reaktion verbraucht.'],
+  ['Wenn Reparatur fehlt', 'Xeroderma pigmentosum: Nukleotidexzision defekt, UV führt zu Hautkrebs. Lynch-Syndrom: Mismatch-Reparatur defekt, oft Darmkrebs.', 'Ordne zu: Xeroderma und Lynch-Syndrom.', 'Nukleotidexzision, Mismatch-Reparatur.']],
+  x: ['Der Ames-Test mischt Bakterien mit Leberextrakt. Wozu der Extrakt?', 'Manche Stoffe werden erst durch Leberenzyme mutagen. Gezählt werden Rückmutanten, die ohne Histidin wachsen.'],
+  pj: 'Der Ames-Test gehört in Europa zur Standardprüfung für neue Lebensmittelzutaten.',
+  sum: 'Desaminierung, Oxidation, UV und Interkalatoren verändern DNA. Photolyase und MGMT reparieren direkt. Xeroderma: Nukleotidexzision fehlt. Lynch: Mismatch-Reparatur fehlt.', en: 'Some poisons only become dangerous in the liver.' },
+{ id: 'v6', b: 'Vertiefung', em: '🧩', t: 'Rekombination und SOS', st: [
+  ['Doppelstrangbruch', 'Beide Stränge sind durch, es fehlt eine Vorlage. Die homologe Rekombination leiht sie sich vom Schwesterchromatid und ist genau. Ohne Vorlage klebt die Zelle Enden zusammen, das ist fehleranfällig.', 'Zwei Wege bei einem Doppelstrangbruch?', 'Homologe Rekombination (genau), Enden verbinden (ungenau).'],
+  ['Ablauf', 'RecBCD schneidet die Enden an, bis ein 3′-Überhang bleibt. RecA legt sich darauf und sucht die passende Sequenz. Es entsteht eine Kreuzung aus vier Strängen, die Holliday-Struktur. Eine Resolvase löst sie auf.', 'Aufgabe von RecA?', 'Einzelstrang umhüllen und die passende Sequenz finden.'],
+  ['SOS', 'Bei viel Schaden sammelt sich RecA auf Einzelsträngen. Der Repressor LexA zerschneidet sich dann selbst, Reparaturgene gehen an. Notfall-Polymerasen lesen über Schäden hinweg und machen dabei Fehler.', 'Was schaltet die SOS-Antwort an?', 'LexA spaltet sich, ausgelöst durch RecA auf Einzelsträngen.'],
+  ['Beim Menschen', 'RAD51 übernimmt die Rolle von RecA, BRCA2 lädt es auf. Ist BRCA1 oder BRCA2 defekt, steigt das Risiko für Brust- und Eierstockkrebs.', 'Was macht BRCA2?', 'Es lädt RAD51 auf den Einzelstrang.']],
+  x: ['PARP-Hemmer töten vor allem BRCA-defekte Tumorzellen. Warum?', 'Einzelstrangbrüche werden bei der Replikation zu Doppelstrangbrüchen. Diese Zellen können sie nicht genau reparieren.'],
+  pj: 'CRISPR setzt gezielt Doppelstrangbrüche. Welcher Reparaturweg folgt, entscheidet zwischen Ausschalten und genauem Einbau.',
+  sum: 'Homologe Rekombination repariert Doppelstrangbrüche genau. RecA oder RAD51 findet die Vorlage, eine Holliday-Struktur entsteht. SOS startet, wenn LexA sich spaltet.', en: 'When both strands break, borrow the sister copy.' },
+{ id: 'v7', b: 'Vertiefung', em: '🛑', t: 'Transkription: Anfang und Ende', st: [
+  ['Core und Sigma', 'Das bakterielle Kernenzym besteht aus α₂ββ′ω. Mit σ wird es zum Holoenzym. σ⁷⁰ liest normale Promotoren, σ³² Hitzeschockgene. So schaltet die Zelle ganze Programme um.', 'Was ändert ein anderer Sigma-Faktor?', 'Welche Promotoren gelesen werden.'],
+  ['Ohne Primer', 'RNA-Polymerase startet ohne Primer. Die RNA gleicht dem codierenden Strang, mit U statt T. In der Blase paaren etwa 8 Basen RNA mit DNA. Bei einem Fehler läuft das Enzym rückwärts und schneidet ihn heraus.', 'Welcher Strang hat dieselbe Folge wie die RNA?', 'Der codierende, nicht der abgelesene.'],
+  ['Ende ohne Rho', 'Die RNA bildet eine GC-reiche Haarnadel, danach folgen mehrere U. Die Polymerase hält an, und die schwachen U–A-Paare lösen sich.', 'Woran endet die Rho-unabhängige Transkription?', 'GC-reiche Haarnadel, dann eine U-Reihe.'],
+  ['Ende mit Rho', 'Rho ist ein Ring aus sechs Teilen und bindet C-reiche RNA. Mit ATP läuft es der Polymerase nach und zieht die RNA heraus.', 'Was ist Rho?', 'Eine ringförmige Helikase, die die RNA mit ATP ablöst.']],
+  x: ['Warum können Bakterien Gene schon während der Transkription übersetzen, wir aber nicht?', 'Bei Bakterien trennt kein Kern die beiden Orte. Ribosomen binden an die noch wachsende RNA.'],
+  pj: 'Nach dem Zielgen baut man einen starken Terminator ein, damit die Zelle keine Kraft in unnötige RNA steckt.',
+  sum: 'Sigma wählt die Promotoren. RNA-Polymerase braucht keinen Primer. Ende: Haarnadel plus U-Reihe oder der Motor Rho.', en: 'Swap the sigma factor and you swap the program.' },
+{ id: 'v8', b: 'Vertiefung', em: '🗝', t: 'Wie Proteine DNA lesen', st: [
+  ['Helix-Turn-Helix', 'Zwei Helices im Winkel, eine liegt in der großen Furche und liest. Meist arbeiten zwei Einheiten zusammen, ihre Lesehelices liegen 34 Å auseinander: genau eine Windung. Beispiele: Lac- und λ-Repressor.', 'Warum sind 34 Å Abstand sinnvoll?', 'Das ist eine Windung der DNA, beide Helices liegen auf derselben Seite.'],
+  ['Lesen mit Seitenketten', 'Arginin bildet zwei H-Brücken zu Guanin, Glutamin zwei zu Adenin. Die Bindungsstellen sind oft Palindrome, weil die Proteine als Paare binden.', 'Wer erkennt Guanin, wer Adenin?', 'Arginin Guanin, Glutamin Adenin.'],
+  ['Zinkfinger und Zipper', 'Im Zinkfinger hält Zn²⁺ mit Cys und His eine kleine Helix in Form. Mehrere Finger lesen je etwa drei Basen. Im Leucin-Zipper verbindet jedes siebte Leucin zwei Helices.', 'Wozu dient Zink im Zinkfinger?', 'Es stabilisiert die Faltung, es liest nicht selbst.'],
+  ['Der λ-Schalter', 'Der Phage λ hat zwei Repressoren am selben Operator. Der λ-Repressor hält ihn still im Genom, Cro startet die Vermehrung. DNA-Schaden zerstört den λ-Repressor, der Phage erwacht.', 'Was weckt den Phagen λ?', 'DNA-Schaden, weil RecA die Spaltung des Repressors auslöst.']],
+  x: ['TBP bindet als Ausnahme in der kleinen Furche. Was passiert mit der DNA?', 'Sie knickt stark. Phenylalanine schieben sich zwischen Basenpaare, und das AT-reiche Stück lässt sich leicht verformen.'],
+  sum: 'Helix-Turn-Helix, Zinkfinger und Leucin-Zipper lesen DNA. Arginin erkennt G, Glutamin A. Paare binden Palindrome im Abstand einer Windung.', en: 'Arginine reads guanine, glutamine reads adenine.' },
+{ id: 'v9', b: 'Vertiefung', em: '🧪', t: 'Kernrezeptoren und Startkomplex', st: [
+  ['Startkomplex', 'TFIID enthält TBP und bindet die TATA-Box etwa 25 Basen vor dem Start. TFIIA und TFIIB folgen, dann kommt Polymerase II. Enhancer können weit weg liegen, die DNA bildet eine Schleife.', 'Wer bindet zuerst an den Promotor?', 'TFIID mit TBP.'],
+  ['Kernrezeptoren', 'Steroide sind fettlöslich und gehen durch die Membran. Ihr Rezeptor ist selbst der Transkriptionsfaktor: Eine Domäne bindet DNA mit Zinkfingern, eine das Hormon.', 'Was unterscheidet sie von Membranrezeptoren?', 'Der Rezeptor ist selbst der Transkriptionsfaktor.'],
+  ['Helix 12', 'Bindet Östrogen, klappt Helix 12 um und formt eine Andockstelle für Coaktivatoren. Diese lockern dann das Chromatin.', 'Was bewirkt das Umklappen von Helix 12?', 'Es schafft die Andockstelle für Coaktivatoren.'],
+  ['Tamoxifen', 'Tamoxifen passt in dieselbe Tasche, ist aber zu sperrig. Helix 12 kann nicht richtig schließen, Coaktivatoren binden nicht. So bremst es hormonabhängigen Brustkrebs.', 'Warum aktiviert Tamoxifen den Rezeptor nicht?', 'Es versperrt Helix 12, Coaktivatoren fehlen.']],
+  x: ['Warum wirken Steroidhormone langsamer als Adrenalin?', 'Sie ändern die Genexpression, und neue Proteine brauchen Stunden. Adrenalin schaltet vorhandene Enzyme in Sekunden.'],
+  pj: 'Soja-Isoflavone binden schwach an Östrogenrezeptoren. Bei Fleischersatz wird danach oft gefragt.',
+  sum: 'TFIID bindet die TATA-Box, dann folgt Polymerase II. Kernrezeptoren sind hormongesteuerte Transkriptionsfaktoren. Helix 12 entscheidet über Aktivierung, Tamoxifen blockiert sie.', en: 'For steroids, the receptor is the transcription factor.' },
+{ id: 'v10', b: 'Vertiefung', em: '🪢', t: 'RNA-Formen und Ribozyme', st: [
+  ['Faltung', 'RNA ist einzelsträngig und faltet sich mit sich selbst: Haarnadeln, Schleifen, Ausbuchtungen. Neben A–U und G–C kommt auch G–U vor. Die 2′-OH macht sie in Lauge instabil.', 'Warum ist RNA in Lauge instabiler als DNA?', 'Die 2′-OH greift das Rückgrat an.'],
+  ['tRNA', 'Gezeichnet ein Kleeblatt, im Raum ein L. An einem Ende sitzt das Anticodon, am anderen CCA mit der Aminosäure. Viele Basen sind verändert, etwa zu Pseudouridin oder Inosin.', 'Wo hängt die Aminosäure an der tRNA?', 'Am CCA des 3′-Endes.'],
+  ['Ribozyme', 'RNA kann katalysieren. Beispiele: selbstspleißende Introns, RNase P, Hammerhead und das Ribosom. Nötig sind eine genaue Faltung und meist Mg²⁺.', 'Nenne drei Ribozyme.', 'Selbstspleißendes Intron, RNase P, Ribosom.'],
+  ['G-Quadruplex', 'Guaninreiche Stränge bilden Stapel aus Vierecken. Sie halten über Hoogsteen-Brücken und ein K⁺ in der Mitte. Man findet sie an Telomeren.', 'Was stabilisiert einen G-Quadruplex?', 'Hoogsteen-Brücken und K⁺ in der Mitte.']],
+  x: ['Warum spricht das Ribosom für eine frühe RNA-Welt?', 'Die zentrale Reaktion des Lebens, das Knüpfen von Protein, macht RNA. RNA kann also Information tragen und katalysieren.'],
+  sum: 'RNA faltet sich mit sich selbst und kann katalysieren. tRNA ist ein L mit Anticodon und CCA-Ende. G-Quadruplexe halten durch Hoogsteen-Paare und K⁺.', en: 'RNA can be both the message and the machine.' },
+{ id: 'v11', b: 'Vertiefung', em: '🎯', t: 'Genauigkeit am Ribosom', st: [
+  ['Synthetase prüft', 'Threonin und Serin ähneln sich. Die Synthetase hat neben dem aktiven Zentrum eine zweite Tasche und spaltet falsch beladene tRNA wieder. Das Ribosom selbst prüft die Aminosäure nicht.', 'Wo wird falsche Beladung korrigiert?', 'In der Korrekturtasche der Synthetase.'],
+  ['EF-Tu', 'EF-Tu bringt die tRNA zusammen mit GTP. Passt das Codon, wird GTP schnell gespalten und EF-Tu geht. Passt es nicht, fällt die tRNA vorher ab. EF-Ts lädt EF-Tu neu mit GTP.', 'Was löst die GTP-Spaltung aus?', 'Die richtige Paarung von Codon und Anticodon.'],
+  ['Start in Bakterien', 'fMet sitzt auf einer eigenen Start-tRNA und geht direkt in die P-Stelle. IF3 hält die Untereinheiten getrennt, IF2 bringt die Start-tRNA mit GTP.', 'In welche Stelle geht die Start-tRNA?', 'Direkt in die P-Stelle.'],
+  ['Ende', 'Für Stoppcodons gibt es normalerweise keine tRNA. Freisetzungsfaktoren binden und bringen Wasser ins Zentrum, das die Kette abspaltet. Ausnahme: UGA kann mit einem Zusatzsignal Selenocystein einbauen.', 'Was spaltet die fertige Kette ab?', 'Wasser, ausgelöst durch Freisetzungsfaktoren.']],
+  x: ['Eine Cys-tRNA wird chemisch so verändert, dass sie Alanin trägt. Was baut das Ribosom ein?', 'Alanin an Stellen für Cystein. Es liest nur das Anticodon.'],
+  pj: 'Glutathionperoxidase braucht Selenocystein. Ohne Selen aus der Nahrung fehlt ihre Aktivität.',
+  sum: 'Synthetasen korrigieren die Beladung, das Ribosom die Paarung über EF-Tu und GTP. Stoppcodons werden von Proteinen gelesen, Wasser löst die Kette.', en: 'The ribosome trusts the tRNA and never checks the amino acid.' },
+{ id: 'v12', b: 'Vertiefung', em: '🚦', t: 'Ras, Adapter und Choleratoxin', st: [
+  ['Andocken', 'SH2-Domänen binden Phosphotyrosin, SH3-Domänen prolinreiche Stücke. Grb2 hat beides und verbindet so Rezeptor und SOS. PH-Domänen binden Lipide wie PIP₂ oder PIP₃.', 'Was binden SH2 und SH3?', 'Phosphotyrosin, prolinreiche Stücke.'],
+  ['Schalter Ras', 'SOS wirft GDP hinaus, GTP bindet, Ras ist an. Ras allein spaltet GTP sehr langsam. GAP schiebt ein Arginin ins Zentrum und beschleunigt etwa 100 000-fach.', 'Wer schaltet Ras an, wer aus?', 'SOS an, GAP aus.'],
+  ['Angriffspunkte', 'Ras hängt über einen Farnesylrest an der Membran. Imatinib blockiert die Kinase Bcr-Abl bei chronischer myeloischer Leukämie: der erste große Erfolg gezielter Krebstherapie.', 'Was hemmt Imatinib?', 'Die Tyrosinkinase Bcr-Abl.'],
+  ['Toxine', 'Choleratoxin hängt ADP-Ribose an Gsα. Es kann GTP nicht mehr spalten, cAMP bleibt hoch, Chlorid und Wasser strömen in den Darm. Pertussistoxin legt Gi lahm.', 'Was macht Choleratoxin mit Gsα?', 'Es blockiert die GTP-Spaltung, Gsα bleibt an.']],
+  x: ['Koffein hemmt Phosphodiesterase. Was passiert mit cAMP?', 'Es wird langsamer abgebaut, das Signal hält länger. Im Alltag wirkt Koffein aber vor allem über Adenosinrezeptoren.'],
+  sum: 'SH2 bindet Phosphotyrosin, SH3 Prolin. SOS schaltet Ras an, GAP aus. Choleratoxin hält Gsα an, cAMP und Flüssigkeitsverlust steigen.', en: 'GAP lends Ras the arginine it is missing.' }
 ];
 /* Danach: Bioprozess und Cases aus bcc-step.js. Die einfachen Grundlagen dort sind durch diese Fassung ersetzt. */
 (function () {
   const alt = window.BCCSTEP || [], bio = { a7: 1, a9: 1, a10: 1, a11: 1 };
-  window.BCCPFAD = window.BCCBC.concat(alt.filter(u => bio[u.id]).map(u => Object.assign(u, { b: 'Biotech' })), alt.filter(u => u.b === 'Bioprozess'), alt.filter(u => u.b === 'Cases'));
+  const kern = window.BCCBC.filter(u => u.b !== 'Vertiefung');
+  window.BCCPFAD = kern.concat(alt.filter(u => bio[u.id]).map(u => Object.assign(u, { b: 'Biotech' })), alt.filter(u => u.b === 'Bioprozess'), alt.filter(u => u.b === 'Cases'), window.BCCBC.filter(u => u.b === 'Vertiefung'));
 })();
