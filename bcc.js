@@ -13,7 +13,10 @@ const app = document.getElementById('app');
 const D = window.BCC || { G: [], C: [], S: [] };
 const X = window.BCCP || { SAY: [], PHRASE: [], FERMI: [], POS: [], BG: [] };
 
+const PFAD = window.BCCPFAD || [];
+
 const MODES = {
+  step: { em: '🪜', t: 'Schritt für Schritt', s: 'Kurz lesen, zuklappen, selbst zusammenfassen, am Ende auflösen', list: () => PFAD },
   say: { em: '🗣', t: 'Sprechen mit Gerüst', s: 'Laut antworten, dann mit der Musterantwort vergleichen', list: () => X.SAY },
   phrase: { em: '💬', t: 'Sprachbausteine', s: 'Deutsche Absicht, englische Wendung — selbst sagen, dann aufdecken', list: () => X.PHRASE },
   pos: { em: '⚖️', t: 'Position beziehen', s: '60 Sekunden dafür, 60 dagegen', list: () => X.POS },
@@ -23,8 +26,10 @@ const MODES = {
   bg: { em: '🧠', t: 'Hintergrund', s: 'Zum Mitreden: Fakten, die am Tisch gebraucht werden', list: () => X.BG },
   bio: { em: '🧪', t: 'Biochemie & Formeln', s: 'Die Grundlagen hinter Myco und Bluu — mit Rechenweg und Aufgabe', list: () => window.BCCBIO || [] }
 };
-/* Die Rotation: Sprechen kommt am häufigsten, Lesen am seltensten. */
-const ROT = ['say', 'bio', 'phrase', 'case', 'bio', 'say', 'fermi', 'read', 'bio', 'say', 'pos', 'bg', 'say', 'bio', 'case', 'read', 'phrase', 'bio'];
+/* 25.12.2026, Julian: zu viel Lesen, es bleibt nichts hängen. Der Lernweg ist jetzt Standard, danach Sprechen und Produzieren.
+   Die drei alten Lesetexte bleiben nur zum Nachschlagen. */
+const ROT = ['say', 'phrase', 'case', 'say', 'fermi', 'pos'];
+const LESEN = ['read', 'bg', 'bio'];
 
 function dayNo() { const a = new Date(D.start + 'T00:00:00'), b = new Date(today() + 'T00:00:00'); return Math.max(0, Math.round((b - a) / 86400000)); }
 function daysLeft() { const a = new Date(today() + 'T00:00:00'), b = new Date(D.event + 'T00:00:00'); return Math.round((b - a) / 86400000); }
@@ -37,7 +42,7 @@ function state() {
   if (d.s && !d.done.includes('say')) d.done.push('say');
   return d;
 }
-const modeOfDay = () => ROT[dayNo() % ROT.length];
+const modeOfDay = () => PFAD.length ? 'step' : 'say'; // Biochemie jeden Tag zuerst, die anderen Formate schlägt suggest() reihum vor
 const items = k => MODES[k].list() || [];
 function pick(k) { const l = items(k); if (!l.length) return null; const s = state(); return l[(dayNo() + (s.adv[k] || 0)) % l.length]; }
 /* Abhaken zählt die Einheit und legt gleich die nächste Aufgabe bereit (24.12.2026: vorher kam nach dem Ende dieselbe noch einmal). */
@@ -82,20 +87,23 @@ function head() {
       <span class="mono" id="bc-main" style="font-size:22px;font-weight:600">${mmss(Math.max(0, LEFT))}</span></div>
     <div class="row" style="gap:8px"><button class="btn grow" data-act="clock">${RUN ? '⏸ Pause' : LEFT === 600 ? '▶ 10 Minuten' : '▶ Weiter'}</button>${LEFT < 600 ? '<button class="btn sm" data-act="reset">↺</button>' : ''}</div>
   </section>
-  <div class="chips" style="margin:2px 0 6px">${Object.keys(MODES).map(k => `<button class="chip${k === MODE ? ' on' : ''}" data-act="mode" data-k="${k}">${MODES[k].em} ${esc(MODES[k].t)}${didToday(k) ? ' ✓' : ''}</button>`).join('')}</div>`;
+  <div class="chips" style="margin:2px 0 6px"${MODE === 'step' && !FIN && B.run && B.run.ph !== 'start' ? ' hidden' : ''}>${Object.keys(MODES).filter(k => !LESEN.includes(k)).map(k => `<button class="chip${k === MODE ? ' on' : ''}" data-act="mode" data-k="${k}">${MODES[k].em} ${esc(MODES[k].t)}${didToday(k) ? ' ✓' : ''}</button>`).join('')}</div>`;
 }
+const nachlesen = () => `<details class="card"${LESEN.includes(MODE) ? ' open' : ''}><summary><b>Zum Nachlesen</b> <span class="small muted">· die längeren Texte</span></summary>
+  <div class="chips" style="margin-top:10px">${LESEN.map(k => `<button class="chip${k === MODE ? ' on' : ''}" data-act="mode" data-k="${k}">${MODES[k].em} ${esc(MODES[k].t)}</button>`).join('')}</div></details>`;
 const footer = () => {
   const tot = Object.keys(MODES).reduce((a, k) => a + (B.n[k] || 0), 0);
-  return `${caseBox()}${notes()}<section class="card" style="text-align:center"><span class="small muted">Insgesamt ${tot} Einheiten${Object.keys(MODES).filter(k => B.n[k]).length ? ' · ' + Object.keys(MODES).filter(k => B.n[k]).map(k => MODES[k].em + ' ' + B.n[k]).join(' · ') : ''}</span></section>`;
+  return `${MODE === 'step' ? leiter() : ''}${nachlesen()}${caseBox()}${notes()}<section class="card" style="text-align:center"><span class="small muted">Insgesamt ${tot} Einheiten${Object.keys(MODES).filter(k => B.n[k]).length ? ' · ' + Object.keys(MODES).filter(k => B.n[k]).map(k => MODES[k].em + ' ' + B.n[k]).join(' · ') : ''}</span></section>`;
 };
 const nextBtn = k => `<button class="btn sm" data-act="more" data-k="${k}">➕ Nächste Einheit</button>`;
 
 function bodyFin() {
-  const k = suggest(), rest = LEFT > 0 && LEFT < 600;
+  const st = MODE === 'step', nu = st && nextUnit(), k = suggest(), rest = LEFT > 0 && LEFT < 600;
   return `<section class="card" style="border-color:var(--calm)"><h3 style="margin:0">✓ ${esc(MODES[MODE].t)} erledigt</h3>
     <span class="small muted">${rest ? 'Noch ' + mmss(LEFT) + ' auf der Uhr.' : 'Für heute zählt der Tag.'} Weiter, oder Schluss für heute?</span>
-    ${k ? `<button class="btn primary" data-act="mode" data-k="${k}">Weiter: ${MODES[k].em} ${esc(MODES[k].t)}</button>` : ''}
-    <button class="btn${k ? '' : ' primary'}" data-act="again">${MODES[MODE].em} ${MODE === 'phrase' ? 'Acht neue Wendungen' : 'Gleiches Format, neue Aufgabe'}</button>
+    ${st ? `<button class="btn primary" data-act="again">Nächster Baustein: ${nu.em} ${esc(nu.t)}</button>` : ''}
+    ${k ? `<button class="btn${st ? '' : ' primary'}" data-act="mode" data-k="${k}">Weiter: ${MODES[k].em} ${esc(MODES[k].t)}</button>` : ''}
+    ${st ? '' : `<button class="btn${k ? '' : ' primary'}" data-act="again">${MODES[MODE].em} ${MODE === 'phrase' ? 'Acht neue Wendungen' : 'Gleiches Format, neue Aufgabe'}</button>`}
     <a class="btn ghost" href="index.html" style="text-align:center;text-decoration:none">Fertig für heute</a></section>`;
 }
 /* ---------- die sieben Formate ---------- */
@@ -190,7 +198,86 @@ function bodyBio() {
         : `<div class="row" style="gap:8px"><input type="number" step="any" id="bc-num" placeholder="${esc(u.q.u)}" style="max-width:140px"><button class="btn sm" data-act="num">Prüfen</button><button class="btn sm" data-act="show">Lösung</button></div>${ANS ? `<span class="small" style="color:${ANS === 'ok' ? 'var(--ok,#2a7)' : 'var(--muted)'}">${ANS === 'ok' ? '✓ Stimmt — Größenordnung sitzt.' : 'Noch nicht. Einheit prüfen und den Rechenweg aufklappen.'}</span>` : ''}`}</div>
     <div class="row" style="gap:8px"><button class="btn primary grow" data-act="done">${u.cards.length} Karten in die Eule</button>${nextBtn('bio')}</div></section>`;
 }
-const BODY = { bio: bodyBio, say: bodySay, phrase: bodyPhrase, pos: bodyPos, fermi: bodyFermi, case: bodyCase, read: bodyRead, bg: bodyBg };
+/* ---------- Schritt für Schritt ----------
+   Ein Baustein: vier Häppchen → je eine eigene Zusammenfassung → alles in zwei, drei Sätzen → Auflösung → eine Aufgabe.
+   B.st[id] = { d, n } erledigt · B.wd['id:schritt'] = { due, iv } Lücken, die an späteren Tagen vorweg abgefragt werden
+   B.run = laufender Baustein, überlebt ein Neuladen. */
+B.st = B.st || {}; B.wd = B.wd || {};
+const unit = id => PFAD.find(u => u.id === id);
+const addD = n => { const d = new Date(today() + 'T12:00:00'); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const wdAsk = k => { const [id, i] = k.split(':'), u = unit(id); return !u ? null : i === 'x' ? (u.x ? { u, q: u.x[0], a: u.x[1] } : null) : { u, q: u.st[+i][2], a: u.st[+i][3] }; };
+const wdDue = () => Object.keys(B.wd).filter(k => B.wd[k].due <= today() && wdAsk(k)).sort((a, b) => B.wd[a].due < B.wd[b].due ? -1 : 1);
+function nextUnit() { return PFAD.find(u => !B.st[u.id]) || PFAD.slice().sort((a, b) => B.st[a.id].d < B.st[b.id].d ? -1 : 1)[0]; }
+function startUnit(id) { B.run = { id, ph: 'start', i: 0, tx: ['', '', '', ''], all: '', ok: {}, w: wdDue().slice(0, 4), wi: 0, show: false }; save(); }
+function runNow() { if (!B.run || !unit(B.run.id)) startUnit(nextUnit().id); const r = B.run; if (r.ph === 'start' && !r.wi && r.d !== today()) { r.w = wdDue().slice(0, 4); r.d = today(); } return r; }
+/* gewusst: Abstand wächst · nicht gewusst: morgen wieder. Beim ersten Mal kommen nur Lücken in die Wiederholung. */
+function wdSet(k, ok, neu) { const w = B.wd[k]; if (ok) { if (neu && !w) return; const iv = Math.round((w && w.iv || 1) * 2.6); if (iv > 40) delete B.wd[k]; else B.wd[k] = { iv, due: addD(iv) }; } else B.wd[k] = { iv: 1, due: addD(1) }; }
+const jn = (act, i, v) => `<div class="row" style="gap:8px"><button class="btn sm grow${v === true ? ' primary' : ''}" data-act="${act}" data-i="${i}" data-v="1">✓ Hatte ich</button><button class="btn sm grow${v === false ? ' primary' : ''}" data-act="${act}" data-i="${i}" data-v="0">Fehlte mir</button></div>`;
+const feld = (v, ph) => `<textarea class="input" id="bc-st" rows="3" placeholder="${ph}">${esc(v)}</textarea><button class="btn sm" data-act="st-mic" style="align-self:flex-start">🎙 Diktieren</button>`;
+function bodyStep() {
+  if (!PFAD.length) return '';
+  const r = runNow(), u = unit(r.id), s = u.st[r.i], n = u.st.length;
+  const kopf = `<div class="row spread"><span class="eyebrow">${u.em} ${esc(u.b)}</span><span class="small muted">Baustein ${PFAD.indexOf(u) + 1}/${PFAD.length}</span></div><h3 style="margin:0;font-size:20px">${esc(u.t)}</h3>`;
+  const punkte = `<div class="stp">${u.st.map((_, i) => `<i class="${i < r.i || !['read', 'write'].includes(r.ph) ? 'on' : i === r.i ? 'now' : ''}"></i>`).join('')}<i class="${['end', 'x'].includes(r.ph) ? 'on' : r.ph === 'all' ? 'now' : ''}"></i></div>`;
+  const card = x => `<section class="card">${kopf}${x}</section>`;
+  if (r.ph === 'start' && r.w.length > r.wi) {
+    const w = wdAsk(r.w[r.wi]);
+    if (w) return `<section class="card"><div class="row spread"><span class="eyebrow">Aufwärmen · ${esc(w.u.t)}</span><span class="small muted">${r.wi + 1}/${r.w.length}</span></div>
+      <p style="margin:6px 0;font-size:18px"><b>${esc(w.q)}</b></p>${r.show ? `<div class="ans">${esc(w.a)}</div>${jn('st-wd', r.wi)}` : `<span class="small muted">Das fehlte dir neulich. Erst selbst antworten.</span><button class="btn primary" data-act="st-show">Antwort zeigen</button>`}</section>`;
+  }
+  if (r.ph === 'start') return card(`<span class="small muted">${n} kurze Schritte. Du fasst jeden selbst zusammen, die richtige Fassung kommt erst am Ende.</span>
+    <button class="btn primary" data-act="st-go">Auffrischen: Häppchen lesen</button><button class="btn" data-act="st-test">Kenne ich noch: direkt abfragen</button>`);
+  if (r.ph === 'read') return card(`${punkte}<span class="small muted">Schritt ${r.i + 1} von ${n}</span><b style="font-size:17px">${esc(s[0])}</b>
+    <p style="margin:0;font-size:18px;line-height:1.6">${esc(s[1])}</p><button class="btn primary" data-act="st-zu">Zuklappen und selbst sagen</button>`);
+  if (r.ph === 'write') return card(`${punkte}<span class="small muted">Schritt ${r.i + 1} von ${n} · ${esc(s[0])}</span><p style="margin:0;font-size:18px"><b>${esc(s[2])}</b></p>
+    ${feld(r.tx[r.i], 'In eigenen Worten, ein Satz. Oder laut sagen.')}
+    <div class="row" style="gap:8px"><button class="btn sm" data-act="st-auf">Häppchen ansehen</button><button class="btn primary grow" data-act="st-next">Weiter</button></div>`);
+  if (r.ph === 'all') return card(`${punkte}<p style="margin:0;font-size:18px"><b>Jetzt alles zusammen: Was ist der rote Faden?</b></p><span class="small muted">Zwei, drei Sätze aus dem Kopf: ${u.st.map(x => esc(x[0])).join(' · ')}</span>
+    ${feld(r.all, 'Als würdest du es jemandem im Team erklären')}<button class="btn primary" data-act="st-end">Auflösen</button>`);
+  if (r.ph === 'end') return card(`${punkte}<span class="small muted">Vergleiche den Inhalt, nicht den Wortlaut. Was fehlte, kommt morgen kurz zurück.</span>
+    ${u.st.map((x, i) => `<div class="stv"><b class="small">${esc(x[2])}</b><span class="small muted">${r.tx[i].trim() ? 'Du: ' + esc(r.tx[i].trim()) : 'Du: laut gesagt'}</span><span>${esc(x[3])}</span>${jn('st-ok', i, r.ok[i])}</div>`).join('')}
+    <div class="stv" style="border-color:var(--calm)"><b class="small">Der rote Faden</b>${r.all.trim() ? `<span class="small muted">Du: ${esc(r.all.trim())}</span>` : ''}<span style="line-height:1.55">${esc(u.sum)}</span></div>
+    <div class="row" style="gap:8px;align-items:flex-start"><button class="btn sm" data-act="st-say" aria-label="Vorlesen">🔊</button><span class="small"><b>Auf Englisch:</b> ${esc(u.en)}</span></div>
+    ${u.pj ? `<span class="small muted">🧫 Fürs Projekt: ${esc(u.pj)}</span>` : ''}
+    <button class="btn primary" data-act="${u.x ? 'st-x' : 'st-fin'}">${u.x ? 'Noch eine Aufgabe' : 'Baustein fertig'}</button>`);
+  return card(`${punkte}<span class="eyebrow">Klausurniveau</span><p style="margin:0;font-size:18px"><b>${esc(u.x[0])}</b></p>
+    ${r.show ? `<div class="ans" style="line-height:1.6">${esc(u.x[1])}</div>${jn('st-xok', 'x', r.ok.x)}` : '<span class="small muted">Erst selbst festlegen, dann aufdecken.</span><button class="btn primary" data-act="st-show">Lösung zeigen</button>'}
+    ${r.show ? '<button class="btn primary" data-act="st-fin">Baustein fertig</button>' : ''}`);
+}
+/* Übersicht aller Bausteine, jeder ist frei wählbar */
+function leiter() {
+  const g = [...new Set(PFAD.map(u => u.b))], n = PFAD.filter(u => B.st[u.id]).length, w = Object.keys(B.wd).length;
+  return `<details class="card"><summary><b>Alle Bausteine</b> <span class="small muted">· ${n} von ${PFAD.length} geschafft${w ? ' · ' + w + ' Lücken in Wiederholung' : ''}</span></summary><div class="stack" style="gap:14px;margin-top:12px">
+    ${g.map(b => { const l = PFAD.filter(u => u.b === b); return `<div class="stack" style="gap:6px"><span class="small"><b>${esc(b)}</b> <span class="muted">${l.filter(u => B.st[u.id]).length}/${l.length}</span></span><div class="chips">${l.map(u => `<button class="chip${B.run && B.run.id === u.id ? ' on' : ''}" data-act="st-pick" data-id="${u.id}">${u.em} ${esc(u.t)}${B.st[u.id] ? ' ✓' : ''}</button>`).join('')}</div></div>`; }).join('')}</div></details>`;
+}
+function stepAct(a, b) {
+  const r = runNow(), el = document.getElementById('bc-st'), v = b.dataset.v === '1';
+  if (el) { if (r.ph === 'write') r.tx[r.i] = el.value; if (r.ph === 'all') r.all = el.value; }
+  if (a === 'st-pick') { startUnit(b.dataset.id); FIN = false; }
+  else if (a === 'st-show') r.show = true;
+  else if (a === 'st-wd') { wdSet(r.w[r.wi], v); r.wi++; r.show = false; }
+  else if (a === 'st-go' || a === 'st-test') { r.test = a === 'st-test'; r.ph = r.test ? 'write' : 'read'; if (!RUN && LEFT > 0) startClock(); }
+  else if (a === 'st-zu') r.ph = 'write';
+  else if (a === 'st-auf') r.ph = 'read';
+  else if (a === 'st-next') { if (r.i + 1 < unit(r.id).st.length) { r.i++; r.ph = r.test ? 'write' : 'read'; } else r.ph = 'all'; }
+  else if (a === 'st-end') r.ph = 'end';
+  else if (a === 'st-ok') r.ok[b.dataset.i] = v;
+  else if (a === 'st-xok') r.ok.x = v;
+  else if (a === 'st-x') { r.ph = 'x'; r.show = false; }
+  else if (a === 'st-say') { try { const m = new SpeechSynthesisUtterance(unit(r.id).en); m.lang = 'en-GB'; speechSynthesis.cancel(); speechSynthesis.speak(m); } catch { /* ohne Sprachausgabe */ } return; }
+  else if (a === 'st-mic') { if (el) { b.textContent = '🎙 Höre zu …'; dictate('de-DE', t => { const f = document.getElementById('bc-st'); if (f) { f.value = (f.value.trim() ? f.value.trim() + ' ' : '') + t; f.dispatchEvent(new Event('input', { bubbles: true })); } }, () => { b.textContent = '🎙 Diktieren'; }); } return; }
+  else if (a === 'st-fin') {
+    const u = unit(r.id);
+    for (const [i, ok] of Object.entries(r.ok)) { wdSet(r.id + ':' + i, ok, true); if (!ok && window.EULE) { const w = wdAsk(r.id + ':' + i); EULE.push({ src: 'bcc', ctx: 'Biochemie · ' + u.t, q: w.q, a: w.a }); } }
+    B.st[r.id] = { d: today(), n: ((B.st[r.id] || {}).n || 0) + 1 }; B.run = null; tick('step'); FIN = true;
+    toast('✓ Baustein geschafft');
+  }
+  save(); render(); if (!['st-ok', 'st-xok', 'st-show'].includes(a)) scrollTo(0, 0);
+  const f = document.getElementById('bc-st'); if (f && (a === 'st-zu' || a === 'st-next') && matchMedia('(pointer:fine)').matches) f.focus();
+}
+app.addEventListener('input', e => { if (e.target.id !== 'bc-st' || !B.run) return; if (B.run.ph === 'write') B.run.tx[B.run.i] = e.target.value; else if (B.run.ph === 'all') B.run.all = e.target.value; save(); });
+
+const BODY = { step: bodyStep, bio: bodyBio, say: bodySay, phrase: bodyPhrase, pos: bodyPos, fermi: bodyFermi, case: bodyCase, read: bodyRead, bg: bodyBg };
 
 function render() {
   if (!D.G.length) { app.innerHTML = head() + '<section class="card">Keine Inhalte geladen.</section>'; return; }
@@ -225,6 +312,7 @@ function pushEule() {
 app.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const a = b.dataset.act;
+  if (a.startsWith('st-')) { stepAct(a, b); return; }
   const grab = () => { const el = document.getElementById('bc-note'); if (el) NOTE = el.value; };
   if (a === 'clock') { grab(); if (RUN) stopClock(); else startClock(); render(); return; }
   if (a === 'reset') { stopClock(); LEFT = 600; render(); return; }

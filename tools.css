@@ -202,3 +202,8 @@ table.mx input { width: 52px; padding: 6px; border-radius: 8px; border: 1px soli
 /* Formelblock in der Case-Competition-Biochemie (23.12.2026) */
 .frm { margin-top: 10px; padding: 10px 12px; border-left: 3px solid var(--calm, #6aa); background: var(--surface-2, #0001); border-radius: 0 8px 8px 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13.5px; line-height: 1.9; overflow-x: auto; }
 .frm div { white-space: nowrap; }
+
+/* Kalundborg · Schritt für Schritt (25.12.2026) */
+.stp { display: flex; gap: 5px; } .stp i { flex: 1; height: 5px; border-radius: 3px; background: var(--surface-2); } .stp i.on { background: var(--calm); } .stp i.now { background: var(--calm); opacity: .45; }
+.stv { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; }
+.chips[hidden] { display: none; }
