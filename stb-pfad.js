@@ -19,7 +19,6 @@ const save = () => {
   P.meta = { mod: D.ROADMAP.indexOf(cur) + 1, mods: D.ROADMAP.length, name: cur.n, lesson: Math.min(n + 1, ls.length), of: ls.length, done: Object.keys(P.done).length, total: ms.reduce((a, m) => a + D.LESSONS[m.id].length, 0), mp: masteryPct(), streak: streak() };
   P.updated = Date.now(); LS.set(CFG.key, P);
 };
-const LADDER = [1, 3, 7, 16, 35, 90, 180];
 const MASTER = 3; // box 3 = the card survived a gap of a week or more
 const LESSONS = []; for (const m of D.ROADMAP) for (const l of (D.LESSONS[m.id] || [])) LESSONS.push(Object.assign({ mod: m.id }, l));
 const LBY = Object.fromEntries(LESSONS.map(l => [l.id, l]));
@@ -58,10 +57,10 @@ function ctxOf(lid) { const l = LBY[lid]; return [l ? l.t : '', l && l.norms && 
 function cardDef(id) {
   const [lid, k] = id.split(':'), l = LBY[lid]; if (!l) return null;
   const i = +k.slice(1);
-  if (k[0] === 'q') { const c = (P.qcards || {})[id]; return c && { id, lid, type: 'recall', q: KARTE.q(c.q, c.a), a: c.a, own: true, papa: !!c.papa }; }
-  if (k[0] === 'c') { const c = l.cards[i]; return c && { id, lid, type: 'recall', q: KARTE.q(c[0], c[1]), a: c[1] }; }
+  if (k[0] === 'q') { const c = (P.qcards || {})[id]; return c && { id, lid, type: 'recall', q0: c.q, q: KARTE.q(c.q, c.a), a: c.a, z: KARTE.a(c.q, c.a), own: true, papa: !!c.papa }; }
+  if (k[0] === 'c') { const c = l.cards[i]; return c && { id, lid, type: 'recall', q0: c[0], q: KARTE.q(c[0], c[1]), a: c[1], z: KARTE.a(c[0], c[1]) }; }
   if (!CFG.navReview) return null; // Fundstellen werden nachgeschlagen, nicht auswendig gelernt (in der StB-Prüfung liegt das Gesetz offen)
-  const n = (l.nav || [])[i]; return n && { id, lid, type: 'nav', q: KARTE.q(n[0], n[1]), a: n[1] };
+  const n = (l.nav || [])[i]; return n && { id, lid, type: 'nav', q0: n[0], q: KARTE.q(n[0], n[1]), a: n[1], z: KARTE.a(n[0], n[1]) };
 }
 const lessonCards = l => [...l.cards.map((_, i) => l.id + ':c' + i), ...(CFG.navReview ? (l.nav || []).map((_, i) => l.id + ':n' + i) : [])];
 const dueIds = () => Object.entries(P.cards).filter(([id, c]) => c.due <= today() && cardDef(id)).map(([id]) => id);
@@ -112,16 +111,17 @@ function interleave(ids) {
   while (lists.some(x => x.length)) for (const x of lists) if (x.length) out.push(x.shift());
   return out;
 }
+/* 25.12.2026: Abstände aus abstand.js (FSRS) statt fester Leiter; r = 0 nicht gewusst, 1 mit Mühe, 2 gewusst, 3 leicht */
 function rate(id, r, retry) {
   const c = P.cards[id] || (P.cards[id] = { b: 0, due: today(), n: 0, lapses: 0 });
+  const o = Object.assign(ABSTAND.alt(c), { frueher: 1 });
   c.n++; c.last = today();
   if (retry) { if (r === 0) c.due = addDays(1); return; } // a relearning round never pushes the card further out
-  if (r === 0) { c.b = 0; c.lapses++; c.due = addDays(1); }
-  else if (r === 1) c.due = addDays(Math.max(1, Math.round(LADDER[c.b] / 2)));
-  else { c.b = Math.min(c.b + 1, LADDER.length - 1); c.due = addDays(LADDER[c.b]); }
+  if (r === 0) c.lapses++;
+  c.due = addDays(ABSTAND.note(c, r + 1, o)); c.b = r === 0 ? 0 : ABSTAND.stufe(c.S);
 }
 // pull a lesson's cards forward after a mistake in a case
-function refresh(lid) { const l = LBY[lid]; if (!l) return; for (const id of lessonCards(l)) { const c = P.cards[id]; if (c && c.due > addDays(1)) { c.due = addDays(1); c.b = Math.max(0, c.b - 1); } } }
+function refresh(lid) { const l = LBY[lid]; if (!l) return; for (const id of lessonCards(l)) { const c = P.cards[id]; if (c && c.due > addDays(1)) { c.due = addDays(1); c.b = Math.max(0, c.b - 1); if (c.S) c.S *= .6; } } }
 
 /* ---------- knowledge tracking: every rated step, card, drill and exam task lands in P.log ----------
    P.log = { key: { t: title, lid, k: kind ('step'|'card'|'drill'|'exam'), n, ok, part, miss, last, h: last results (0/1/2) } }.
@@ -240,7 +240,10 @@ const examDays = () => CFG.exam ? Math.round((new Date(CFG.exam + 'T12:00') - ne
 const back = h => `<a class="link" href="${h}">← ${h === CFG.back ? esc(CFG.backLabel) : esc(CFG.short)}</a>`;
 const norms = l => l.norms.map(n => `<span class="norm">${esc(n)}</span>`).join(' ');
 const phase = (n, cur) => `<div class="phase">${Array.from({ length: n }, (_, i) => `<i class="${i < cur ? 'on' : i === cur ? 'cur' : ''}"></i>`).join('')}</div>`;
-const rateBtns = () => `<div class="rate"><button class="btn" data-act="rate" data-v="0">Nicht gewusst</button><button class="btn" data-act="rate" data-v="1">Mit Mühe</button><button class="btn primary" data-act="rate" data-v="2">Gewusst</button></div>`;
+const rateBtns = () => {
+  const it = SS.queue[SS.i], c = P.cards[it.id] || {}, wann = r => it.retry ? '' : `<small>${ABSTAND.text(ABSTAND.vorschau(c, r + 1, Object.assign(ABSTAND.alt(c), { frueher: 1 })))}</small>`;
+  return `<div class="rate r4">${[['Nicht', 0], ['Mit Mühe', 1], ['Gewusst', 2], ['Leicht', 3]].map(([l, r]) => `<button class="btn${r === 2 ? ' primary' : ''}" data-act="rate" data-v="${r}">${l}${wann(r)}</button>`).join('')}</div>`;
+};
 
 /* ---------- session state (memory only) ---------- */
 let SS = null, BACK = '', FELD = {};
@@ -297,7 +300,7 @@ function viewHome() {
   <section class="card"><h3>Ränge</h3><div class="stack" style="gap:2px">${D.RANKS.map(x => `<span class="small" style="color:${r.m >= x[0] ? 'var(--ink)' : 'var(--muted)'}">${r.m >= x[0] ? '●' : '○'} ${esc(x[1])} <span class="muted">· ab ${x[0]} sicheren Karten</span></span>`).join('')}</div><span class="small muted">„Sicher“ heißt: Die Karte wurde nach einer Pause von mindestens einer Woche noch gewusst. Nur das zählt, nicht wie oft du sie gesehen hast.</span></section>
   <details class="card"><summary>Warum dieser Ablauf?</summary><div class="stack small" style="gap:6px;line-height:1.5;margin-top:8px">
     <span><b>Abrufen vor Nachlesen.</b> Jede Einheit beginnt mit Fragen. Sich erinnern festigt Wissen stärker als erneutes Lesen.</span>
-    <span><b>Wachsende Abstände.</b> Eine Karte kommt nach 1, 3, 7, 16, 35, 90 und 180 Tagen wieder, solange du sie weißt. Wer sie vergisst, beginnt wieder vorn.</span>
+    <span><b>Wachsende Abstände.</b> Jede Karte hat ihren eigenen Rhythmus: Was dir leichtfällt, kommt nach Tagen, Monaten und schließlich Jahren wieder, was schwerfällt, früher. Ziel ist, dass du sie beim Wiedersehen zu etwa 90 % noch weißt.</span>
     <span><b>Bis es einmal sitzt.</b> Eine verpasste Karte kommt in derselben Sitzung noch einmal, bis du sie richtig hast.</span>
     <span><b>Gemischt üben.</b> Wiederholungen und Fälle mischen die Themen. So lernst du zu erkennen, ${CFG.extraCard ? 'welche Norm greift' : 'welches Werkzeug die Aufgabe verlangt'}.</span>
     <span><b>Erst Vorbild, dann selbst.</b> In den ersten Lektionen siehst du den Lösungsweg. Danach schreibst du jeden Schritt zuerst selbst.</span>
@@ -308,7 +311,7 @@ function viewHome() {
   ${CFG.extraCard ? `<a class="card" href="spiele.html#stb" style="text-decoration:none;color:inherit"><div class="row"><span class="big">🎮</span><div class="stack grow" style="gap:0"><h3>Steuer-Akademie</h3><span class="small muted">Die Spiele als Zusatztraining: Sortieren, Fristen, Paragrafen-Jagd</span></div></div></a>` : ''}${drillCard()}${examCard()}${radarCard()}${pastCard()}`;
 }
 
-const cardBtn = (c, shown) => KARTE.btn({ q: c.q, a: c.a, ctx: ctxOf(c.lid), shown: !!shown });
+const cardBtn = (c, shown) => KARTE.btn({ q: c.q, q0: c.q0, a: c.a, ctx: ctxOf(c.lid), shown: !!shown });
 function viewReview() {
   const it = SS.queue[SS.i], c = cardDef(it.id), l = LBY[c.lid];
   const head = `<div class="topbar"><a class="link" href="#" data-act="home">← ${esc(CFG.short)}</a><span class="row" style="gap:12px"><button class="link" data-act="ask" style="background:none;border:0;cursor:pointer;font:inherit;color:var(--calm)">❓ Frage</button><a class="link" href="#papa" style="color:var(--gold)">📓 Für Papa${(P.papa || []).filter(x => !x.a).length ? ' ' + (P.papa || []).filter(x => !x.a).length : ''}</a></span><span class="small muted mono">${Math.min(SS.i + 1, SS.queue.length)} / ${SS.queue.length}</span></div>
@@ -320,7 +323,7 @@ function viewReview() {
   }
   const res = c.type === 'nav' ? ['❌ Nicht ganz', '🟡 Richtige Norm, Absatz oder Satz fehlt oder weicht ab', '✅ Genau'][SS.navRes] : '';
   return `${head}<section class="card"><span class="small muted">${mf(c.q)}</span>${SS.typed ? `<span class="small">Du: ${esc(SS.typed)}</span>` : ''}${res ? `<b>${res}</b>` : ''}
-    <div class="ans">${mf(c.a)}</div>${whyBtn()}${rateBtns()}${cardBtn(c, true)}</section>`;
+    <div class="ans">${mf(c.z || c.a)}</div>${whyBtn()}${rateBtns()}${cardBtn(c, true)}</section>`;
 }
 
 function viewPlan() {
@@ -418,8 +421,8 @@ function viewLesson() {
     <button class="btn primary" data-act="next">Zum Fall</button>${askBtn()}${P.noPre ? '<button class="link small" data-act="nopre" style="justify-self:start;background:none;border:0;cursor:pointer;font:inherit;color:var(--muted)">Vorab-Fragen wieder einschalten</button>' : ''}</section>`;
   if (k === 2) {
     const c = l.case, s = SS.step, done = s >= c.steps.length;
-    const mine = SS.mine || {}, shown = c.steps.slice(0, s).map(([q, a], k) => `<div class="step open"><b>${mf(q)}</b>${mine[k] ? `<span class="small" style="white-space:pre-wrap">Du: ${esc(mine[k])}</span>${calcHTML(mine[k])}` : ''}<div class="ans">${mf(a)}</div></div>`).join('');
-    const open = SS.open ? `<div class="step open"><b>${mf(c.steps[s][0])}</b>${mine[s] ? `<span class="small" style="white-space:pre-wrap">Du: ${esc(mine[s])}</span>${calcHTML(mine[s])}` : ''}<div class="ans">${mf(c.steps[s][1])}</div>${whyBtn()}<span class="small muted">${fading ? 'Wie gut lag deine Lösung?' : 'Hättest du das selbst gewusst?'}</span>${R3('lrate')}</div>` : '';
+    const mine = SS.mine || {}, shown = c.steps.slice(0, s).map(([q, a], k) => `<div class="step open"><b>${mf(q)}</b>${mine[k] ? `<span class="small" style="white-space:pre-wrap">Du: ${esc(mine[k])}</span>${calcHTML(mine[k])}` : ''}<div class="ans">${mf(KARTE.a(q, a))}</div></div>`).join('');
+    const open = SS.open ? `<div class="step open"><b>${mf(c.steps[s][0])}</b>${mine[s] ? `<span class="small" style="white-space:pre-wrap">Du: ${esc(mine[s])}</span>${calcHTML(mine[s])}` : ''}<div class="ans">${mf(KARTE.a(c.steps[s][0], c.steps[s][1]))}</div>${KARTE.btn({ q: c.steps[s][0], a: c.steps[s][1], ctx: l.t, shown: true, nurA: 1 })}${whyBtn()}<span class="small muted">${fading ? 'Wie gut lag deine Lösung?' : 'Hättest du das selbst gewusst?'}</span>${R3('lrate')}</div>` : '';
     const cur = open ? open : done ? `<div class="ans"><b>Ergebnis:</b> ${mf(c.res)}</div><button class="btn primary" data-act="next">${l.nav && l.nav.length ? (CFG.navReview ? 'Weiter zur Paragrafen-Navigation' : 'Weiter zum Nachschlagen') : 'Weiter'}</button>`
       : fading ? `<div class="step"><b>${mf(c.steps[s][0])}</b><textarea id="guess" placeholder="Erst selbst lösen, dann aufdecken. Rechnungen wie 100.000 · 1,05^2 − 12.950,46 · 2,05 rechnet 🧮 aus.">${esc(SS.guess)}</textarea><div id="calcout"></div><div class="calcrow"><button class="btn" data-act="calc">🧮 Ausrechnen</button><button class="btn primary" data-act="reveal">Aufdecken</button></div></div>`
         : `<div class="step"><b>${esc(c.steps[s][0])}</b><span class="small muted">Überleg kurz selbst, dann deck den Schritt auf.</span><button class="btn primary" data-act="reveal">Schritt zeigen</button></div>`;
@@ -446,7 +449,7 @@ function viewLesson() {
   if (k === 5) {
     const R = SS.recall, it = R.queue[R.i], c = cardDef(it.id);
     return `${head}<section class="card"><span class="eyebrow">Sofort-Abruf ${Math.min(R.i + 1, R.queue.length)}/${R.queue.length}${it.retry ? ' · noch einmal' : ''}</span><h2 style="line-height:1.35">${mf(c.q)}</h2>
-      ${R.shown ? `<div class="ans">${mf(c.a)}</div>${whyBtn()}${R3('rrate')}`
+      ${R.shown ? `<div class="ans">${mf(c.z || c.a)}</div>${whyBtn()}${R3('rrate')}`
         : `<span class="small muted">Nicht zurückblättern: aus dem Kopf.</span><button class="btn primary" data-act="rshow">Aufdecken</button>`}${cardBtn(c, R.shown)}</section>`;
   }
   return `${head}<section class="card" style="text-align:center"><span style="font-size:44px">✅</span><h2>Lektion geschafft</h2>
@@ -908,8 +911,8 @@ app.addEventListener('click', e => {
     revealed(SS.typed); SS.shown = true; render(); return;
   }
   if (a === 'rate') {
-    const it = SS.queue[SS.i], r = +v;
-    rate(it.id, r, it.retry);
+    const it = SS.queue[SS.i], r = Math.min(2, +v);
+    rate(it.id, +v, it.retry);
     if (!it.retry) { const cd = cardDef(it.id); track(it.id, r, { t: cd.q, lid: cd.lid, k: 'card' }); }
     if (SS.conf === 'sure' && !it.retry) { P.cal.n++; if (r === 2) P.cal.hit++; else P.cal.over++; }
     if (r === 0) SS.queue.push({ id: it.id, retry: true }); // successive relearning: back into this session

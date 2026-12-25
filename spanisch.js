@@ -33,7 +33,7 @@ const S = { view: 'home', sess: null, note: '', busy: false, g: null };
 function newPool(target) { const w = ES.w; return allWords().filter(x => !w[x.es]).map(x => ({ x, d: Math.abs(x.b - target) + Math.random() * 0.6 })).sort((a, b) => a.d - b.d).map(o => o.x); }
 function buildSession(place) {
   const now = Date.now(), th = ES.th == null ? 3 : ES.th, items = [];
-  if (!place) for (const w of shuffle(allWords().filter(x => ES.w[x.es] && ES.w[x.es].s === 'learning' && ES.w[x.es].due <= now)).slice(0, 6)) items.push({ w, kind: 'prod' });
+  if (!place) for (const w of shuffle(allWords().filter(x => ES.w[x.es] && ES.w[x.es].due <= now)).slice(0, 6)) items.push({ w, kind: 'prod' });
   const n = place ? 15 : 12 - items.length;
   return { place, items: shuffle(items), nNew: n, i: 0, ok: 0, th0: th, ans: null, log: [] };
 }
@@ -50,8 +50,11 @@ function mcOpts(w) {
 function setWord(w, ok, kind) {
   const st = ES.w[w.es] || (ES.w[w.es] = { s: 'learning', box: 0, due: 0, n: 0, ok: 0 }); st.n++; if (ok) st.ok++;
   if (kind === 'mc') { st.box = ok ? 1 : 0; st.due = Date.now() + (ok ? 1 : 0) * DAY; }
-  else if (ok) { st.box = Math.min(5, st.box + 1); st.due = Date.now() + IV[st.box] * DAY; if (st.box >= 5) st.s = 'known'; }
-  else { st.box = Math.max(0, st.box - 2); st.due = Date.now() + 10 * 60e3; }
+  else {
+    const iv = ABSTAND.note(st, ok ? 3 : 1, { alt: st.box ? IV[st.box] : 0, faellig: st.due }); // 25.12.2026: kein Ende nach 35 Tagen mehr
+    if (ok) { st.box = Math.min(5, ABSTAND.stufe(st.S) + 1); st.due = Date.now() + iv * DAY; st.s = st.box >= 5 ? 'known' : 'learning'; }
+    else { st.box = Math.max(0, st.box - 2); st.due = Date.now() + 10 * 60e3; st.s = 'learning'; }
+  }
 }
 function checkProd(w, input) {
   const a = noArt(nrm(input)), t = noArt(nrm(w.es)), artOk = !/^(el|la|los|las) /.test(nrm(w.es)) || nrm(input).startsWith(nrm(w.es).split(' ')[0] + ' ') || !/^(el|la|los|las|un|una) /.test(nrm(input));
@@ -201,7 +204,7 @@ function viewWords() {
   ${ws.length ? `<div class="card"><div class="stack small">${ws.map(x => { const st = ES.w[x.es]; return `<div class="row spread"><span><b>${esc(x.es)}</b> · ${esc(x.de)}</span><span class="skills">${[1, 2, 3, 4, 5].map(n => `<i class="${st.box >= n ? 'on' : ''}"></i>`).join('')}</span></div>`; }).join('')}</div></div>` : '<p class="muted">Noch keine. Starte eine Vokabelrunde.</p>'}`;
 }
 function viewHome() {
-  const th = ES.th, li = lvlIdx(th), all = allWords(), st = Object.values(ES.w), known = st.filter(x => x.s === 'known').length, learning = st.filter(x => x.s === 'learning').length, due = st.filter(x => x.s === 'learning' && x.due <= Date.now()).length;
+  const th = ES.th, li = lvlIdx(th), all = allWords(), st = Object.values(ES.w), known = st.filter(x => x.s === 'known').length, learning = st.filter(x => x.s === 'learning').length, due = st.filter(x => x.due <= Date.now()).length;
   const ahead = all.filter(x => !ES.w[x.es] && x.b >= (th || 3) - 0.7 && x.b <= (th || 3) + 1.2).length, d = ES.days[today()] || {}, tw = targets(), rt = recTopic(), lastEs = LS.get('echo-es-level', 'B1');
   const iv = (LS.get('echo-es-int', {}) || {})[today()];
   return `<div class="topbar"><a class="link" href="werkzeuge.html">← Werkzeuge</a><a class="link" href="./#games">Spiele</a></div>

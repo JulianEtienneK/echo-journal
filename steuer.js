@@ -442,7 +442,7 @@
     const fresh = shuf(cards.filter(c => !box(c))), rest = cards.filter(c => box(c) && box(c).d > now).sort((a, b) => box(a).d - box(b).d);
     return [...due, ...fresh, ...rest].slice(0, n);
   }
-  function boxMark(id, ok) { const s = st(), b = s.box[id] || (s.box[id] = { b: 0, d: 0, n: 0, w: 0 }); if (ok) { b.n++; b.b = Math.min(IV.length - 1, b.b + 1); } else { b.w++; b.b = 1; } b.d = Date.now() + IV[b.b]; }
+  function boxMark(id, ok) { const s = st(), b = s.box[id] || (s.box[id] = { b: 0, d: 0, n: 0, w: 0 }); const o = { alt: b.n ? IV[b.b] / 864e5 : 0, faellig: b.d, fehler: b.w }, iv = ABSTAND.note(b, ok ? 3 : 1, o); if (ok) { b.n++; b.b = Math.min(IV.length - 1, ABSTAND.stufe(b.S) + 2); b.d = Date.now() + iv * 864e5; } else { b.w++; b.b = 1; b.d = Date.now() + IV[1]; } }
   function tplPick(list, lv, n) { // weighted by past misses, never the same template twice in a row, at most two per round
     const s = st(), pool = list.filter(t => t.lv === lv), out = [], used = {};
     for (let k = 0; k < n; k++) {

@@ -12,7 +12,7 @@ const W = Object.assign({ done: {}, answers: {}, anker: [], lapses: [], writes: 
 const REV = [2, 7, 21, 60, 150];
 function lessonById(id) { const m = String(id).match(/^(budd|stoa)(\d+)$/); return m && WEGE[m[1]][+m[2]] ? { p: m[1], i: +m[2], l: WEGE[m[1]][+m[2]] } : null; }
 for (const id of Object.keys(W.done)) if (!W.rev[id]) W.rev[id] = { b: 0, due: addDays(1) };
-const revDue = () => Object.entries(W.rev).filter(([id, r]) => r.due <= today() && r.b < REV.length && lessonById(id)).map(([id]) => id);
+const revDue = () => Object.entries(W.rev).filter(([id, r]) => r.due <= today() && lessonById(id)).map(([id]) => id);
 const save = () => { W.updated = Date.now(); LS.set('echo-wege', W); };
 const route = () => location.hash.replace(/^#/, '');
 const go = h => { if (route() === h) render(); else location.hash = h; };
@@ -197,7 +197,7 @@ app.addEventListener('click', e => {
       app.innerHTML = viewTimer(10, 'Noch 10 Minuten', 'Wenn es klingelt: Laptop zu, aufstehen, Wasser.'); history.replaceState(null, '', '#timer');
       runTimer(10, () => { const m = document.getElementById('tmsg'); if (m) m.textContent = 'Zeit um. Laptop zu, aufstehen, ein Glas Wasser. Der Tag geht normal weiter.'; }); break; }
     case 'rev-show': A.rec = Object.assign(A.rec || {}, { [v]: document.getElementById('rec').value }); go('r-' + v + '-show'); break;
-    case 'rev': { const [id, ok] = v.split(':'), r = W.rev[id] || (W.rev[id] = { b: 0 }); if (+ok) { r.b++; r.due = addDays(REV[Math.min(r.b, REV.length - 1)]); } else { r.b = 0; r.due = addDays(REV[0]); } save(); gainXP('wege-rev', 10); toast('+10 XP'); go(''); break; }
+    case 'rev': { const [id, ok] = v.split(':'), r = W.rev[id] || (W.rev[id] = { b: 0 }); const iv = ABSTAND.note(r, +ok ? 3 : 1, { alt: REV[Math.min(r.b, REV.length - 1)], faellig: r.due ? new Date(r.due + 'T12:00').getTime() : 0 }); if (+ok) { r.b++; r.due = addDays(iv); } else { r.b = 0; r.due = addDays(REV[0]); } save(); gainXP('wege-rev', 10); toast('+10 XP'); go(''); break; }
     case 'lesson': if (!W.done[v]) { W.done[v] = today(); W.rev[v] = { b: 0, due: addDays(REV[0]) }; save(); /* 15.12.2026: no Eule morning cards from Wege/Wertearbeit lessons (Julian: one too many) */ gainXP('wege-lesson', XP.lesson); toast('+' + XP.lesson + ' XP'); } render(); break;
     case 'answer': { const t = document.getElementById('ans').value.trim(); if (!t) return; const first = !W.answers[v]; W.answers[v] = t; save(); if (first) gainXP('wege-answer', XP.answer); toast(first ? '+' + XP.answer + ' XP · gespeichert' : 'Gespeichert'); render(); break; }
   }

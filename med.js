@@ -87,7 +87,7 @@ const FW = [0.4872, 1.4003, 3.7145, 13.8206, 5.1618, 1.2298, 0.8975, 0.031, 1.64
 // linearly with new cards per day (5 → 10 → 20 new ≈ 1× → 2× → 4× reviews). So the load knob is mainly the new-card rate.
 const TEMPO = [{ k: 'spar', r: .85, n: 5, l: 'Sparsam' }, { k: 'std', r: .9, n: 10, l: 'Standard' }, { k: 'int', r: .92, n: 20, l: 'Intensiv' }];
 const tempo = () => TEMPO.find(t => t.k === M.tempo) || TEMPO[1];
-const RET = () => tempo().r, NEW_CAP = () => tempo().n, DECAY = -0.5, FACTOR = 19 / 81, MAXI = 730, LEECH = 4;
+const RET = () => tempo().r, NEW_CAP = () => tempo().n, DECAY = -0.5, FACTOR = 19 / 81, MAXI = 36500, LEECH = 4;
 const clampD = d => Math.min(10, Math.max(1, d));
 const retr = (t, S) => Math.pow(1 + FACTOR * t / S, DECAY);
 const ivlDays = S => Math.min(MAXI, Math.max(1, Math.round(S / FACTOR * (Math.pow(RET(), 1 / DECAY) - 1))));
@@ -117,7 +117,7 @@ function review(s, G, w = 1, now = Date.now()) {
     else s.S *= 1 + w * Math.exp(FW[8]) * (11 - D) * Math.pow(s.S, -FW[9]) * (Math.exp(FW[10] * (1 - R)) - 1) * (G === 2 ? FW[15] : 1) * (G === 4 ? FW[16] : 1);
     s.D = clampD(FW[7] * FW[4] + (1 - FW[7]) * (D - FW[6] * (G - 3)));
   }
-  s.S = Math.max(0.1, Math.min(s.S, 3650));
+  s.S = Math.max(0.1, Math.min(s.S, 36500));
   if (G === 1) { s.w++; s.d = now; }
   else { s.n++; const I = ivlDays(s.S), fz = I >= 4 ? 1 + (Math.random() - .5) * .1 : 1; s.d = now + Math.round(I * fz) * DAY; }
   s.L = now; s.t = now; s.b = lvl(s.S);
@@ -140,6 +140,7 @@ function stageOpen(organ) {
 }
 const pathOpen = p => M.all || known('p.' + p.id + '.o');
 function isOpen(it) {
+  if (it.kind === 'fall') return true;
   if (it.kind === 'pd') return pathOpen(it.ref);
   if (it.kind === 'po') return true;
   return it.stage <= stageOpen(it.organ);
@@ -304,6 +305,7 @@ function pathBlank(p, it) {
 let R = null; // current round
 function buildRound(scope = {}) {
   const inScope = it => {
+    if (it.kind === 'fall') return false; // Fälle werden unten eingestreut (krank.js)
     // 14.12.2026: area rounds for the Eule (Medizin or Psychologie), each with its Grundlagen
     if (scope.area === 'med' && ['_psy', '_gp', '_prak'].includes(it.organ)) return false;
     if (scope.area === 'psy' && !['_psy', '_gp'].includes(it.organ)) return false;
@@ -314,7 +316,10 @@ function buildRound(scope = {}) {
     if (scope.sys) return sysOf(it.organ) === scope.sys;
     return true;
   };
-  const LEN = 12, now = Date.now(), pool = ALL.filter(it => inScope(it) && isOpen(it));
+  // 25.12.2026: jede vierte Karte ist ein Krankheitsfall; ein Fall hat vier, fünf Teilfragen, darum 9 + 3 statt 12
+  const faelle = EXT.faelle ? EXT.faelle(scope, scope.fall ? 4 : 3) : [];
+  if (scope.fall) return faelle.length ? { scope, seq: faelle.map(it => ({ it, q: null, ok: null })), i: 0, ans: null, ok: 0, xp: 0, retry: new Set(), started: Date.now(), t0: Date.now() } : null;
+  const LEN = 12 - faelle.length, now = Date.now(), pool = ALL.filter(it => inScope(it) && isOpen(it));
   for (const it of pool) if (M.c[it.id]) memInit(M.c[it.id]);
   const rc = it => Rnow(M.c[it.id], now);
   // reviews: the cards closest to being forgotten first; at most two leeches per round so one stubborn card can't take over
@@ -330,10 +335,12 @@ function buildRound(scope = {}) {
   let seq = [...rev, ...fresh.slice(0, Math.min(nNew, LEN - rev.length))];
   // nothing due: pull forward only what is already slipping (recall < 93 %), never the cards that sit firmly
   if (!seq.length) seq = pool.filter(i => seen(i.id) && rc(i) < .93).sort((a, b) => rc(a) - rc(b)).slice(0, 8);
-  if (!seq.length) return null;
+  if (!seq.length && !faelle.length) return null;
   // interleave: no two cards of the same organ in a row where avoidable
   const rest = shuffle(seq), out = [];
   while (rest.length) { const j = rest.findIndex(x => !out.length || x.organ !== out[out.length - 1].organ); out.push(rest.splice(j < 0 ? 0 : j, 1)[0]); }
+  for (let p = 3; faelle.length && p <= out.length; p += 4) out.splice(p, 0, faelle.shift());
+  if (!out.length) out.push(...faelle); else if (!out.some(x => x.kind === 'fall')) out.push(faelle.shift()); // nichts anderes fällig: nur Fälle; kurze Runde: ein Fall am Schluss
   return { scope, seq: out.map(it => ({ it, q: null, ok: null })), i: 0, ans: null, ok: 0, xp: 0, retry: new Set(), started: now, t0: now };
 }
 const nextDue = () => { let m = Infinity; for (const it of ALL) { const c = M.c[it.id]; if (c && (c.n + c.w) && isOpen(it) && c.d < m) m = c.d; } return m; };
@@ -398,7 +405,7 @@ function answerTap(id) {
 function nextCard() {
   R.i++; R.ans = null;
   if (R.i >= R.seq.length) { R.done = true; const bonus = 10; R.xp += bonus; gain(R.xp, true); M.rounds = (M.rounds || 0) + 1; saveM(); }
-  else { R.seq[R.i].q = makeQ(R.seq[R.i].it); R.t0 = Date.now(); }
+  else { R.seq[R.i].q = makeQ(R.seq[R.i].it); if (EXT.nurTeile) EXT.nurTeile(R.seq[R.i]); R.t0 = Date.now(); }
   render(); scrollTo(0, 0);
 }
 
@@ -563,6 +570,7 @@ function viewHome() {
     <button class="mode" data-act="atlas"><span>🗺️</span><b>Atlas</b><small>Körper antippen, reinzoomen</small></button>
     ${EXT.views.psy ? '<button class="mode" data-act="psy-open"><span>🧠</span><b>Gehirn & Psyche</b><small>Regionen, Botenstoffe, Störungen, Psilocybin</small></button>' : ''}
     ${EXT.views.nut ? `<button class="mode" data-act="nut-open"><span>🥗</span><b>Mikronährstoffe</b><small>${(BY_ORGAN._nut || []).filter(i => i.kind === 'nut').length} Vitamine & Mineralstoffe</small></button>` : ''}
+    ${window.KRANK ? (z => `<button class="mode" data-act="round-fall" data-v="med"><span>🧬</span><b>Krankheitsfälle</b><small>${z.known}/${z.n} · Diagnose, Defekt, Hintergrund</small></button>`)(EXT.fallZahl('med')) : ''}
     <button class="mode" data-act="det"><span>🔍</span><b>Fall-Detektiv</b><small>Hinweise → Diagnose</small></button>
     <button class="mode" data-act="paths"><span>🧪</span><b>Stoffwechselwege</b><small>${PATH.length} Wege als Diagramm</small></button>
     <button class="mode" data-act="index"><span>📋</span><b>Krankheiten</b><small>${DIS.length} nach Organ & Stufe</small></button>
@@ -660,10 +668,11 @@ function viewRound() {
     const wrong = R.seq.filter(x => x.ok === false && !x.again);
     return `${topbar('home')}<section class="card" style="text-align:center;justify-items:center"><span class="eyebrow">Lernrunde geschafft</span><div class="sum">${R.ok}/${R.seq.length}</div><p class="muted" style="margin:0">+${R.xp} XP</p>${roundMem()}</section>
       ${wrong.length ? `<section class="card"><h3>Das kommt bald wieder</h3>${wrong.map(x => `<span class="small">• ${esc(EXT.title[x.it.kind] ? EXT.title[x.it.kind](x.it) : x.it.kind === 'dis' ? x.it.ref.name : x.it.kind === 'str' ? x.it.ref.name : x.it.kind === 'org' ? ORG[x.it.ref].name : x.it.kind === 'sys' ? SYS[x.it.ref].name : x.it.kind === 'fact' ? ORG[x.it.organ].name + ': ' + x.it.ref.text : x.it.ref.name)}</span>`).join('')}</section>` : ''}
-      <button class="btn primary big" data-act="${R.scope.leech ? 'round-leech' : R.scope.organ ? 'round-organ' : R.scope.area ? 'round-area' : 'round'}" data-v="${R.scope.organ || R.scope.area || ''}">Nächste Runde</button><button class="btn" data-act="home">Übersicht</button>`;
+      <button class="btn primary big" data-act="${R.scope.leech ? 'round-leech' : R.scope.organ ? 'round-organ' : R.scope.area ? 'round-area' : R.scope.fall ? 'round-fall' : 'round'}" data-v="${R.scope.organ || R.scope.area || (R.scope.fall === true ? '' : R.scope.fall) || ''}">Nächste Runde</button><button class="btn" data-act="home">Übersicht</button>`;
   }
   const cur = R.seq[R.i], q = cur.q, answered = R.ans != null;
   const prog = `<div class="progress">${R.seq.map((x, i) => `<i class="${i < R.i ? (x.ok ? 'ok' : 'bad') : i === R.i ? 'cur' : ''}"></i>`).join('')}</div>`;
+  if (q.type === 'fall') return EXT.fall(cur, prog);
   let stage = '';
   if (q.map) {
     const svg = q.map.kind === 'body' ? MEDSVG.body(q.map.view, q.map.sex) : MEDSVG.detail(q.map.key);
@@ -675,7 +684,7 @@ function viewRound() {
   return `${topbar('home')}${prog}<span class="eyebrow">${esc(q.eyebrow || '')}${cur.again ? ' · nochmal' : isLeech(M.c[cur.it.id]) ? ' · Knacknuss' : ''}</span><div class="q">${esc(q.prompt)}</div>
     ${q.sub ? `<div class="qsub">${esc(q.sub)}</div>` : ''}${stage}${opts}
     ${!answered && !cur.again ? `<button class="skipb" data-act="skipeasy">Kann ich schon · seltener fragen</button>` : ''}
-    ${answered ? `<div class="fb ${ok ? 'ok' : 'bad'}"><b>${cur.skip ? '↷ Übersprungen' : ok ? '✓ Richtig' : '✗ Nicht ganz'}</b><span class="small">${cur.skip ? '' : '+' + (ok ? 5 : 1) + ' XP · '}${backIn(cur)}</span>${ok && !cur.re && !cur.again && !cur.skip ? `<span class="regrade"><button class="chip" data-act="regrade" data-v="easy">Zu leicht</button><button class="chip" data-act="regrade" data-v="guess">Geraten</button></span>` : ''}</div>${itemInfo(cur.it)}${merkBox(cur.it)}<button class="btn primary big" data-act="next" id="qnext">Weiter</button>` : ''}`;
+    ${answered ? `<div class="fb ${ok ? 'ok' : 'bad'}"><b>${cur.skip ? '↷ Übersprungen' : ok ? '✓ Richtig' : '✗ Nicht ganz'}</b><span class="small">${cur.skip ? '' : '+' + (ok ? 5 : 1) + ' XP · '}${backIn(cur)}</span>${ok && !cur.re && !cur.again && !cur.skip ? `<span class="regrade"><button class="chip" data-act="regrade" data-v="easy">Zu leicht</button><button class="chip" data-act="regrade" data-v="guess">Geraten</button></span>` : ''}</div>${itemInfo(cur.it)}${merkBox(cur.it)}${window.KARTE ? KARTE.notizBox('med:' + cur.it.id) + KARTE.btn({ nid: 'med:' + cur.it.id, q: [q.eyebrow, q.prompt, q.sub].filter(Boolean).join(' · '), a: q.opts ? (q.opts.find(o => o.ok) || {}).label : q.prompt, ctx: 'Medizin-Atlas' }) : ''}<button class="btn primary big" data-act="next" id="qnext">Weiter</button>` : ''}`;
 }
 function viewDet() {
   if (DT.over) return `${topbar('home')}<section class="card" style="text-align:center;justify-items:center"><span class="eyebrow">Fall-Detektiv</span><div class="sum">${DT.pts} Punkte</div><p class="muted" style="margin:0">+${DT.pts * 2} XP · Bestwert ${M.det.best || 0}</p></section>
@@ -922,6 +931,7 @@ document.addEventListener('keydown', e => {
   else if (V.view === 'drill' && PD && !PD.over) { if (PD.ans == null && n >= 1 && n <= 4) drillAnswer(n - 1); else if (PD.ans != null && e.key === 'Enter') { e.preventDefault(); drillNext(); } }
   else if (V.view === 'det' && DT && !DT.over) { const c = DT.cases[DT.i]; if (!c.done && n >= 1 && n <= c.opts.length && !c.wrong.has(c.opts[n - 1].id)) detPick(c.opts[n - 1].id); else if (c.done && e.key === 'Enter') { e.preventDefault(); detNext(); } }
 });
+addEventListener('karte', () => { if (V.view === 'round') render(); });
 function boot() {
   const h = (location.hash || '').slice(1);
   if (h.startsWith('organ-') && ORG[h.slice(6)]) { V.organ = h.slice(6); V.tab = MEDSVG.MAPS[V.organ] ? 'map' : 'info'; V.view = 'organ'; }

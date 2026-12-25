@@ -52,7 +52,8 @@ function skAnswer(i) {
   const q = SK.seq[SK.i]; if (SK.ans != null) return;
   SK.ans = q.o[i]; const ok = SK.ans === q.a, d = skData(), st = d.c[q.id] || (d.c[q.id] = { b: 0, d: 0, n: 0, w: 0 });
   if (q.qi != null) st.qi = q.qi + 1; // next time this case comes up, ask its next question
-  if (ok) { st.n++; st.b = Math.min(SK_IV.length - 1, st.b + 1); st.d = Date.now() + SK_IV[st.b] * 864e5; SK.ok++; SK.xp += 8; }
+  const iv = ABSTAND.note(st, ok ? 3 : 1, ABSTAND.alt(st, SK_IV));
+  if (ok) { st.n++; st.b = ABSTAND.stufe(st.S) + 1; st.d = Date.now() + iv * 864e5; SK.ok++; SK.xp += 8; }
   else { st.w++; st.b = 0; st.d = Date.now() + 10 * 60e3; SK.wrong.push(q.id); }
   q.ok = ok; beep(ok); save(); render(); document.getElementById('sknext')?.focus();
 }

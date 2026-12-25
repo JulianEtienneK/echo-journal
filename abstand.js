@@ -1,0 +1,46 @@
+/* Echo · Abstand (25.12.2026, Julian: „hab nicht das Ziel, nach 180 d zu stoppen … Faktoren entsprechend Science je nach Leichtigkeit
+   anpassen, bis 100 Jahre"). Gemeinsame Zeitplanung für alle Module mit Wiederholung: FSRS-4.5, dieselben Gewichte wie im
+   Medizin-Atlas (med.js). Je Karte: S = Stabilität in Tagen (so lange, bis die Erinnerung auf 90 % gefallen ist),
+   D = Schwierigkeit 1–10, L = letzte Antwort (ms). Der nächste Abstand ist S: Er wächst nach jeder richtigen Antwort um einen
+   Faktor, der von D, S und davon abhängt, wie viel schon verblasst war. Keine feste Leiter, keine Obergrenze außer 100 Jahren.
+   Noten g: 1 nicht gewusst · 2 mit Mühe/teilweise · 3 gewusst · 4 leicht. */
+(function () {
+  'use strict';
+  const W = [0.4872, 1.4003, 3.7145, 13.8206, 5.1618, 1.2298, 0.8975, 0.031, 1.6474, 0.1367, 1.0461, 2.1072, 0.0793, 0.3246, 1.587, 0.2272, 2.8755];
+  const F = 19 / 81, DAY = 864e5, MAX = 36500, cd = x => Math.max(1, Math.min(10, x));
+  const tage = S => Math.max(1, Math.min(MAX, Math.round(S)));
+  const erinnert = (t, S) => Math.pow(1 + F * t / S, -0.5);
+  /* Karte aus der alten Leiter: alt = bisheriger Abstand in Tagen, wird zur Startstabilität. Der Lernstand bleibt. */
+  function uebernehmen(c, o) {
+    if (c.S || !(o.alt > 0)) return;
+    c.S = o.alt; c.D = cd(W[4] + Math.min(3, (o.fehler || 0) * .7)); c.L = Math.min(o.jetzt, (o.faellig || o.jetzt) - o.alt * DAY);
+  }
+  /* Antwort verbuchen; gibt die Tage bis zur nächsten Abfrage zurück. o = { alt, faellig (ms), fehler, frueher (teilweise → halber Abstand) } */
+  function note(c, g, o) {
+    o = Object.assign({ jetzt: Date.now() }, o); uebernehmen(c, o);
+    if (!c.S) { c.D = cd(W[4] - (g - 3) * W[5]); c.S = W[g - 1]; }
+    else {
+      const t = Math.max(0, o.jetzt - (c.L || o.jetzt)) / DAY, S = c.S, D = c.D;
+      if (t < .5) { if (g === 1) c.S = Math.min(S, W[0] * 2); c.D = cd(D - W[6] * (g - 3) * .3); } // am selben Tag: kein Zuwachs
+      else {
+        const R = erinnert(t, S);
+        if (g === 1) c.S = Math.min(S, W[11] * Math.pow(D, -W[12]) * (Math.pow(S + 1, W[13]) - 1) * Math.exp(W[14] * (1 - R)));
+        else c.S = S * (1 + Math.exp(W[8]) * (11 - D) * Math.pow(S, -W[9]) * (Math.exp(W[10] * (1 - R)) - 1) * (g === 2 ? W[15] : 1) * (g === 4 ? W[16] : 1));
+        c.D = cd(W[7] * W[4] + (1 - W[7]) * (D - W[6] * (g - 3)));
+      }
+    }
+    c.S = Math.max(.1, Math.min(MAX, c.S)); c.L = o.jetzt;
+    if (g === 1) return 1;
+    const d = tage(g === 2 && o.frueher ? c.S / 2 : c.S);
+    return d < 5 || o.genau ? d : Math.max(4, Math.min(MAX, Math.round(d * (.95 + Math.random() * .1)))); // leicht streuen, sonst kommen Karten in Klumpen
+  }
+  const vorschau = (c, g, o) => note(Object.assign({}, c), g, Object.assign({ genau: 1 }, o));
+  const text = d => d <= 1 ? 'morgen' : d < 31 ? d + ' Tage' : d < 365 ? (d < 45 ? '1 Monat' : Math.round(d / 30.4) + ' Monate') : d < 548 ? '1 Jahr' : (d < 3650 ? (d / 365).toFixed(1).replace('.', ',').replace(',0', '') : Math.round(d / 365)) + ' Jahre';
+  /* Stufe 0–6 für die Anzeigen, entspricht den Sprossen der früheren Leiter 1·3·7·16·35·90·180 */
+  const stufe = S => [2.5, 6, 14, 30, 80, 170].filter(x => (S || 0) >= x).length;
+  const LEITER = [1, 3, 7, 16, 35, 90, 180];
+  const ms = d => typeof d === 'number' ? d : d ? new Date(d + 'T12:00').getTime() : 0;
+  /* Kurzform für Karten { b, due, n, lapses }: alter Stand aus b */
+  const alt = (c, leiter) => ({ alt: c.S || !(c.n > 0) ? 0 : (leiter || LEITER)[Math.min(c.b || 0, (leiter || LEITER).length - 1)], faellig: ms(c.due != null ? c.due : c.d), fehler: c.lapses || c.w || 0 });
+  window.ABSTAND = { note, vorschau, text, stufe, tage, alt, LEITER, MAX };
+})();

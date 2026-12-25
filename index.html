@@ -14,6 +14,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <script src="theme.js"></script>
 <script src="zeit.js"></script>
+<script src="abstand.js"></script>
 <script src="kurator.js"></script>
 <script src="karte.js"></script>
 <script src="eule.js" defer></script>
@@ -1699,7 +1700,7 @@ const xwRx = () => LS.get('echo-xw-rx', { n: 0 });
 function openXwRecall() { const list = xwDue().slice(0, 10).map(w => w.a); if (!list.length) return; S.xr = { list, i: 0, ok: 0, shown: false, last: null, hint: false }; xrRender(); }
 function xrRender() {
   const r = S.xr, w = r && xwReview().concat(r.gone || []).find(x => x.a === r.list[r.i]); if (!w) return closeSheet();
-  const next = r.shown && r.last ? (w.box >= XR_INT.length ? t('xrLearned') : t('xrAgain', fmtDate(dayKey(new Date(w.due)), { day: 'numeric', month: 'short' }))) : '';
+  const next = r.shown && r.last ? t('xrAgain', fmtDate(dayKey(new Date(w.due)), { day: 'numeric', month: 'short', year: w.due - Date.now() > 200 * 864e5 ? 'numeric' : undefined })) : '';
   openSheet(`${sheetHead(t('xrTitle'))}<span class="eyebrow">${r.i + 1} / ${r.list.length}</span>
     <div style="font-size:18px;font-weight:700">${esc(w.q)}</div>
     <span class="small muted mono">${esc(t('xrLen', w.a.length))}${r.hint ? ' · ' + esc(w.a[0]) + ' …' : ''}</span>
@@ -1712,8 +1713,8 @@ function xrRender() {
 function xrGrade(ok) {
   const r = S.xr, list = xwReview(), w = list.find(x => x.a === r.list[r.i]); if (!w || r.shown) return;
   if (ok) { w.box = (w.box || 0) + 1; r.ok++; const rx = xwRx(); rx.n++; LS.set('echo-xw-rx', rx); } else w.box = 0;
-  w.due = Date.now() + (ok ? XR_INT[Math.min(w.box, XR_INT.length - 1)] * 864e5 : 10 * 60e3);
-  if (w.box >= XR_INT.length) { r.gone = (r.gone || []).concat(w); LS.set('echo-xw-review', list.filter(x => x !== w)); } else LS.set('echo-xw-review', list);
+  { const iv = ABSTAND.note(w, ok ? 3 : 1, { alt: w.S || w.box < 2 ? 0 : XR_INT[Math.min(w.box - 1, XR_INT.length - 1)], faellig: w.due }); w.due = Date.now() + (ok ? iv * 864e5 : 10 * 60e3); }
+  LS.set('echo-xw-review', list);
   abSchedule(); r.shown = true; r.last = ok; xrRender();
 }
 /* New puzzles: recombine all words of a category (offline), or ask the AI for fresh words. */

@@ -48,12 +48,38 @@ function clock(on) {
 addEventListener('pagehide', () => { if (CLK) save(); });
 
 let CUR = null, STEP = 0, SHOW = {}, ANS = {}, ASK = '';
+
+/* ---------- Wiederholung (25.12.2026, Julian: „auch Kalundborg und Kardio"): Karten und Fragen jedes bearbeiteten Themas,
+   Abstände aus abstand.js, nach oben offen. C.w['thema:c0' | 'thema:q0'] = { S, D, L, due, n, lapses } ---------- */
+C.w = C.w || {};
+const plusTage = n => { const d = new Date(today() + 'T12:00:00'); d.setDate(d.getDate() + n); return dk(d); };
+const wKarte = k => { const [id, x] = k.split(':'), t = TBY[id]; if (!t) return null; const r = (x[0] === 'c' ? t.cards : t.q)[+x.slice(1)]; return r ? { t, q: r[0], a: r[1] } : null; };
+const wFaellig = () => Object.keys(C.w).filter(k => C.w[k].due <= today() && wKarte(k)).sort((a, b) => C.w[a].due < C.w[b].due ? -1 : 1);
+function wNote(k, g) { const c = C.w[k] || (C.w[k] = { n: 0, lapses: 0 }); c.n++; if (g === 1) c.lapses++; c.due = plusTage(ABSTAND.note(c, g, { frueher: 1 })); }
+{ let i = 0; for (const x of D.topics) if ((C.t[x.id] || {}).n) x.cards.forEach((_, j) => { const k = x.id + ':c' + j; if (!C.w[k]) C.w[k] = { n: 0, lapses: 0, due: plusTage(Math.floor(i++ / 8)) }; }); }
+let WH = null; // laufende Wiederholung { q, i, show, ok }
+function wBox() {
+  const n = wFaellig().length, g = Object.keys(C.w).length; if (!g) return '';
+  return `<section class="card"><div class="row spread"><b>🔁 Wiederholen</b><span class="small muted">${g} Karten im Umlauf</span></div>
+    ${n ? `<button class="btn primary" data-act="wh">${n} ${n === 1 ? 'Karte' : 'Karten'} fällig</button>` : `<span class="small muted">Heute nichts fällig. Die nächste kommt ${(d => d === plusTage(1) ? 'morgen' : 'am ' + d.split('-').reverse().join('.'))(Object.values(C.w).map(c => c.due).sort()[0])}.</span>`}</section>`;
+}
+function wView() {
+  const k = WH.q[WH.i], w = k && wKarte(k);
+  if (!w) return `${head(1)}<section class="card" style="text-align:center"><span style="font-size:36px">🔁</span><h2>${WH.ok} von ${WH.n} gewusst</h2><button class="btn primary" data-act="list">Zu den Themen</button></section>`;
+  const c = C.w[k], wieder = WH.i >= WH.n;
+  return `${head(1)}<section class="card"><div class="row spread"><span class="eyebrow">${w.t.em} ${esc(w.t.t)}</span><span class="small muted">${wieder ? 'nochmal' : (WH.i + 1) + '/' + WH.n}</span></div>
+    <p style="margin:6px 0;font-size:18px"><b>${esc(KARTE.q(w.q, w.a))}</b></p>
+    ${WH.show ? `<div class="ans">${esc(KARTE.a(w.q, w.a))}</div>${KARTE.btn({ q: KARTE.q(w.q, w.a), q0: w.q, a: w.a, ctx: w.t.t, shown: true })}<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">${[['Nicht', 1], ['Teilweise', 2], ['Gewusst', 3], ['Leicht', 4]].map(([l, g]) => `<button class="btn${g === 3 ? ' primary' : ''}" style="display:grid;gap:1px;justify-items:center;padding:9px 2px;font-size:14px;line-height:1.2" data-act="whg" data-v="${g}">${l}${wieder ? '' : `<small style="font-size:11.5px;font-weight:500;opacity:.75">${ABSTAND.text(ABSTAND.vorschau(c, g, { frueher: 1 }))}</small>`}</button>`).join('')}</div>`
+      : '<span class="small muted">Erst selbst antworten.</span><button class="btn primary" data-act="whs">Antwort zeigen</button>'}</section>`;
+}
 const done = id => (C.t[id] || {}).last === today();
 
 function finish(topic, score) {
   const s = C.t[topic.id] || (C.t[topic.id] = { n: 0, score: 0 });
   s.n++; s.last = today(); C.log = C.log || {}; C.log[today()] = true; s.score = score;
   for (const [q, a] of topic.cards) if (window.EULE) EULE.push({ src: 'labor', ctx: 'Labor · ' + topic.t, q, a });
+  topic.cards.forEach((_, j) => { const k = topic.id + ':c' + j; if (!C.w[k]) C.w[k] = { n: 0, lapses: 0, due: plusTage(1) }; });
+  topic.q.forEach((_, i) => { const g = ANS['g' + i]; if (g === 0 || g === 1) wNote(topic.id + ':q' + i, g ? 3 : 1); });
   save();
 }
 
@@ -74,6 +100,7 @@ function list() {
       <span class="small muted">${x.txt.length} Abschnitte · ${x.q.length} Fragen · ${x.cards.length} Karten</span></button>`; };
   return `${head()}
   <section class="card flat"><span class="small muted">${dt ? dt + ' Thema' + (dt === 1 ? '' : 'en') + ' heute geschafft. Weiter, solange du magst.' : 'Such dir aus, womit du anfängst. Du kannst beliebig viele Themen hintereinander machen.'}</span></section>
+  ${wBox()}
   ${[1, 2, 3].map(s => { const xs = D.topics.filter(x => x.s === s); if (!xs.length) return '';
     return `<h2 style="margin:16px 4px 2px;font-size:17px">${esc(STAGE[s])}</h2>${xs.map(row).join('')}`; }).join('')}
   ${window.ZEIT ? ZEIT.podFeld([['labor', 'Kardiologie']], 'labor') : ''}${askList()}${plan()}${overview()}`;
@@ -82,7 +109,8 @@ function list() {
 function render() {
   if (!D.topics.length) { app.innerHTML = head() + '<section class="card">Keine Themen geladen.</section>'; clock(false); return; }
   const topic = CUR && TBY[CUR];
-  clock(!!topic);
+  clock(!!topic || !!WH);
+  if (WH) { app.innerHTML = wView(); return; }
   if (!topic) { app.innerHTML = list(); return; }
   const n = topic.q.length;
   if (STEP === 0) {
@@ -96,9 +124,9 @@ function render() {
   if (STEP === 1) {
     app.innerHTML = `${head(1)}<section class="card"><span class="eyebrow">${topic.em} ${esc(topic.t)} · Fragen</span>
       <span class="small muted">Antworte laut oder tippe stichwortartig, dann aufdecken und ehrlich bewerten.</span></section>
-    ${topic.q.map(([q, a], i) => `<section class="card"><b>${i + 1}. ${esc(q)}</b>
+    ${topic.q.map(([q, a], i) => `<section class="card"><b>${i + 1}. ${esc(KARTE.q(q, a))}</b>
       <textarea class="input" data-a="${i}" rows="3" placeholder="Deine Antwort">${esc(ANS[i] || '')}</textarea>
-      ${SHOW[i] ? `<div class="ans">${esc(a)}</div><div class="row" style="gap:8px"><button class="btn sm ${ANS['g' + i] === 1 ? 'primary' : ''}" data-act="grade" data-i="${i}" data-v="1">saß</button><button class="btn sm ${ANS['g' + i] === 0 ? 'primary' : ''}" data-act="grade" data-i="${i}" data-v="0">Lücke</button></div>`
+      ${SHOW[i] ? `<div class="ans">${esc(KARTE.a(q, a))}</div>${KARTE.btn({ q: KARTE.q(q, a), q0: q, a, ctx: topic.t, shown: true })}<div class="row" style="gap:8px"><button class="btn sm ${ANS['g' + i] === 1 ? 'primary' : ''}" data-act="grade" data-i="${i}" data-v="1">saß</button><button class="btn sm ${ANS['g' + i] === 0 ? 'primary' : ''}" data-act="grade" data-i="${i}" data-v="0">Lücke</button></div>`
         : `<button class="btn sm" data-act="show" data-i="${i}">Antwort zeigen</button>`}</section>`).join('')}
     <section class="card"><span class="eyebrow">Eine Frage für die Betreuer</span>
       <span class="small muted">Eine echte Frage pro Tag. Vorschlag zum Thema: „${esc(topic.ask)}“</span>
@@ -108,7 +136,7 @@ function render() {
   }
   const nx = D.topics.filter(x => !done(x.id)).sort((a, b) => (a.s - b.s) || 0)[0];
   app.innerHTML = `${head(1)}<section class="card" style="text-align:center"><span style="font-size:40px">🔬</span>
-    <h2>${esc(topic.t)} ✓</h2><span class="small muted">${topic.cards.length} Karten sind in der Eule. Heute ${doneToday()} ${doneToday() === 1 ? 'Thema' : 'Themen'} geschafft.</span>
+    <h2>${esc(topic.t)} ✓</h2><span class="small muted">${topic.cards.length} Karten sind in der Wiederholung und in der Eule. Heute ${doneToday()} ${doneToday() === 1 ? 'Thema' : 'Themen'} geschafft.</span>
     ${nx ? `<button class="btn primary" data-act="go" data-v="${nx.id}">Weiter: ${nx.em} ${esc(nx.t)}</button>` : ''}
     <button class="btn" data-act="list">Themen ansehen</button>
     <a class="btn" href="index.html" style="text-align:center;text-decoration:none">Zurück zu Echo</a></section>${askList()}${plan()}`;
@@ -139,7 +167,10 @@ app.addEventListener('click', e => {
   const a = b.dataset.act, topic = CUR && TBY[CUR];
   const grab = () => { app.querySelectorAll('[data-a]').forEach(t => { ANS[t.dataset.a] = t.value; }); const el = document.getElementById('ask'); if (el) ASK = el.value; };
   if (a === 'go') { CUR = b.dataset.v; STEP = 0; ANS = {}; SHOW = {}; ASK = ''; render(); scrollTo(0, 0); return; }
-  if (a === 'list') { CUR = null; STEP = 0; ANS = {}; SHOW = {}; ASK = ''; render(); scrollTo(0, 0); return; }
+  if (a === 'wh') { const q = wFaellig().slice(0, 30); WH = { q, n: q.length, i: 0, show: false, ok: 0 }; render(); scrollTo(0, 0); return; }
+  if (a === 'whs') { WH.show = true; render(); return; }
+  if (a === 'whg') { const k = WH.q[WH.i], g = +b.dataset.v, wieder = WH.i >= WH.n; if (!wieder) { wNote(k, g); if (g > 2) WH.ok++; C.log = C.log || {}; } if (g === 1) WH.q.push(k); WH.i++; WH.show = false; save(); render(); scrollTo(0, 0); return; }
+  if (a === 'list') { WH = null; CUR = null; STEP = 0; ANS = {}; SHOW = {}; ASK = ''; render(); scrollTo(0, 0); return; }
   if (a === 'toq') { STEP = 1; render(); scrollTo(0, 0); return; }
   if (a === 'show') { grab(); SHOW[b.dataset.i] = true; render(); return; }
   if (a === 'grade') { grab(); ANS['g' + b.dataset.i] = +b.dataset.v; render(); return; }
@@ -152,4 +183,5 @@ app.addEventListener('click', e => {
   }
   if (a === 'askdone') { const k = +b.dataset.k; if (C.asks[k]) { C.asks[k].done = true; save(); } render(); return; }
 });
+addEventListener('karte', () => { app.querySelectorAll('[data-a]').forEach(t => { ANS[t.dataset.a] = t.value; }); render(); });
 render();

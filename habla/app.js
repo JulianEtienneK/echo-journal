@@ -43,8 +43,10 @@ function newCards(){const fresh=c=>!S.srs[c.id],L=ALLCARDS.filter(c=>c.lvl===S.c
 const learned=c=>!!S.srs[c.id]&&S.srs[c.id].iv>=1;
 const logDay=()=>S.log[today()]=S.log[today()]||{x:0,c:0};
 function grade(c,g){const isNew=!S.srs[c.id];const r=S.srs[c.id]||{iv:0,ef:2.5,due:0};
+ // 25.12.2026: Abstände aus ../abstand.js (FSRS); iv und ef bleiben für Anzeigen und den Übertragungscode
+ const d=ABSTAND.note(r,g===0?1:g===2?3:2,{alt:r.iv,faellig:r.due,fehler:Math.max(0,(2.5-r.ef)/.2)});
  if(g===0){r.iv=0;r.ef=Math.max(1.3,r.ef-.2);r.due=Date.now()+60e3}
- else{r.iv=r.iv===0?1:r.iv===1?(g===2?4:2):Math.round(r.iv*(g===2?r.ef:1.2));if(g===2)r.ef+=.05;r.due=Date.now()+r.iv*864e5}
+ else{r.iv=isNew?Math.min(d,g===2?4:2):d;if(g===2)r.ef=Math.min(3,r.ef+.05);r.due=Date.now()+r.iv*864e5}
  if(isNew)S.newToday++;logDay().c++;S.srs[c.id]=r;save()}
 
 // Sprachausgabe

@@ -273,11 +273,11 @@
   // a missed item goes back into its own plan
   function feedBack(it) {
     try {
-      if (it.src === 'stb' && it.ref) { const P = lsj('echo-stbpfad', null); if (P && P.cards && P.cards[it.ref]) { const c = P.cards[it.ref]; c.b = 0; c.due = dk(new Date()); P.updated = Date.now(); lsset('echo-stbpfad', P); } }
-      else if (it.src.startsWith('pfad:') && it.ref) { const k = it.src.slice(5), P = lsj(k, null); if (P && P.cards && P.cards[it.ref]) { const c = P.cards[it.ref]; c.b = 0; c.due = dk(new Date()); P.updated = Date.now(); lsset(k, P); } }
+      if (it.src === 'stb' && it.ref) { const P = lsj('echo-stbpfad', null); if (P && P.cards && P.cards[it.ref]) { const c = P.cards[it.ref]; if (c.S && window.ABSTAND) ABSTAND.note(c, 1); c.b = 0; c.due = dk(new Date()); P.updated = Date.now(); lsset('echo-stbpfad', P); } }
+      else if (it.src.startsWith('pfad:') && it.ref) { const k = it.src.slice(5), P = lsj(k, null); if (P && P.cards && P.cards[it.ref]) { const c = P.cards[it.ref]; if (c.S && window.ABSTAND) ABSTAND.note(c, 1); c.b = 0; c.due = dk(new Date()); P.updated = Date.now(); lsset(k, P); } }
       else if (it.src === 'med' && it.ref) { const M = lsj('echo-med', null); if (M && M.c && M.c[it.ref]) { M.c[it.ref].d = Date.now(); M.updated = Date.now(); lsset('echo-med', M); } }
       else if (it.src.startsWith('quiz:') && it.ref) { const G = lsj('echo-games', null), bank = it.src.slice(5); const s = G && G.quiz && G.quiz[bank] && G.quiz[bank][it.ref]; if (s) { s.b = 0; s.d = Date.now(); G.updated = Date.now(); lsset('echo-games', G); } }
-      else if (it.src === 'kcl' && it.ref) { const C = lsj('echo-kcl', null); if (C && C.cards && C.cards[it.ref]) { const c = C.cards[it.ref]; c.b = 0; c.due = dk(new Date()); C.updated = Date.now(); lsset('echo-kcl', C); } }
+      else if (it.src === 'kcl' && it.ref) { const C = lsj('echo-kcl', null); if (C && C.cards && C.cards[it.ref]) { const c = C.cards[it.ref]; if (c.S && window.ABSTAND) ABSTAND.note(c, 1); c.b = 0; c.due = dk(new Date()); C.updated = Date.now(); lsset('echo-kcl', C); } }
       else if (it.src === 'da' && it.ref) { const K = lsj('echo-dansk', null); if (K && K.w && K.w[it.ref]) { K.w[it.ref].b = 0; K.w[it.ref].due = dk(new Date()); K.updated = Date.now(); lsset('echo-dansk', K); } }
       else if (it.src === 'wege' && it.ref) { const W = lsj('echo-wege', null); if (W) { W.rev = W.rev || {}; W.rev[it.ref] = { b: 0, due: dk(new Date()) }; W.updated = Date.now(); lsset('echo-wege', W); } }
     } catch { /* the morning review still counts */ }

@@ -211,7 +211,14 @@ function nextUnit() { return PFAD.find(u => !B.st[u.id]) || PFAD.slice().sort((a
 function startUnit(id) { B.run = { id, ph: 'start', i: 0, tx: ['', '', '', ''], all: '', ok: {}, w: wdDue().slice(0, 4), wi: 0, show: false }; save(); }
 function runNow() { if (!B.run || !unit(B.run.id)) startUnit(nextUnit().id); const r = B.run; if (r.ph === 'start' && !r.wi && r.d !== today()) { r.w = wdDue().slice(0, 4); r.d = today(); } return r; }
 /* gewusst: Abstand wächst · nicht gewusst: morgen wieder. Beim ersten Mal kommen nur Lücken in die Wiederholung. */
-function wdSet(k, ok, neu) { const w = B.wd[k]; if (ok) { if (neu && !w) return; const iv = Math.round((w && w.iv || 1) * 2.6); if (iv > 40) delete B.wd[k]; else B.wd[k] = { iv, due: addD(iv) }; } else B.wd[k] = { iv: 1, due: addD(1) }; }
+/* 25.12.2026: nichts fällt mehr nach 40 Tagen heraus. Gewusste Einzelschritte kommen nicht extra wieder, aber von jedem Baustein
+   bleibt die Aufgabe dauerhaft in der Wiederholung (abstand.js), dazu jede Lücke. */
+function wdSet(k, ok, neu) {
+  const w = B.wd[k]; if (ok && neu && !w && !k.endsWith(':x')) return;
+  const c = w || (B.wd[k] = {}), iv = ABSTAND.note(c, ok ? 3 : 1, { alt: c.iv, faellig: c.due ? new Date(c.due + 'T12:00').getTime() : 0 });
+  c.iv = iv; c.due = addD(iv);
+}
+{ let i = 0; for (const id of Object.keys(B.st)) if (unit(id) && unit(id).x && !B.wd[id + ':x']) B.wd[id + ':x'] = { iv: 4, due: addD(1 + (i++ >> 1)) }; }
 const jn = (act, i, v) => `<div class="row" style="gap:8px"><button class="btn sm grow${v === true ? ' primary' : ''}" data-act="${act}" data-i="${i}" data-v="1">✓ Hatte ich</button><button class="btn sm grow${v === false ? ' primary' : ''}" data-act="${act}" data-i="${i}" data-v="0">Fehlte mir</button></div>`;
 const feld = (v, ph) => `<textarea class="input" id="bc-st" rows="3" placeholder="${ph}">${esc(v)}</textarea><button class="btn sm" data-act="st-mic" style="align-self:flex-start">🎙 Diktieren</button>`;
 function bodyStep() {
@@ -223,7 +230,7 @@ function bodyStep() {
   if (r.ph === 'start' && r.w.length > r.wi) {
     const w = wdAsk(r.w[r.wi]);
     if (w) return `<section class="card"><div class="row spread"><span class="eyebrow">Aufwärmen · ${esc(w.u.t)}</span><span class="small muted">${r.wi + 1}/${r.w.length}</span></div>
-      <p style="margin:6px 0;font-size:18px"><b>${esc(w.q)}</b></p>${r.show ? `<div class="ans">${esc(w.a)}</div>${jn('st-wd', r.wi)}` : `<span class="small muted">Das fehlte dir neulich. Erst selbst antworten.</span><button class="btn primary" data-act="st-show">Antwort zeigen</button>`}</section>`;
+      <p style="margin:6px 0;font-size:18px"><b>${esc(KARTE.q(w.q, w.a))}</b></p>${r.show ? `<div class="ans">${esc(KARTE.a(w.q, w.a))}</div>${KARTE.btn({ q: KARTE.q(w.q, w.a), q0: w.q, a: w.a, ctx: 'Biochemie · ' + w.u.t, shown: true })}${jn('st-wd', r.wi)}` : `<span class="small muted">Wiederholung. Erst selbst antworten.</span><button class="btn primary" data-act="st-show">Antwort zeigen</button>`}</section>`;
   }
   if (r.ph === 'start') return card(`<span class="small muted">${n} kurze Schritte. Du fasst jeden selbst zusammen, die richtige Fassung kommt erst am Ende.</span>
     <button class="btn primary" data-act="st-go">Auffrischen: Häppchen lesen</button><button class="btn" data-act="st-test">Kenne ich noch: direkt abfragen</button>`);
@@ -235,7 +242,7 @@ function bodyStep() {
   if (r.ph === 'all') return card(`${punkte}<p style="margin:0;font-size:18px"><b>Jetzt alles zusammen: Was ist der rote Faden?</b></p><span class="small muted">Zwei, drei Sätze aus dem Kopf: ${u.st.map(x => esc(x[0])).join(' · ')}</span>
     ${feld(r.all, 'Als würdest du es jemandem im Team erklären')}<button class="btn primary" data-act="st-end">Auflösen</button>`);
   if (r.ph === 'end') return card(`${punkte}<span class="small muted">Vergleiche den Inhalt, nicht den Wortlaut. Was fehlte, kommt morgen kurz zurück.</span>
-    ${u.st.map((x, i) => `<div class="stv"><b class="small">${esc(x[2])}</b><span class="small muted">${r.tx[i].trim() ? 'Du: ' + esc(r.tx[i].trim()) : 'Du: laut gesagt'}</span><span>${esc(x[3])}</span>${jn('st-ok', i, r.ok[i])}</div>`).join('')}
+    ${u.st.map((x, i) => `<div class="stv"><b class="small">${esc(x[2])}</b><span class="small muted">${r.tx[i].trim() ? 'Du: ' + esc(r.tx[i].trim()) : 'Du: laut gesagt'}</span><span>${esc(KARTE.a(x[2], x[3]))}</span>${KARTE.btn({ q: x[2], a: x[3], ctx: 'Biochemie · ' + u.t, shown: true, nurA: 1 })}${jn('st-ok', i, r.ok[i])}</div>`).join('')}
     <div class="stv" style="border-color:var(--calm)"><b class="small">Der rote Faden</b>${r.all.trim() ? `<span class="small muted">Du: ${esc(r.all.trim())}</span>` : ''}<span style="line-height:1.55">${esc(u.sum)}</span></div>
     <div class="row" style="gap:8px;align-items:flex-start"><button class="btn sm" data-act="st-say" aria-label="Vorlesen">🔊</button><span class="small"><b>Auf Englisch:</b> ${esc(u.en)}</span></div>
     ${u.pj ? `<span class="small muted">🧫 Fürs Projekt: ${esc(u.pj)}</span>` : ''}
@@ -275,6 +282,7 @@ function stepAct(a, b) {
   save(); render(); if (!['st-ok', 'st-xok', 'st-show'].includes(a)) scrollTo(0, 0);
   const f = document.getElementById('bc-st'); if (f && (a === 'st-zu' || a === 'st-next') && matchMedia('(pointer:fine)').matches) f.focus();
 }
+addEventListener('karte', render);
 app.addEventListener('input', e => { if (e.target.id !== 'bc-st' || !B.run) return; if (B.run.ph === 'write') B.run.tx[B.run.i] = e.target.value; else if (B.run.ph === 'all') B.run.all = e.target.value; save(); });
 
 const BODY = { step: bodyStep, bio: bodyBio, say: bodySay, phrase: bodyPhrase, pos: bodyPos, fermi: bodyFermi, case: bodyCase, read: bodyRead, bg: bodyBg };

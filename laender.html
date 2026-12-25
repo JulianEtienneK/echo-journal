@@ -160,6 +160,7 @@ h3 { font-size: 17px; font-weight: 700; }
 </style>
 <script src="theme.js"></script>
 <script src="zeit.js"></script>
+<script src="abstand.js"></script>
 <script src="kurator.js"></script>
 <script src="eule.js" defer></script>
 <link rel="stylesheet" href="theme.css">
@@ -649,7 +650,8 @@ function answer(givenCode, typed) {
   ST.hist.push(ok); if (ST.hist.length > 200) ST.hist = ST.hist.slice(-200);
   if (ok) {
     const before = prestigeOf(st.n);
-    st.n++; sk.b = Math.min(INTERVALS.length - 1, sk.b + 1); sk.d = now + INTERVALS[sk.b];
+    st.n++; { const vor = sk.b, alt = INTERVALS[vor] / DAY; sk.b = Math.min(INTERVALS.length - 1, vor + 1); /* die ersten Schritte am selben Tag bleiben, ab einem Tag plant abstand.js */
+      if (sk.b < 4) sk.d = now + INTERVALS[sk.b]; else { const iv = ABSTAND.note(sk, 3, { alt: alt >= 1 ? alt : 0, faellig: sk.d }); sk.b = Math.min(INTERVALS.length - 1, Math.max(vor, ABSTAND.stufe(sk.S) + 4)); sk.d = now + iv * DAY; } }
     R.combo++; R.okN++; ST.best.combo = Math.max(ST.best.combo || 0, R.combo);
     let xp = it.challenge ? 25 : T.xp;
     if (R.combo >= 3) xp += Math.min(10, 2 * (R.combo - 2));
@@ -660,7 +662,7 @@ function answer(givenCode, typed) {
     const after = prestigeOf(st.n);
     if (after !== before) { R.ups = R.ups.filter(u => u[0] !== it.code); R.ups.push([it.code, after]); toast(`${BY[it.code].n}: ${after.name}!`); }
   } else {
-    st.w++; sk.b = sk.b > 1 ? 1 : 0; sk.d = now; R.combo = 0;
+    st.w++; if (sk.S) ABSTAND.note(sk, 1); sk.b = sk.b > 1 ? 1 : 0; sk.d = now; R.combo = 0;
     R.mistakes.push({ code: it.code, skill: it.skill });
     if (R.mode !== 'blitz' && R.mode !== 'endless' && !R.retried.has(it.code + it.skill)) { R.retried.add(it.code + it.skill); R.seq.splice(Math.min(R.seq.length, R.i + 4), 0, task(it.code, it.skill, { retry: true, type: it.type === 'mapTap' || it.type === 'flagTap' || it.type === 'neighbor' || it.type === 'outlineName' ? (it.skill === 'flag' ? 'flagName' : 'mapName') : it.type })); }
   }

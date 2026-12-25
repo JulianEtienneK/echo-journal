@@ -159,6 +159,7 @@ h3 { font-size: 17px; font-weight: 700; }
 </style>
 <script src="theme.js"></script>
 <script src="zeit.js"></script>
+<script src="abstand.js"></script>
 <script src="kurator.js"></script>
 <script src="eule.js" defer></script>
 <link rel="stylesheet" href="theme.css">
@@ -245,7 +246,8 @@ function quizAnswer(i) {
   // successive relearning: a missed question returns at the end of the round until it is right once; the retry itself never moves the card further out
   if (cur.retry) { if (!ok) { s.w++; if (cur.retry < 3) Q.seq.push({ it, opts: shuffle(it[2]), retry: cur.retry + 1 }); } beep(ok); save(); render(); document.getElementById('qnext')?.focus(); return; }
   if (!ok) Q.seq.push({ it, opts: shuffle(it[2]), retry: 1 });
-  if (ok) { s.n++; s.b = Math.min(IV.length - 1, s.b + 1); s.d = Date.now() + IV[s.b]; Q.ok++; Q.xp += 10; } else { s.w++; s.b = 0; s.d = Date.now(); Q.wrong.push(it); }
+  const iv = ABSTAND.note(s, ok ? 3 : 1, { alt: s.b ? IV[s.b] / 864e5 : 0, faellig: s.d, fehler: s.w });
+  if (ok) { s.n++; s.b = Math.min(IV.length - 1, ABSTAND.stufe(s.S) + 1); s.d = Date.now() + iv * 864e5; Q.ok++; Q.xp += 10; } else { s.w++; s.b = 0; s.d = Date.now(); Q.wrong.push(it); }
   beep(ok); save(); render(); document.getElementById('qnext')?.focus();
 }
 function quizNext() { Q.i++; Q.ans = null; if (Q.i >= Q.seq.length) { gain('quiz_' + Q.bank, Q.xp); } render(); }

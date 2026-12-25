@@ -11,7 +11,7 @@ const S = Object.assign({ cards: {}, read: {}, asks: {}, days: {} }, LS.get(KEY,
 const save = () => { S.updated = Date.now(); LS.set(KEY, S); };
 const ALL = D.monate.flatMap(m => m.wirkstoffe.map(w => Object.assign({ monat: m.monat, mtitel: m.titel }, w)));
 const BY = Object.fromEntries(ALL.map(w => [w.id, w]));
-const GAP = [1, 3, 7, 16, 35, 80];
+const GAP = [1, 3, 7, 16, 35, 80]; // alte Leiter, nur noch zum Übernehmen des Lernstands; Abstände kommen aus abstand.js
 const due = () => Object.entries(S.cards).filter(([, c]) => c.due <= today());
 const app = document.getElementById('app');
 let V = { view: 'home' }, REV = null, ASK = null;
@@ -56,17 +56,17 @@ function cards() {
   const w = BY[V.did], cs = Object.entries(S.cards).filter(([, c]) => c.did === w.id);
   return `<div class="topbar"><button class="link" data-act="open" data-v="${w.id}">← ${esc(w.name)}</button></div>
   <h2 style="margin:0 4px">${cs.length} Karten</h2>
-  ${cs.map(([id, c]) => `<div class="card" style="gap:6px"><span class="eyebrow">${c.src === 'frage' ? 'aus Rückfrage' : 'vorbereitet'} · fällig ${esc(c.due.split('-').reverse().join('.'))}</span><b class="small">${esc(KARTE.q(c.q, c.a))}</b><span class="small muted">${esc(c.a)}</span>
+  ${cs.map(([id, c]) => `<div class="card" style="gap:6px"><span class="eyebrow">${c.src === 'frage' ? 'aus Rückfrage' : 'vorbereitet'} · fällig ${esc(c.due.split('-').reverse().join('.'))}</span><b class="small">${esc(KARTE.q(c.q, c.a))}</b><span class="small muted">${esc(KARTE.a(c.q, c.a))}</span>
     ${kBtn(c, true)}<button class="link small" data-act="del" data-v="${id}" style="justify-self:start">entfernen</button></div>`).join('')}`;
 }
 
-const kBtn = (c, shown) => KARTE.btn({ q: KARTE.q(c.q, c.a), a: c.a, ctx: (BY[c.did] || {}).name || 'Wirkstoff', shown: !!shown });
+const kBtn = (c, shown) => KARTE.btn({ q: KARTE.q(c.q, c.a), q0: c.q, a: c.a, ctx: (BY[c.did] || {}).name || 'Wirkstoff', shown: !!shown });
 function review() {
   if (!REV || REV.i >= REV.q.length) { const r = REV || { ok: 0, q: [] }; REV = null; V = { view: 'home' }; if (r.q.length) toast(`${r.ok} von ${r.q.length} gewusst`); return home(); }
   const id = REV.q[REV.i], c = S.cards[id], w = BY[c.did];
   return `<div class="topbar"><button class="link" data-act="home">← Wirkstoffe</button><span class="small muted">${REV.i + 1}/${REV.q.length}</span></div>
   <section class="card"><span class="eyebrow">💊 ${esc(w ? w.name + ' · ' + w.thema : 'Wirkstoff')}</span><h2 style="font-size:19px;line-height:1.35">${esc(KARTE.q(c.q, c.a))}</h2>
-    ${REV.shown ? `<div class="ans">${esc(c.a)}</div><div class="row" style="gap:6px"><button class="btn grow" data-act="r" data-v="0">Nicht gewusst</button><button class="btn grow" data-act="r" data-v="1">Teilweise</button><button class="btn primary grow" data-act="r" data-v="2">Gewusst</button></div>`
+    ${REV.shown ? `<div class="ans">${esc(KARTE.a(c.q, c.a))}</div><div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">${[['Nicht', 0], ['Teilweise', 1], ['Gewusst', 2], ['Leicht', 3]].map(([l, r]) => `<button class="btn${r === 2 ? ' primary' : ''}" style="display:grid;gap:1px;justify-items:center;padding:9px 2px;font-size:14px;line-height:1.2" data-act="r" data-v="${r}">${l}<small style="font-size:11.5px;font-weight:500;opacity:.75">${ABSTAND.text(ABSTAND.vorschau(c, r + 1, Object.assign(ABSTAND.alt(c, GAP), { frueher: 1 })))}</small></button>`).join('')}</div>`
       : '<span class="small muted">Erst aus dem Kopf beantworten, dann aufdecken.</span><button class="btn primary" data-act="show">Aufdecken</button>'}${kBtn(c, REV.shown)}</section>`;
 }
 
@@ -117,11 +117,10 @@ app.addEventListener('click', async ev => {
   if (a === 'rev') { startReview(); render(); scrollTo(0, 0); return; }
   if (a === 'show') { REV.shown = true; render(); return; }
   if (a === 'r') {
-    const r = +v, id = REV.q[REV.i], c = S.cards[id]; c.n++;
-    if (r === 2) { REV.ok++; c.b = Math.min(GAP.length - 1, c.b + 1); c.due = addDays(GAP[c.b]); }
-    else if (r === 1) c.due = addDays(Math.max(1, Math.round(GAP[c.b] / 2)));
-    else { c.lapses++; c.b = 0; c.due = addDays(1); }
-    const d = today(); S.days[d] = (S.days[d] || 0) + 1; save(); gainXP('wirkstoffe', r === 2 ? 3 : 1); REV.i++; REV.shown = false; render(); return;
+    const r = +v, id = REV.q[REV.i], c = S.cards[id], o = Object.assign(ABSTAND.alt(c, GAP), { frueher: 1 }); c.n++;
+    if (r >= 2) REV.ok++; if (r === 0) c.lapses++;
+    c.due = addDays(ABSTAND.note(c, r + 1, o)); c.b = r ? ABSTAND.stufe(c.S) : 0;
+    const d = today(); S.days[d] = (S.days[d] || 0) + 1; save(); gainXP('wirkstoffe', r >= 2 ? 3 : 1); REV.i++; REV.shown = false; render(); return;
   }
 });
 addEventListener('karte', render);
