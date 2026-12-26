@@ -1503,7 +1503,7 @@ function statStrip(st) {
 function explainCard() {
   const G = LS.get('echo-games', null) || { days: {} }, td = today(), de = S.set.lang === 'de';
   const L = hLog(), out = (L.out || {})[td] || {};
-  const units = HABITS.filter(h => h.id !== 'handy' && h.id !== 'hinge' && hActive(h, td) && h.ok(td, G));
+  const units = HABITS.filter(h => h.id !== 'handy' && hActive(h, td) && h.ok(td, G));
   if (!units.length) return '';
   const open = units.filter(h => !out[h.id]);
   return `<section class="card"><div class="row spread"><b>${de ? 'Was kannst du jetzt erklären?' : 'What can you explain now?'}</b>
@@ -2997,14 +2997,13 @@ const HABITS = [
     ok: dd => { const E = LS.get('echo-es', null) || {}, r = (E.days || {})[dd] || {}; return !!(r.vok || r.gram || r.ia) || ((E.sec || {})[dd] || 0) >= 600; } },
   { id: 'medit', em: '🧘', t: 'Meditation oder Wertearbeit', sub: 'täglich', c: '#B8A1E8',
     ok: dd => ((LS.get('echo-kompass', null) || {}).steps || []).some(x => x.date === dd) },
-  { id: 'hinge', em: '💚', t: 'Hinge nur 18–19 Uhr, draußen', sub: '30 min', c: '#E86BA8', manual: true, from: '2026-12-22',
-    ok: dd => !!((hLog().log || {}).hinge || {})[dd] },
-  { id: 'handy', em: '📵', t: 'Handy nach Plan', sub: 'unter 1 h', c: '#FF6A3D',
+  /* 26.12.2026: Hinge ist in dieser Spur aufgegangen; alte Haken bleiben in echo-habits.log.hinge gespeichert, zählen aber nicht mehr */
+  { id: 'handy', em: '📵', t: 'Handynutzung', sub: 'unter 1 h, Hinge nur 18–19 Uhr draußen', c: '#FF6A3D',
     ok: dd => { const v = (LS.get('echo-vplan', null) || {}).days || {}; if (v[dd] === 'ok') return true;
       const pd = LS.get('echo-phone', null) || { list: [] };
       return (pd.list || []).some(c => c.start <= dd && dd <= c.end && (c.days || {})[dd] && (c.days || {})[dd].box); } },
 ];
-/* Wohin die Legende führt; ohne Eintrag bleibt die Zeile Text (manuell abgehakte Spuren wie Hinge) */
+/* Wohin die Legende führt; ohne Eintrag bleibt die Zeile Text */
 const HLINK = { stb: 'stb-pfad.html', wiwi: 'wiwi.html', labor: 'labor.html', bcc: 'bcc.html', dansk: 'dansk/index.html', es: 'spanisch.html', medit: 'kompass.html', eule: 'index.html#games', handy: '#tracking', nm: 'medizin.html' , nl: 'nederlands/index.html' };
 /* Minuten einer Spur stehen in ihrem Untertitel; ohne Minutenangabe zählt sie als 20 (Julian, 24.12.2026). */
 const hMin = h => { const m = /(\d+)\s*min/.exec(h.sub || ''); return m ? +m[1] : 20; };
@@ -3141,7 +3140,7 @@ const saveVplan = v => { LS.set('echo-vplan', v); abSchedule(); };
 function vplanQ(v) {
   if (new Date().getHours() >= 12) return '';
   const y = dayKey(addDays(parseDay(today()), -1)); if (y < VPLAN.start || y > VPLAN.end || v.days[y]) return '';
-  return `<div class="boxq"><span><b>Gestern Videos nach Plan?</b></span><button class="btn sm" data-act="vplan" data-v="${y}:no">Nein</button><button class="btn primary sm" data-act="vplan" data-v="${y}:ok">Ja</button></div>`;
+  return `<div class="boxq"><span><b>Gestern Handy nach Plan?</b></span><button class="btn sm" data-act="vplan" data-v="${y}:no">Nein</button><button class="btn primary sm" data-act="vplan" data-v="${y}:ok">Ja</button></div>`;
 }
 function vplanCard(full) {
   const td = today(); if (td < VPLAN.start || td > '2027-01-07') return '';
@@ -3153,7 +3152,7 @@ function vplanCard(full) {
     ? `<div class="row spread"><span><b>${cur === 'ok' ? '✓ Heute nach Plan' : 'Heute nicht nach Plan'}</b> <span class="small muted">· nächstes Ziel: morgen</span></span><button class="btn ghost sm" data-act="vplan-cycle" data-v="${td}">ändern</button></div>`
     : `<div class="stack" style="gap:6px"><b>Nächstes Ziel: heute nach Plan</b><div class="row" style="gap:8px"><button class="btn grow" style="min-width:0" data-act="vplan" data-v="${td}:no">Nein</button><button class="btn primary grow" style="min-width:0" data-act="vplan" data-v="${td}:ok">Ja, nach Plan</button></div></div>`;
   return `<section class="card box-hi">
-    <div class="row spread"><div class="stack" style="gap:2px"><span class="eyebrow">🎬 Dezember · Videos nach Plan</span><h3>Unter 1 Stunde Video am Tag</h3><span class="small muted">Erlaubt: abends Extra 3. Ein Tag, eine Frage.</span></div>
+    <div class="row spread"><div class="stack" style="gap:2px"><span class="eyebrow">📵 Dezember · Handynutzung nach Plan</span><h3>Unter 1 Stunde Video am Tag</h3><span class="small muted">Erlaubt: abends Extra 3. Hinge nur 18 bis 19 Uhr, draußen, höchstens 30 min. Ein Tag, eine Frage.</span></div>
       <div class="ring" style="--p:${Math.round(ok / days.length * 100)}"><span>${ok}</span></div></div>
     ${ziel}
     ${vplanQ(v)}
