@@ -243,8 +243,8 @@
       box.querySelector('[data-eu=later]').onclick = () => { const E2 = get(); E2.snooze = Date.now() + 2 * 60 * MIN; put(E2); o.remove(); };
       const sh = box.querySelector('[data-eu=show]'); if (sh) sh.onclick = () => { M.shown = true; draw(); };
       box.querySelectorAll('[data-eu-pick]').forEach(bt => bt.onclick = () => { c.pick = c.order[+bt.dataset.euPick]; draw(); });
-      // delete: drop the card from this round (and its repeat) without counting or sending it back to its plan
-      box.querySelector('[data-eu=del]').onclick = () => { M.q = M.q.filter((x, j) => j < M.i || x.it !== it); M.miss.delete(it); M.shown = false; const E2 = get(); for (const s of E2.sessions) s.items = (s.items || []).filter(x => !(x.q === it.q && x.a === it.a)); put(E2); draw(); };
+      // delete: drop the card from this round (and its repeat) without counting it; 26.12.2026: und aus dem Modul selbst (mit Rückgängig)
+      box.querySelector('[data-eu=del]').onclick = () => { M.q = M.q.filter((x, j) => j < M.i || x.it !== it); M.miss.delete(it); M.shown = false; if (KT && it.ref && SPEICHER(it.src)) KT.weg({ m: SPEICHER(it.src), id: it.ref, q: qt }); const E2 = get(); for (const s of E2.sessions) s.items = (s.items || []).filter(x => !(x.q === it.q && x.a === it.a)); put(E2); draw(); };
       const y = box.querySelector('[data-eu=yes]'), n = box.querySelector('[data-eu=no]');
       if (y) y.onclick = () => { if (!c.again) M.ok++; M.i++; M.shown = false; draw(); };
       if (n) n.onclick = () => { if (!c.again) { M.miss.add(it); M.q.push({ it, again: true }); } M.i++; M.shown = false; draw(); }; // the repeat gets its own c (no pick, new order)
@@ -273,15 +273,16 @@
     draw();
   }
   // a missed item goes back into its own plan
+  const SPEICHER = s => s === 'stb' ? 'echo-stbpfad' : s.startsWith('pfad:') ? s.slice(5) : s === 'med' || s === 'kcl' || s === 'labor' || s === 'bcc' ? 'echo-' + s : KURSE[s] || null;
   const KURSE = { es: 'echo-habla', da: 'echo-dansk-kursus', nl: 'echo-nl-kursus' };
   function feedBack(it) {
     try {
-      if (it.src === 'stb' && it.ref) { const P = lsj('echo-stbpfad', null); if (P && P.cards && P.cards[it.ref]) { const c = P.cards[it.ref]; if (c.S && window.ABSTAND) ABSTAND.note(c, 1); c.b = 0; c.due = dk(new Date()); P.updated = Date.now(); lsset('echo-stbpfad', P); } }
-      else if (it.src.startsWith('pfad:') && it.ref) { const k = it.src.slice(5), P = lsj(k, null); if (P && P.cards && P.cards[it.ref]) { const c = P.cards[it.ref]; if (c.S && window.ABSTAND) ABSTAND.note(c, 1); c.b = 0; c.due = dk(new Date()); P.updated = Date.now(); lsset(k, P); } }
-      else if (it.src === 'med' && it.ref) { const M = lsj('echo-med', null); if (M && M.c && M.c[it.ref]) { M.c[it.ref].d = Date.now(); M.updated = Date.now(); lsset('echo-med', M); } }
+      if (it.src === 'stb' && it.ref) { const P = lsj('echo-stbpfad', null); if (P && P.cards && P.cards[it.ref]) { const c = P.cards[it.ref]; if (c.x) return; if (c.S && window.ABSTAND) ABSTAND.note(c, 1); c.b = 0; c.due = dk(new Date()); P.updated = Date.now(); lsset('echo-stbpfad', P); } }
+      else if (it.src.startsWith('pfad:') && it.ref) { const k = it.src.slice(5), P = lsj(k, null); if (P && P.cards && P.cards[it.ref]) { const c = P.cards[it.ref]; if (c.x) return; if (c.S && window.ABSTAND) ABSTAND.note(c, 1); c.b = 0; c.due = dk(new Date()); P.updated = Date.now(); lsset(k, P); } }
+      else if (it.src === 'med' && it.ref) { const M = lsj('echo-med', null); if (M && M.c && M.c[it.ref] && !M.c[it.ref].x) { M.c[it.ref].d = Date.now(); M.updated = Date.now(); lsset('echo-med', M); } }
       else if (it.src.startsWith('quiz:') && it.ref) { const G = lsj('echo-games', null), bank = it.src.slice(5); const s = G && G.quiz && G.quiz[bank] && G.quiz[bank][it.ref]; if (s) { s.b = 0; s.d = Date.now(); G.updated = Date.now(); lsset('echo-games', G); } }
-      else if (it.src === 'kcl' && it.ref) { const C = lsj('echo-kcl', null); if (C && C.cards && C.cards[it.ref]) { const c = C.cards[it.ref]; if (c.S && window.ABSTAND) ABSTAND.note(c, 1); c.b = 0; c.due = dk(new Date()); C.updated = Date.now(); lsset('echo-kcl', C); } }
-      else if (KURSE[it.src] && it.ref && it.ref.includes(':')) { const k = KURSE[it.src], K = lsj(k, null), c = K && K.srs && K.srs[it.ref]; if (c) { if (c.S && window.ABSTAND) ABSTAND.note(c, 1); c.iv = 0; c.due = Date.now(); lsset(k, K); } }
+      else if (it.src === 'kcl' && it.ref) { const C = lsj('echo-kcl', null); if (C && C.cards && C.cards[it.ref]) { const c = C.cards[it.ref]; if (c.x) return; if (c.S && window.ABSTAND) ABSTAND.note(c, 1); c.b = 0; c.due = dk(new Date()); C.updated = Date.now(); lsset('echo-kcl', C); } }
+      else if (KURSE[it.src] && it.ref && it.ref.includes(':')) { const k = KURSE[it.src], K = lsj(k, null), c = K && K.srs && K.srs[it.ref]; if (c && !c.x) { if (c.S && window.ABSTAND) ABSTAND.note(c, 1); c.iv = 0; c.due = Date.now(); lsset(k, K); } }
       else if (it.src === 'da' && it.ref) { const K = lsj('echo-dansk', null); if (K && K.w && K.w[it.ref]) { K.w[it.ref].b = 0; K.w[it.ref].due = dk(new Date()); K.updated = Date.now(); lsset('echo-dansk', K); } }
       else if (it.src === 'wege' && it.ref) { const W = lsj('echo-wege', null); if (W) { W.rev = W.rev || {}; W.rev[it.ref] = { b: 0, due: dk(new Date()) }; W.updated = Date.now(); lsset('echo-wege', W); } }
     } catch { /* the morning review still counts */ }

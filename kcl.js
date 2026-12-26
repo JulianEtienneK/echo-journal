@@ -85,7 +85,7 @@ function review() {
   const id = REV.q[REV.i], c = S.cards[id], p = PBY[c.pmid];
   return `<div class="topbar"><button class="link" data-act="home">← Paper-Abend</button><span class="small muted">${REV.i + 1}/${REV.q.length}</span></div>
   <section class="card"><span class="eyebrow">${esc(p ? p.a.split(',')[0] + ' ' + p.y : 'eigene Karte')}</span><h2 style="font-size:19px;line-height:1.35">${esc(KARTE.q(c.q, c.a))}</h2>
-    ${REV.shown ? `<div class="ans" style="white-space:pre-wrap">${esc(KARTE.a(c.q, c.a))}</div><div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">${[['Nicht', 0], ['Teilweise', 1], ['Gewusst', 2], ['Leicht', 3]].map(([l, r]) => `<button class="btn${r === 2 ? ' primary' : ''}" style="display:grid;gap:1px;justify-items:center;padding:9px 2px;font-size:14px;line-height:1.2" data-act="r" data-v="${r}">${l}<small style="font-size:11.5px;font-weight:500;opacity:.75">${ABSTAND.text(ABSTAND.vorschau(c, r + 1, Object.assign(ABSTAND.alt(c, GAP), { frueher: 1 })))}</small></button>`).join('')}</div>` : `<span class="small muted">Erst aus dem Kopf, dann aufdecken.</span><button class="btn primary" data-act="show">Aufdecken</button>`}${KARTE.btn({ q: KARTE.q(c.q, c.a), q0: c.q, a: c.a, ctx: p ? p.t : '', shown: REV.shown })}</section>`;
+    ${REV.shown ? `<div class="ans" style="white-space:pre-wrap">${esc(KARTE.a(c.q, c.a))}</div><div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">${[['Nicht', 0], ['Teilweise', 1], ['Gewusst', 2], ['Leicht', 3]].map(([l, r]) => `<button class="btn${r === 2 ? ' primary' : ''}" style="display:grid;gap:1px;justify-items:center;padding:9px 2px;font-size:14px;line-height:1.2" data-act="r" data-v="${r}">${l}<small style="font-size:11.5px;font-weight:500;opacity:.75">${ABSTAND.text(ABSTAND.vorschau(c, r + 1, Object.assign(ABSTAND.alt(c, GAP), { frueher: 1 })))}</small></button>`).join('')}</div>` : `<span class="small muted">Erst aus dem Kopf, dann aufdecken.</span><button class="btn primary" data-act="show">Aufdecken</button>`}${KARTE.btn({ del: id, q: KARTE.q(c.q, c.a), q0: c.q, a: c.a, ctx: p ? p.t : '', shown: REV.shown })}</section>`;
 }
 
 /* ---------- Gesprächsvorbereitung (kcl-prep.js): Tagesplan, Forschung kompakt, Pitch, Fragen, Orga ---------- */
@@ -190,6 +190,8 @@ render();
 
 /* Schnittstelle für die Tagesrunde (runde.js) */
 window.RUNDEN = {
+  key: K, karte: id => S.cards[id], save: () => save(),
+  weiter(id) { if (REV) { REV.q = REV.q.filter((x, i) => i < REV.i || x !== id); REV.shown = false; } render(); },
   due: () => due().map(([id, c]) => { const x = ABSTAND.alt(c, GAP); return { id, q: c.q, a: c.a, ctx: '', S: c.S || x.alt, L: c.L || (x.alt ? x.faellig - x.alt * 864e5 : 0) }; }),
   note(id, g) { const c = S.cards[id], o = Object.assign(ABSTAND.alt(c, GAP), { frueher: 1 }); c.n = (c.n || 0) + 1; if (g === 1) c.lapses = (c.lapses || 0) + 1; c.due = addDays(ABSTAND.note(c, g, o)); c.b = g > 1 ? ABSTAND.stufe(c.S) : 0; save(); gainXP('kcl', g > 2 ? 3 : 1); },
 };

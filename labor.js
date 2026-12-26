@@ -55,8 +55,8 @@ C.w = C.w || {};
 const plusTage = n => { const d = new Date(today() + 'T12:00:00'); d.setDate(d.getDate() + n); return dk(d); };
 const wKarte = k => { const [id, x] = k.split(':'), t = TBY[id]; if (!t) return null; const r = (x[0] === 'c' ? t.cards : t.q)[+x.slice(1)]; return r ? { t, q: r[0], a: r[1] } : null; };
 const wFaellig = () => Object.keys(C.w).filter(k => C.w[k].due <= today() && wKarte(k)).sort((a, b) => C.w[a].due < C.w[b].due ? -1 : 1);
-function wNote(k, g) { const c = C.w[k] || (C.w[k] = { n: 0, lapses: 0 }); c.n++; if (g === 1) c.lapses++; c.due = plusTage(ABSTAND.note(c, g, { frueher: 1 }));
-  if (window.EULE && g < 4 && (g < 3 || c.S < 45)) { const w = wKarte(k); if (w) EULE.push({ src: 'labor', ctx: 'Labor · ' + w.t.t, q: w.q, a: w.a }); } }
+function wNote(k, g) { const c = C.w[k] || (C.w[k] = { n: 0, lapses: 0 }); if (c.x) return; c.n++; if (g === 1) c.lapses++; c.due = plusTage(ABSTAND.note(c, g, { frueher: 1 }));
+  if (window.EULE && g < 4 && (g < 3 || c.S < 45)) { const w = wKarte(k); if (w) EULE.push({ src: 'labor', ctx: 'Labor · ' + w.t.t, q: w.q, a: w.a, ref: k }); } }
 { let i = 0; for (const x of D.topics) if ((C.t[x.id] || {}).n) x.cards.forEach((_, j) => { const k = x.id + ':c' + j; if (!C.w[k]) C.w[k] = { n: 0, lapses: 0, due: plusTage(Math.floor(i++ / 8)) }; }); }
 let WH = null; // laufende Wiederholung { q, i, show, ok }
 function wBox() {
@@ -70,7 +70,7 @@ function wView() {
   const c = C.w[k], wieder = WH.i >= WH.n;
   return `${head(1)}<section class="card"><div class="row spread"><span class="eyebrow">${w.t.em} ${esc(w.t.t)}</span><span class="small muted">${wieder ? 'nochmal' : (WH.i + 1) + '/' + WH.n}</span></div>
     <p style="margin:6px 0;font-size:18px"><b>${esc(KARTE.q(w.q, w.a))}</b></p>
-    ${WH.show ? `<div class="ans">${esc(KARTE.a(w.q, w.a))}</div>${KARTE.btn({ q: KARTE.q(w.q, w.a), q0: w.q, a: w.a, ctx: w.t.t, shown: true })}<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">${[['Nicht', 1], ['Teilweise', 2], ['Gewusst', 3], ['Leicht', 4]].map(([l, g]) => `<button class="btn${g === 3 ? ' primary' : ''}" style="display:grid;gap:1px;justify-items:center;padding:9px 2px;font-size:14px;line-height:1.2" data-act="whg" data-v="${g}">${l}${wieder ? '' : `<small style="font-size:11.5px;font-weight:500;opacity:.75">${ABSTAND.text(ABSTAND.vorschau(c, g, { frueher: 1 }))}</small>`}</button>`).join('')}</div>`
+    ${WH.show ? `<div class="ans">${esc(KARTE.a(w.q, w.a))}</div>${KARTE.btn({ del: k, q: KARTE.q(w.q, w.a), q0: w.q, a: w.a, ctx: w.t.t, shown: true })}<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">${[['Nicht', 1], ['Teilweise', 2], ['Gewusst', 3], ['Leicht', 4]].map(([l, g]) => `<button class="btn${g === 3 ? ' primary' : ''}" style="display:grid;gap:1px;justify-items:center;padding:9px 2px;font-size:14px;line-height:1.2" data-act="whg" data-v="${g}">${l}${wieder ? '' : `<small style="font-size:11.5px;font-weight:500;opacity:.75">${ABSTAND.text(ABSTAND.vorschau(c, g, { frueher: 1 }))}</small>`}</button>`).join('')}</div>`
       : '<span class="small muted">Erst selbst antworten.</span><button class="btn primary" data-act="whs">Antwort zeigen</button>'}</section>`;
 }
 const done = id => (C.t[id] || {}).last === today();
@@ -78,7 +78,7 @@ const done = id => (C.t[id] || {}).last === today();
 function finish(topic, score) {
   const s = C.t[topic.id] || (C.t[topic.id] = { n: 0, score: 0 });
   s.n++; s.last = today(); C.log = C.log || {}; C.log[today()] = true; s.score = score;
-  for (const [q, a] of topic.cards) if (window.EULE) EULE.push({ src: 'labor', ctx: 'Labor · ' + topic.t, q, a });
+  topic.cards.forEach(([q, a], j) => { const k = topic.id + ':c' + j; if (window.EULE && !(C.w[k] || {}).x) EULE.push({ src: 'labor', ctx: 'Labor · ' + topic.t, q, a, ref: k }); });
   topic.cards.forEach((_, j) => { const k = topic.id + ':c' + j; if (!C.w[k]) C.w[k] = { n: 0, lapses: 0, due: plusTage(1) }; });
   topic.q.forEach((_, i) => { const g = ANS['g' + i]; if (g === 0 || g === 1) wNote(topic.id + ':q' + i, g ? 3 : 1); });
   save();
@@ -189,6 +189,8 @@ render();
 
 /* Schnittstelle für die Tagesrunde (runde.js) */
 window.RUNDEN = {
+  key: KEY, karte: id => C.w[id], save: () => save(),
+  weiter(id) { if (WH) { const vor = WH.q.slice(0, WH.i), n = WH.q.slice(WH.i, WH.n).filter(x => x !== id), h = WH.q.slice(Math.max(WH.i, WH.n)).filter(x => x !== id); WH.q = [...vor, ...n, ...h]; if (WH.i < WH.n) WH.n = WH.i + n.length; WH.show = false; } render(); },
   due: () => wFaellig().map(k => { const w = wKarte(k), c = C.w[k]; return { id: k, q: w.q, a: w.a, ctx: w.t.t, S: c.S, L: c.L }; }),
   note(k, g, sec) { wNote(k, g); C.sec[today()] = secToday() + Math.round(sec); save(); gainXP('labor', g > 1 ? 3 : 1); },
 };

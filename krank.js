@@ -21,7 +21,7 @@
   X.faelle = (scope, n) => {
     if (n < 1 || scope.leech || scope.path || scope.kind) return [];
     const passt = it => { const k = it.ref; if (scope.area) return k.a === scope.area; if (scope.fall) return scope.fall === true || k.a === scope.fall; if (scope.organ) return scope.organ === '_psy' ? k.a === 'psy' : k.a === 'med' && k.o === scope.organ; if (scope.sys) return k.a === 'med' && sysOf(k.o) === scope.sys; return true; };
-    const now = Date.now(), pool = FALL.filter(passt), due = pool.filter(i => seen(i.id) && M.c[i.id].d <= now).sort((a, b) => M.c[a.id].d - M.c[b.id].d);
+    const now = Date.now(), pool = FALL.filter(i => passt(i) && !(M.c[i.id] || {}).x), due = pool.filter(i => seen(i.id) && M.c[i.id].d <= now).sort((a, b) => M.c[a.id].d - M.c[b.id].d);
     const neu = shuffle(pool.filter(i => !seen(i.id))).sort((a, b) => a.stage - b.stage), out = due.slice(0, n);
     let letzte = out.length ? out[out.length - 1].ref.a : (M.kArt || 'psy');
     while (out.length < n && neu.length) { let j = scope.area || scope.fall || scope.organ ? 0 : neu.findIndex(x => x.ref.a !== letzte); if (j < 0) j = 0; const x = neu.splice(j, 1)[0]; letzte = x.ref.a; out.push(x); }
@@ -54,7 +54,7 @@
       const f = q.parts.filter(x => x.ok).length, md = k.d && DIS_ID[k.d], pd = k.p && ITEMS['pd.' + k.p];
       return `${kopf}<div class="fb ${cur.ok ? 'ok' : 'bad'}"><b>${cur.skip ? '↷ Übersprungen' : f + ' von ' + q.parts.length + ' gewusst'}</b><span class="small">${cur.nur ? '' : backIn(cur)}</span></div>
         <div class="dcard"><h3>${esc(k.n)}</h3><span class="small muted">${esc(k.v)}</span>${bild(k)}${q.parts.map(x => los(cur.skip ? Object.assign({}, x, { ok: true }) : x, true)).join('')}${quelle(k)}</div>
-        ${window.KARTE ? KARTE.notizBox('med:' + cur.it.id) + KARTE.btn({ nid: 'med:' + cur.it.id, q: k.n + ': ' + k.v, a: q.parts.map(x => x.t + ': ' + txt(x)).join(' | '), ctx: 'Medizin' }) : ''}
+        ${window.KARTE ? KARTE.notizBox('med:' + cur.it.id) + KARTE.btn({ del: cur.it.id, nid: 'med:' + cur.it.id, q: k.n + ': ' + k.v, a: q.parts.map(x => x.t + ': ' + txt(x)).join(' | '), ctx: 'Medizin' }) : ''}
         ${md || pd ? `<details class="dis"><summary>Mehr nachlesen <span class="small muted">wird hier nicht abgefragt</span></summary>${pd ? X.info.pdis(pd) : disCard(md, { all: true, actions: false })}</details>` : ''}
         <button class="btn primary big" data-act="next" id="qnext">Weiter</button>`;
     }

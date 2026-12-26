@@ -100,7 +100,7 @@ function memInit(s) { // cards from the old box system get a stability that matc
 }
 const Rnow = (s, now = Date.now()) => s && s.S ? retr(Math.max(0, now - (s.L || now)) / DAY, s.S) : 0;
 // switching the target redistributes every card's next date from its last review
-function setTempo(k) { M.tempo = k; for (const id in M.c) { const c = M.c[id]; if (c.S && c.L && c.d > Date.now()) c.d = Math.max(Date.now(), c.L + ivlDays(c.S) * DAY); } saveM(); }
+function setTempo(k) { M.tempo = k; for (const id in M.c) { const c = M.c[id]; if (!c.x && c.S && c.L && c.d > Date.now()) c.d = Math.max(Date.now(), c.L + ivlDays(c.S) * DAY); } saveM(); }
 const isLeech = s => !!s && (s.lp || 0) >= LEECH && (s.S || 0) < 7;
 function review(s, G, w = 1, now = Date.now()) {
   memInit(s);
@@ -140,6 +140,7 @@ function stageOpen(organ) {
 }
 const pathOpen = p => M.all || known('p.' + p.id + '.o');
 function isOpen(it) {
+  if ((M.c[it.id] || {}).x) return false; // gelöscht
   if (it.kind === 'fall') return true;
   if (it.kind === 'pd') return pathOpen(it.ref);
   if (it.kind === 'po') return true;
@@ -684,7 +685,7 @@ function viewRound() {
   return `${topbar('home')}${prog}<span class="eyebrow">${esc(q.eyebrow || '')}${cur.again ? ' · nochmal' : isLeech(M.c[cur.it.id]) ? ' · Knacknuss' : ''}</span><div class="q">${esc(q.prompt)}</div>
     ${q.sub ? `<div class="qsub">${esc(q.sub)}</div>` : ''}${stage}${opts}
     ${!answered && !cur.again ? `<button class="skipb" data-act="skipeasy">Kann ich schon · seltener fragen</button>` : ''}
-    ${answered ? `<div class="fb ${ok ? 'ok' : 'bad'}"><b>${cur.skip ? '↷ Übersprungen' : ok ? '✓ Richtig' : '✗ Nicht ganz'}</b><span class="small">${cur.skip ? '' : '+' + (ok ? 5 : 1) + ' XP · '}${backIn(cur)}</span>${ok && !cur.re && !cur.again && !cur.skip ? `<span class="regrade"><button class="chip" data-act="regrade" data-v="easy">Zu leicht</button><button class="chip" data-act="regrade" data-v="guess">Geraten</button></span>` : ''}</div>${itemInfo(cur.it)}${merkBox(cur.it)}${window.KARTE ? KARTE.notizBox('med:' + cur.it.id) + KARTE.btn({ nid: 'med:' + cur.it.id, q: [q.eyebrow, q.prompt, q.sub].filter(Boolean).join(' · '), a: q.opts ? (q.opts.find(o => o.ok) || {}).label : q.prompt, ctx: 'Medizin-Atlas' }) : ''}<button class="btn primary big" data-act="next" id="qnext">Weiter</button>` : ''}`;
+    ${answered ? `<div class="fb ${ok ? 'ok' : 'bad'}"><b>${cur.skip ? '↷ Übersprungen' : ok ? '✓ Richtig' : '✗ Nicht ganz'}</b><span class="small">${cur.skip ? '' : '+' + (ok ? 5 : 1) + ' XP · '}${backIn(cur)}</span>${ok && !cur.re && !cur.again && !cur.skip ? `<span class="regrade"><button class="chip" data-act="regrade" data-v="easy">Zu leicht</button><button class="chip" data-act="regrade" data-v="guess">Geraten</button></span>` : ''}</div>${itemInfo(cur.it)}${merkBox(cur.it)}${window.KARTE ? KARTE.notizBox('med:' + cur.it.id) + KARTE.btn({ del: cur.it.id, nid: 'med:' + cur.it.id, q: [q.eyebrow, q.prompt, q.sub].filter(Boolean).join(' · '), a: q.opts ? (q.opts.find(o => o.ok) || {}).label : q.prompt, ctx: 'Medizin-Atlas' }) : ''}<button class="btn primary big" data-act="next" id="qnext">Weiter</button>` : ''}`;
 }
 function viewDet() {
   if (DT.over) return `${topbar('home')}<section class="card" style="text-align:center;justify-items:center"><span class="eyebrow">Fall-Detektiv</span><div class="sum">${DT.pts} Punkte</div><p class="muted" style="margin:0">+${DT.pts * 2} XP · Bestwert ${M.det.best || 0}</p></section>
@@ -951,6 +952,8 @@ window.medMeta = () => ({ due: dueList().length, known: ALL.filter(i => known(i.
 /* Schnittstelle für die Tagesrunde (runde.js): nur Auswahlfragen ohne Karte zum Antippen; Fälle bleiben in der Lernrunde.
    Der Bereich steht dabei, weil die Frage hier ohne den Rest der Seite auskommen muss. */
 window.RUNDEN = {
+  key: 'echo-med', karte: id => M.c[id], save: () => saveM(),
+  weiter(id) { if (V.view === 'round' && R && !R.done) { R.seq = R.seq.filter((x, i) => i <= R.i || x.it.id !== id); nextCard(); } else render(); },
   due() {
     const out = [];
     for (const it of dueList().filter(i => i.kind !== 'fall').sort((a, b) => M.c[a.id].d - M.c[b.id].d)) {

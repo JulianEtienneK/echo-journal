@@ -60,14 +60,14 @@ function cards() {
     ${kBtn(c, true)}<button class="link small" data-act="del" data-v="${id}" style="justify-self:start">entfernen</button></div>`).join('')}`;
 }
 
-const kBtn = (c, shown) => KARTE.btn({ q: KARTE.q(c.q, c.a), q0: c.q, a: c.a, ctx: (BY[c.did] || {}).name || 'Wirkstoff', shown: !!shown });
+const kBtn = (c, shown, del) => KARTE.btn({ del, q: KARTE.q(c.q, c.a), q0: c.q, a: c.a, ctx: (BY[c.did] || {}).name || 'Wirkstoff', shown: !!shown });
 function review() {
   if (!REV || REV.i >= REV.q.length) { const r = REV || { ok: 0, q: [] }; REV = null; V = { view: 'home' }; if (r.q.length) toast(`${r.ok} von ${r.q.length} gewusst`); return home(); }
   const id = REV.q[REV.i], c = S.cards[id], w = BY[c.did];
   return `<div class="topbar"><button class="link" data-act="home">← Wirkstoffe</button><span class="small muted">${REV.i + 1}/${REV.q.length}</span></div>
   <section class="card"><span class="eyebrow">💊 ${esc(w ? w.name + ' · ' + w.thema : 'Wirkstoff')}</span><h2 style="font-size:19px;line-height:1.35">${esc(KARTE.q(c.q, c.a))}</h2>
     ${REV.shown ? `<div class="ans">${esc(KARTE.a(c.q, c.a))}</div><div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">${[['Nicht', 0], ['Teilweise', 1], ['Gewusst', 2], ['Leicht', 3]].map(([l, r]) => `<button class="btn${r === 2 ? ' primary' : ''}" style="display:grid;gap:1px;justify-items:center;padding:9px 2px;font-size:14px;line-height:1.2" data-act="r" data-v="${r}">${l}<small style="font-size:11.5px;font-weight:500;opacity:.75">${ABSTAND.text(ABSTAND.vorschau(c, r + 1, Object.assign(ABSTAND.alt(c, GAP), { frueher: 1 })))}</small></button>`).join('')}</div>`
-      : '<span class="small muted">Erst aus dem Kopf beantworten, dann aufdecken.</span><button class="btn primary" data-act="show">Aufdecken</button>'}${kBtn(c, REV.shown)}</section>`;
+      : '<span class="small muted">Erst aus dem Kopf beantworten, dann aufdecken.</span><button class="btn primary" data-act="show">Aufdecken</button>'}${kBtn(c, REV.shown, REV.q[REV.i])}</section>`;
 }
 
 function render() { app.innerHTML = V.view === 'drug' ? drug() : V.view === 'cards' ? cards() : V.view === 'rev' ? review() : home(); }
@@ -129,6 +129,8 @@ route();
 
 /* Schnittstelle für die Tagesrunde (runde.js) */
 window.RUNDEN = {
+  key: KEY, karte: id => S.cards[id], save: () => save(),
+  weiter(id) { if (REV) { REV.q = REV.q.filter((x, i) => i < REV.i || x !== id); REV.shown = false; } render(); },
   due: () => due().map(([id, c]) => { const x = ABSTAND.alt(c, GAP); return { id, q: c.q, a: c.a, ctx: (BY[c.did] || {}).name || '', S: c.S || x.alt, L: c.L || (x.alt ? x.faellig - x.alt * 864e5 : 0) }; }),
   note(id, g) { const c = S.cards[id], o = Object.assign(ABSTAND.alt(c, GAP), { frueher: 1 }); c.n = (c.n || 0) + 1; if (g === 1) c.lapses = (c.lapses || 0) + 1; c.due = addDays(ABSTAND.note(c, g, o)); c.b = g > 1 ? ABSTAND.stufe(c.S) : 0; save(); gainXP('wirkstoffe', g > 2 ? 3 : 1); },
 };

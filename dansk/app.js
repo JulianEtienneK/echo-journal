@@ -42,7 +42,7 @@ function dueCards(){const now=Date.now();return allCards().filter(c=>(c.own||S.o
 function newCards(){const fresh=c=>!S.srs[c.id],L=ALLCARDS.filter(c=>c.lvl===S.cur&&fresh(c)),f=c=>S.focus.includes(c.lvl+":"+c.deck);return ownCards().filter(fresh).concat(L.filter(f),L.filter(c=>!f(c)))}
 const learned=c=>!!S.srs[c.id]&&S.srs[c.id].iv>=1;
 const logDay=()=>S.log[today()]=S.log[today()]||{x:0,c:0};
-function grade(c,g){const isNew=!S.srs[c.id];const r=S.srs[c.id]||{iv:0,ef:2.5,due:0};
+function grade(c,g){const isNew=!S.srs[c.id];const r=S.srs[c.id]||{iv:0,ef:2.5,due:0};if(r.x)return;
  // 25.12.2026: Abstände aus ../abstand.js (FSRS); iv und ef bleiben für Anzeigen und den Übertragungscode
  const d=ABSTAND.note(r,g===0?1:g===2?3:2,{alt:r.iv,faellig:r.due,fehler:Math.max(0,(2.5-r.ef)/.2)});
  if(g===0){r.iv=0;r.ef=Math.max(1.3,r.ef-.2);r.due=Date.now()+60e3}
@@ -50,7 +50,7 @@ function grade(c,g){const isNew=!S.srs[c.id];const r=S.srs[c.id]||{iv:0,ef:2.5,d
  if(isNew)S.newToday++;logDay().c++;S.srs[c.id]=r;save();
  if(window.EULE&&(g<2||r.S<45))EULE.push({src:"da",q:"Dänisch: "+c.de,a:c.da,ref:c.id})}
 // Schnittstelle für die Tagesrunde (../runde.js): junge Karten fremd → deutsch, ab einer Woche Abstand andersherum
-window.RUNDEN={due:()=>dueCards().map(c=>{const r=S.srs[c.id],w=r.iv>=7;return{id:c.id,q:w?"Dänisch: "+c.de:c.da,a:w?c.da:c.de,ctx:w?"":"Was heißt das?",S:r.S||r.iv||.5,L:r.L||r.due-(r.iv||0)*864e5}}),
+window.RUNDEN={key:KEY,karte:id=>S.srs[id],save:()=>save(),weiter:()=>{},due:()=>dueCards().map(c=>{const r=S.srs[c.id],w=r.iv>=7;return{id:c.id,q:w?"Dänisch: "+c.de:c.da,a:w?c.da:c.de,ctx:w?"":"Was heißt das?",S:r.S||r.iv||.5,L:r.L||r.due-(r.iv||0)*864e5}}),
  note(id,g,sec){const c=allCards().find(x=>x.id===id);if(!c)return;grade(c,g===1?0:g===2?1:2);addXp(g>1?3:1);
   try{const o=JSON.parse(localStorage.getItem("echo-dansk")||"{}")||{},d=today();o.sec=o.sec||{};o.sec[d]=(o.sec[d]||0)+Math.round(sec);o.updated=Date.now();localStorage.setItem("echo-dansk",JSON.stringify(o))}catch(e){}}};
 
@@ -181,7 +181,7 @@ function planSteps(){const p=PL(),C=cur(),L=[];
  if(window.BYG&&typeof byg==="function"){const bd=p.b>=1;L.push({k:"byg",em:"✏️",t:"Bauen",sub:bd?"heute gemacht":"selbst formulieren statt wiedererkennen",done:bd,run:()=>go("byg")})}
  return L}
 const planOpen=()=>planSteps().filter(x=>!x.done);
-const extraList=()=>{const n=newCards().slice(0,10);if(n.length)return n;const seen=allCards().filter(c=>S.srs[c.id]);return shuffle(seen).slice(0,15)};
+const extraList=()=>{const n=newCards().slice(0,10);if(n.length)return n;const seen=allCards().filter(c=>S.srs[c.id]&&!S.srs[c.id].x);return shuffle(seen).slice(0,15)};
 function planHTML(){const L=planSteps(),open=L.filter(x=>!x.done).length;
  return `<div class="panel"><div class="row" style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0">Heute</h2><span class="sm">${open?open+" offen":"alles erledigt"}${minHeute()?" · "+minHeute()+" min":""}</span></div>
  <div class="plan">${L.map(x=>`<button class="pstep${x.done?" done":""}" data-step="${x.k}"><i>${x.done?"✓":x.em}</i><span><b>${esc(x.t)}</b><small>${esc(x.sub)}</small></span><u>${x.done?"nochmal":"los"}</u></button>`).join("")}</div>
@@ -224,7 +224,8 @@ function review(list,ret=()=>go("home")){focus(ret);
   const kn=$("know");if(kn)kn.onclick=()=>{know(c);right++;i++;step()};
   $("show").onclick=()=>{const val=typ?$("ty").value:"",ok=typ&&variants(c.da).includes(norm(val.replace(/\//g," ")));
    $("bk").innerHTML=`<p class="ans rise" lang="${prod?"es":"de"}">${prod?tw(back):esc(back)}</p>`;if(prod){if(S.cfg.auto)say(c.da);$("bk").insertAdjacentHTML("beforeend",spk(c.da))}$("bk").insertAdjacentHTML("beforeend",micIc(c.da));
-   $("dk").innerHTML=(typ?`<div class="fb ${ok?"ok":"bad"}" style="margin:0 0 12px">${ok?"Richtig getippt":"Deine Antwort: "+esc(val||"leer")}</div>`:"")+`<div class="row3"><button class="g0" data-g="0">Nochmal<small>gleich</small></button><button class="g1" data-g="1">Schwer<small>bald</small></button><button class="g2" data-g="2">Gewusst<small>später</small></button></div>`;
+   $("dk").innerHTML=(typ?`<div class="fb ${ok?"ok":"bad"}" style="margin:0 0 12px">${ok?"Richtig getippt":"Deine Antwort: "+esc(val||"leer")}</div>`:"")+`<div class="row3"><button class="g0" data-g="0">Nochmal<small>gleich</small></button><button class="g1" data-g="1">Schwer<small>bald</small></button><button class="g2" data-g="2">Gewusst<small>später</small></button></div>${window.KARTE?`<button class="link" id="kdel">🗑 Karte löschen</button>`:""}`;
+   const kd=$("kdel");if(kd)kd.onclick=()=>{if(!S.srs[c.id])S.srs[c.id]={iv:0,ef:2.5,due:Date.now()};if(KARTE.weg({m:KEY,id:c.id,q:c.da+" · "+c.de})){q=q.filter((x,j)=>j<=i||x!==c);i++;step()}};
    app.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{const g=+b.dataset.g;grade(c,g);if(g>0)right++;else q.push(c);i++;step()})};
   if(typ)$("ty").onkeydown=e=>{if(e.key==="Enter")$("show").click()}};step()}
 addEventListener("keydown",e=>{if(!document.body.classList.contains("focus")||e.target.matches("input,textarea,button,summary"))return;const s=$("show");if(s&&(e.key===" "||e.key==="Enter")){e.preventDefault();s.click()}else if("123".includes(e.key)){const b=app.querySelector(`[data-g="${e.key-1}"]`);if(b)b.click()}});

@@ -75,11 +75,11 @@ const exTag = n => { const d = new Date(CFG.exam + 'T12:00'); d.setDate(d.getDat
 const EXVON = CFG.exam ? exTag(EXW) : null;
 const exWichtig = (id, c) => !EXL.size || EXL.has(id.split(':')[0]) || id.includes(':q') || (c.lapses || 0) > 0;
 const exHash = id => { let h = 7; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
-const exOffen = (id, c) => !!EXVON && today() <= CFG.exam && !(c.last && c.last >= EXVON) && exWichtig(id, c);
+const exOffen = (id, c) => !!EXVON && !c.x && today() <= CFG.exam && !(c.last && c.last >= EXVON) && exWichtig(id, c);
 const exFaellig = (id, c) => c.due > today() && exOffen(id, c) && exTag(2 + exHash(id) % (EXW - 2)) <= today();
 function exZeile() {
   if (!EXVON || today() > CFG.exam) return '';
-  const l = Object.entries(P.cards).filter(([id, c]) => exWichtig(id, c) && cardDef(id)), n = l.length, o = l.filter(([id, c]) => exOffen(id, c)).length; if (!n) return '';
+  const l = Object.entries(P.cards).filter(([id, c]) => !c.x && exWichtig(id, c) && cardDef(id)), n = l.length, o = l.filter(([id, c]) => exOffen(id, c)).length; if (!n) return '';
   const dm = k => k.split('-').reverse().slice(0, 2).join('.') + '.';
   return `<span class="small muted">${today() < EXVON ? `Ab ${dm(EXVON)} kommen die klausurwichtigen Karten (bisher ${n}) noch einmal dran, verteilt bis zum ${dm(exTag(2))}` : `Klausurwiederholung: ${n - o} von ${n} wichtigen Karten geschafft`}</span>`;
 }
@@ -134,6 +134,7 @@ function interleave(ids) {
 /* 25.12.2026: Abstände aus abstand.js (FSRS) statt fester Leiter; r = 0 nicht gewusst, 1 mit Mühe, 2 gewusst, 3 leicht */
 function rate(id, r, retry) {
   const c = P.cards[id] || (P.cards[id] = { b: 0, due: today(), n: 0, lapses: 0 });
+  if (c.x) return; // gelöscht
   const o = Object.assign(ABSTAND.alt(c), { frueher: 1 });
   c.n++; c.last = today();
   if (retry) { if (r === 0) c.due = addDays(1); return; } // a relearning round never pushes the card further out
@@ -141,7 +142,7 @@ function rate(id, r, retry) {
   c.due = addDays(ABSTAND.note(c, r + 1, o)); c.b = r === 0 ? 0 : ABSTAND.stufe(c.S);
 }
 // pull a lesson's cards forward after a mistake in a case
-function refresh(lid) { const l = LBY[lid]; if (!l) return; for (const id of lessonCards(l)) { const c = P.cards[id]; if (c && c.due > addDays(1)) { c.due = addDays(1); c.b = Math.max(0, c.b - 1); if (c.S) c.S *= .6; } } }
+function refresh(lid) { const l = LBY[lid]; if (!l) return; for (const id of lessonCards(l)) { const c = P.cards[id]; if (c && !c.x && c.due > addDays(1)) { c.due = addDays(1); c.b = Math.max(0, c.b - 1); if (c.S) c.S *= .6; } } }
 
 /* ---------- knowledge tracking: every rated step, card, drill and exam task lands in P.log ----------
    P.log = { key: { t: title, lid, k: kind ('step'|'card'|'drill'|'exam'), n, ok, part, miss, last, h: last results (0/1/2) } }.
@@ -331,7 +332,7 @@ function viewHome() {
   ${CFG.extraCard ? `<a class="card" href="spiele.html#stb" style="text-decoration:none;color:inherit"><div class="row"><span class="big">🎮</span><div class="stack grow" style="gap:0"><h3>Steuer-Akademie</h3><span class="small muted">Die Spiele als Zusatztraining: Sortieren, Fristen, Paragrafen-Jagd</span></div></div></a>` : ''}${drillCard()}${examCard()}${radarCard()}${pastCard()}`;
 }
 
-const cardBtn = (c, shown) => KARTE.btn({ q: c.q, q0: c.q0, a: c.a, ctx: ctxOf(c.lid), shown: !!shown });
+const cardBtn = (c, shown) => KARTE.btn({ del: SS && SS.stage === 'review' ? c.id : null, q: c.q, q0: c.q0, a: c.a, ctx: ctxOf(c.lid), shown: !!shown });
 function viewReview() {
   const it = SS.queue[SS.i], c = cardDef(it.id), l = LBY[c.lid];
   const head = `<div class="topbar"><a class="link" href="#" data-act="home">← ${esc(CFG.short)}</a><span class="row" style="gap:12px"><button class="link" data-act="ask" style="background:none;border:0;cursor:pointer;font:inherit;color:var(--calm)">❓ Frage</button><a class="link" href="#papa" style="color:var(--gold)">📓 Für Papa${(P.papa || []).filter(x => !x.a).length ? ' ' + (P.papa || []).filter(x => !x.a).length : ''}</a></span><span class="small muted mono">${Math.min(SS.i + 1, SS.queue.length)} / ${SS.queue.length}</span></div>
@@ -1014,6 +1015,8 @@ window.STB_TEST = { P, checkNorm, rate, interleave, LESSONS, track, knowStats };
 /* ---------- Schnittstelle für die Tagesrunde (runde.js) ---------- */
 if (EXVON && P.exVon !== EXVON) { P.exVon = EXVON; LS.set(CFG.key, P); }
 window.RUNDEN = {
+  key: CFG.key, karte: id => P.cards[id], save: () => save(),
+  weiter(id) { if (!SS || SS.stage !== 'review') return render(); SS.queue = SS.queue.filter((x, i) => i < SS.i || x.id !== id); SS.shown = false; SS.typed = ''; SS.conf = null; SS.navRes = null; if (SS.i >= SS.queue.length) afterReviews(); else render(); },
   due: () => dueIds().map(id => { const c = P.cards[id], d = cardDef(id), x = ABSTAND.alt(c); return { id, q: d.q0, a: d.a, ctx: ctxOf(d.lid), S: c.S || x.alt, L: c.L || (x.alt ? x.faellig - x.alt * 864e5 : 0), ex: exFaellig(id, c) }; }),
   note(id, g, sec) {
     const r = Math.min(2, g - 1), cd = cardDef(id), d = P.days[today()] || (P.days[today()] = { sec: 0, rev: 0 });

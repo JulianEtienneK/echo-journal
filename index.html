@@ -2531,7 +2531,8 @@ function openSettings() {
     <hr><h3>${esc(t('dataSection'))}</h3><p class="small muted">${esc(t('privacy'))}</p><p class="small muted mono" id="usage"></p>
     ${abSettingsHTML()}
     <div class="row wrap"><button class="btn" data-act="export">${icon('download')} ${esc(t('exportBtn'))}</button>
-      <label class="btn" style="cursor:pointer">${icon('upload')} ${esc(t('importBtn'))}<input type="file" id="importFile" accept="application/json,.json" hidden></label></div>
+      <label class="btn" style="cursor:pointer">${icon('upload')} ${esc(t('importBtn'))}<input type="file" id="importFile" accept="application/json,.json" hidden></label>
+      ${window.KARTE && KARTE.geloescht() ? `<button class="btn" type="button" onclick="KARTE.papierkorb()">🗑 Gelöschte Karten (${KARTE.geloescht()})</button>` : ''}</div>
     <div id="wipeBox"><button class="btn ghost sm" data-act="wipe" style="color:var(--rec)">${icon('trash')} ${esc(t('wipe'))}</button></div>`);
   if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(e => { const u = $('#usage'); if (u) u.textContent = t('used', (e.usage / 1048576).toFixed(1) + ' MB'); }).catch(() => {});
 }

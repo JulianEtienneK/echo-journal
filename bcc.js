@@ -214,10 +214,10 @@ function runNow() { if (!B.run || !unit(B.run.id)) startUnit(nextUnit().id); con
 /* 25.12.2026: nichts fällt mehr nach 40 Tagen heraus. Gewusste Einzelschritte kommen nicht extra wieder, aber von jedem Baustein
    bleibt die Aufgabe dauerhaft in der Wiederholung (abstand.js), dazu jede Lücke. */
 function wdSet(k, ok, neu, g) {
-  const w = B.wd[k]; if (ok && neu && !w && !k.endsWith(':x')) return;
+  const w = B.wd[k]; if (w && w.x) return; if (ok && neu && !w && !k.endsWith(':x')) return;
   const c = w || (B.wd[k] = {}), iv = ABSTAND.note(c, g || (ok ? 3 : 1), { alt: c.iv, faellig: c.due ? new Date(c.due + 'T12:00').getTime() : 0 });
   c.iv = iv; c.due = addD(iv);
-  if (!neu && window.EULE && (!ok || c.S < 45)) { const x = wdAsk(k); if (x) EULE.push({ src: 'bcc', ctx: 'Biochemie · ' + x.u.t, q: x.q, a: x.a }); }
+  if (!neu && window.EULE && (!ok || c.S < 45)) { const x = wdAsk(k); if (x) EULE.push({ src: 'bcc', ctx: 'Biochemie · ' + x.u.t, q: x.q, a: x.a, ref: k }); }
 }
 { let i = 0; for (const id of Object.keys(B.st)) if (unit(id) && unit(id).x && !B.wd[id + ':x']) B.wd[id + ':x'] = { iv: 4, due: addD(1 + (i++ >> 1)) }; }
 const jn = (act, i, v) => `<div class="row" style="gap:8px"><button class="btn sm grow${v === true ? ' primary' : ''}" data-act="${act}" data-i="${i}" data-v="1">✓ Hatte ich</button><button class="btn sm grow${v === false ? ' primary' : ''}" data-act="${act}" data-i="${i}" data-v="0">Fehlte mir</button></div>`;
@@ -231,7 +231,7 @@ function bodyStep() {
   if (r.ph === 'start' && r.w.length > r.wi) {
     const w = wdAsk(r.w[r.wi]);
     if (w) return `<section class="card"><div class="row spread"><span class="eyebrow">Aufwärmen · ${esc(w.u.t)}</span><span class="small muted">${r.wi + 1}/${r.w.length}</span></div>
-      <p style="margin:6px 0;font-size:18px"><b>${esc(KARTE.q(w.q, w.a))}</b></p>${r.show ? `<div class="ans">${esc(KARTE.a(w.q, w.a))}</div>${KARTE.btn({ q: KARTE.q(w.q, w.a), q0: w.q, a: w.a, ctx: 'Biochemie · ' + w.u.t, shown: true })}${jn('st-wd', r.wi)}` : `<span class="small muted">Wiederholung. Erst selbst antworten.</span><button class="btn primary" data-act="st-show">Antwort zeigen</button>`}</section>`;
+      <p style="margin:6px 0;font-size:18px"><b>${esc(KARTE.q(w.q, w.a))}</b></p>${r.show ? `<div class="ans">${esc(KARTE.a(w.q, w.a))}</div>${KARTE.btn({ del: r.w[r.wi], q: KARTE.q(w.q, w.a), q0: w.q, a: w.a, ctx: 'Biochemie · ' + w.u.t, shown: true })}${jn('st-wd', r.wi)}` : `<span class="small muted">Wiederholung. Erst selbst antworten.</span><button class="btn primary" data-act="st-show">Antwort zeigen</button>`}</section>`;
   }
   if (r.ph === 'start') return card(`<span class="small muted">${n} kurze Schritte. Du fasst jeden selbst zusammen, die richtige Fassung kommt erst am Ende.</span>
     <button class="btn primary" data-act="st-go">Auffrischen: Häppchen lesen</button><button class="btn" data-act="st-test">Kenne ich noch: direkt abfragen</button>`);
@@ -276,7 +276,7 @@ function stepAct(a, b) {
   else if (a === 'st-mic') { if (el) { b.textContent = '🎙 Höre zu …'; dictate('de-DE', t => { const f = document.getElementById('bc-st'); if (f) { f.value = (f.value.trim() ? f.value.trim() + ' ' : '') + t; f.dispatchEvent(new Event('input', { bubbles: true })); } }, () => { b.textContent = '🎙 Diktieren'; }); } return; }
   else if (a === 'st-fin') {
     const u = unit(r.id);
-    for (const [i, ok] of Object.entries(r.ok)) { wdSet(r.id + ':' + i, ok, true); if (!ok && window.EULE) { const w = wdAsk(r.id + ':' + i); EULE.push({ src: 'bcc', ctx: 'Biochemie · ' + u.t, q: w.q, a: w.a }); } }
+    for (const [i, ok] of Object.entries(r.ok)) { wdSet(r.id + ':' + i, ok, true); if (!ok && window.EULE) { const w = wdAsk(r.id + ':' + i); EULE.push({ src: 'bcc', ctx: 'Biochemie · ' + u.t, q: w.q, a: w.a, ref: r.id + ':' + i }); } }
     B.st[r.id] = { d: today(), n: ((B.st[r.id] || {}).n || 0) + 1 }; B.run = null; tick('step'); FIN = true;
     toast('✓ Baustein geschafft');
   }
@@ -358,6 +358,8 @@ render();
 
 /* Schnittstelle für die Tagesrunde (runde.js) */
 window.RUNDEN = {
+  key: 'echo-bcc', karte: id => B.wd[id], save: () => save(),
+  weiter(id) { const r = B.run; if (r && r.w) { r.w = r.w.filter((x, i) => i < r.wi || x !== id); r.show = false; save(); } render(); },
   due: () => wdDue().map(k => { const w = wdAsk(k), c = B.wd[k]; return { id: k, q: w.q, a: w.a, ctx: w.u.t, S: c.S || c.iv, L: c.L || (new Date(c.due + 'T12:00').getTime() - (c.iv || 1) * 864e5) }; }),
   note(k, g) { wdSet(k, g > 1, false, g); save(); gainXP('bcc', g > 1 ? 3 : 1); },
 };

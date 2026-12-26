@@ -73,7 +73,7 @@
       const m = schlange.shift(); if (!m || L.ende) return;
       const f = document.createElement('iframe'); f.dataset.runde = '1'; f.title = m.name; let fertig = false;
       const da = () => { if (fertig || L.ende) return; fertig = true; clearTimeout(to); L.laden--;
-        try { const api = f.contentWindow.RUNDEN; for (const k of api.due()) L.pool.push(Object.assign({ m, api }, k)); } catch (err) { L.fehl.push(m.name); console.warn('Tagesrunde', m.id, err); f.remove(); }
+        try { const api = f.contentWindow.RUNDEN; for (const k of api.due()) L.pool.push(Object.assign({ m, api, f }, k)); } catch (err) { L.fehl.push(m.name); console.warn('Tagesrunde', m.id, err); f.remove(); }
         naechstes(); if (!L.cur) weiter(); };
       const to = setTimeout(da, 20000); f.onload = da; f.src = m.url; halter.appendChild(f);
     };
@@ -105,8 +105,11 @@
           : `<div class="eu-a">${L.wahl === k.a ? '✓ Richtig: ' : '✗ Du hattest: ' + fm(L.wahl) + '<br>Richtig: '}${fm(a)}</div><button class="eu-btn p" data-g="${L.wahl === k.a ? 3 : 1}">Weiter</button>`)
         : L.zeig ? `<div class="eu-a">${fm(a)}</div><div class="eu-row"><button class="eu-btn" data-g="1">Nicht gewusst</button><button class="eu-btn" data-g="2">Mit Mühe</button><button class="eu-btn p" data-g="3">Gewusst</button><button class="eu-btn" data-g="4">Leicht</button></div>`
         : '<button class="eu-btn p" data-r="zeig">Aufdecken</button>'}
-        ${KT ? KT.btn({ q, q0: k.q, a: k.a, ctx: k.ctx || k.m.name, opts: k.opts ? k.opts.join(' | ') : '', shown: auf }) : ''}`;
+        ${KT ? KT.btn({ q, q0: k.q, a: k.a, ctx: k.ctx || k.m.name, opts: k.opts ? k.opts.join(' | ') : '', shown: auf }) : ''}${KT ? '<button class="kt-btn" data-r="weg">🗑 Karte löschen</button>' : ''}`;
       box.scrollTop = 0; box.querySelector('[data-r=aus]').onclick = zu;
+      const w = box.querySelector('[data-r=weg]'); if (w) w.onclick = () => { // zählt nicht als Antwort, die Zeit läuft normal weiter
+        if (!KT.weg({ m: k.m.key, id: k.id, q, api: () => k.f.isConnected ? k.api : null, zurueck: () => { if (!L.ende) L.pool.push(k); } })) return;
+        const [R] = buche(); put(R); L.wieder = L.wieder.filter(x => x.k.id !== k.id || x.k.m !== k.m); L.letzt = k.m.id; L.cur = null; weiter(); };
       const z = box.querySelector('[data-r=zeig]'); if (z) z.onclick = () => { L.zeig = true; malen(); };
       box.querySelectorAll('[data-w]').forEach(b => { b.onclick = () => { L.wahl = k.ord[+b.dataset.w]; malen(); }; });
       box.querySelectorAll('[data-g]').forEach(b => { b.onclick = () => antwort(+b.dataset.g); });
