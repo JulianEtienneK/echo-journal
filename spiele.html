@@ -237,7 +237,15 @@ function viewQuiz() {
   return `${back}<div class="progress">${Q.seq.map((x, i) => `<i class="${i < Q.i ? (x.ok ? 'ok' : 'bad') : i === Q.i ? 'cur' : ''}"></i>`).join('')}</div>
     <span class="eyebrow">${bank.icon} ${esc(bank.title)}${cur.retry ? ' · noch einmal, bis es sitzt' : ''}</span><div class="q">${esc(it[1])}</div>
     <div class="opts" style="grid-template-columns:1fr">${cur.opts.map((o, i) => { const cls = Q.ans == null ? '' : o === it[2][0] ? 'ok' : o === Q.ans ? 'bad' : ''; return `<button class="opt ${cls}" data-act="quiz-ans" data-v="${i}" ${Q.ans == null ? '' : 'disabled'}><span class="k">${i + 1}</span><span>${esc(o)}</span></button>`; }).join('')}</div>
-    ${Q.ans == null ? '' : `<div class="expl"><b>${Q.ans === it[2][0] ? '✓ Richtig. ' : '✗ '}</b>${esc(it[3])}</div><button class="btn primary big" data-act="quiz-next" id="qnext">Weiter</button>`}`;
+    ${Q.ans == null ? '' : `<div class="expl"><b>${Q.ans === it[2][0] ? '✓ Richtig. ' : '✗ '}</b>${esc(it[3])}</div>${cur.snap && Q.ans === it[2][0] ? ABSTAND.knoepfe({ attr: g => `data-act="quiz-note" data-v="${g}"`, wann: g => { const s = JSON.parse(cur.snap); return g === 1 ? 'gleich' : ABSTAND.text(ABSTAND.vorschau(s, g, quizOpt(s))); }, erst: 'Geraten', id: 'qnext' }) : '<button class="btn primary big" data-act="quiz-next" id="qnext">Weiter</button>'}`}`;
+}
+const quizOpt = s => ({ alt: s.b ? IV[s.b] / 864e5 : 0, faellig: s.d, fehler: s.w, frueher: 1 });
+function quizSetze(s, g) { const iv = ABSTAND.note(s, g, quizOpt(s)); if (g > 1) { s.n++; s.b = Math.min(IV.length - 1, ABSTAND.stufe(s.S) + 1); s.d = ABSTAND.termin(iv); } else { s.w++; s.b = 0; s.d = Date.now(); } }
+/* richtig beantwortet: Note wie bei StB, „Geraten" holt die Frage am Ende der Runde noch einmal */
+function quizNote(g) {
+  const cur = Q.seq[Q.i]; if (Q.ans == null || !cur.snap) return;
+  if (g !== 3) { quizSetze(ABSTAND.zurueck(qs(Q.bank, cur.it[0]), cur.snap), g); if (g === 1) Q.seq.push({ it: cur.it, opts: shuffle(cur.it[2]), retry: 1 }); save(); }
+  quizNext();
 }
 function quizAnswer(i) {
   const cur = Q.seq[Q.i], it = cur.it; if (Q.ans != null) return;
@@ -246,8 +254,8 @@ function quizAnswer(i) {
   // successive relearning: a missed question returns at the end of the round until it is right once; the retry itself never moves the card further out
   if (cur.retry) { if (!ok) { s.w++; if (cur.retry < 3) Q.seq.push({ it, opts: shuffle(it[2]), retry: cur.retry + 1 }); } beep(ok); save(); render(); document.getElementById('qnext')?.focus(); return; }
   if (!ok) Q.seq.push({ it, opts: shuffle(it[2]), retry: 1 });
-  const iv = ABSTAND.note(s, ok ? 3 : 1, { alt: s.b ? IV[s.b] / 864e5 : 0, faellig: s.d, fehler: s.w });
-  if (ok) { s.n++; s.b = Math.min(IV.length - 1, ABSTAND.stufe(s.S) + 1); s.d = Date.now() + iv * 864e5; Q.ok++; Q.xp += 10; } else { s.w++; s.b = 0; s.d = Date.now(); Q.wrong.push(it); }
+  cur.snap = JSON.stringify(s); quizSetze(s, ok ? 3 : 1);
+  if (ok) { Q.ok++; Q.xp += 10; } else Q.wrong.push(it);
   beep(ok); save(); render(); document.getElementById('qnext')?.focus();
 }
 function quizNext() { Q.i++; Q.ans = null; if (Q.i >= Q.seq.length) { gain('quiz_' + Q.bank, Q.xp); } render(); }
@@ -285,6 +293,7 @@ app.addEventListener('click', e => {
   else if (a === 'quiz-go') quizStart(b.dataset.v);
   else if (a === 'quiz-ans') quizAnswer(+b.dataset.v);
   else if (a === 'quiz-next') quizNext();
+  else if (a === 'quiz-note') quizNote(+b.dataset.v);
 });
 app.addEventListener('input', e => { if (e.target.id === 'rin') rechnenInput(e.target.value); });
 document.addEventListener('keydown', e => {

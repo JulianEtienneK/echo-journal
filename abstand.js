@@ -42,6 +42,17 @@
   }
   const vorschau = (c, g, o) => note(Object.assign({}, c), g, Object.assign({ genau: 1 }, o));
   const text = d => d <= 1 ? 'morgen' : d < 31 ? d + ' Tage' : d < 365 ? (d < 45 ? '1 Monat' : Math.round(d / 30.4) + ' Monate') : d < 548 ? '1 Jahr' : (d < 3650 ? (d / 365).toFixed(1).replace('.', ',').replace(',0', '') : Math.round(d / 365)) + ' Jahre';
+  /* 26.12.2026, Julian: „geh systematisch durch die App und fix die Repetition-Styles, so wie bei StB". Eine Knopfreihe für alle Module:
+     Nicht · Mit Mühe · Gewusst · Leicht, darunter jeweils, wann die Karte wiederkommt.
+     o = { attr(g): Attribute, wann(g): Text oder leer, haupt: hervorgehobene Note, erst: Beschriftung von 1, cls/pc: Klassen, id: am hervorgehobenen, nur: Noten } */
+  const NAMEN = ['', 'Nicht', 'Mit Mühe', 'Gewusst', 'Leicht'];
+  function knoepfe(o) {
+    const h = o.haupt || 3, gs = o.nur || [1, 2, 3, 4];
+    return `<div class="ab4" style="--n:${gs.length}">${gs.map(g => { const w = o.wann && o.wann(g); return `<button type="button" class="${o.cls || 'btn'}${g === h ? ' ' + (o.pc || 'primary') : ''}" ${o.attr(g)}${g === h && o.id ? ` id="${o.id}"` : ''}>${g === 1 && o.erst || NAMEN[g]}${w ? `<small>${w}</small>` : ''}</button>`; }).join('')}</div>`;
+  }
+  { const st = document.createElement('style'); st.textContent = '.ab4{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:6px}.ab4>button{display:grid;gap:1px;justify-items:center;align-content:center;min-width:0;min-height:54px;padding:9px 2px;font-size:14px;line-height:1.2;white-space:normal;text-align:center}.ab4 small{font-size:12px;font-weight:500;opacity:.8}'; document.head.appendChild(st); }
+  /* Selbst geprüfte Fragen (Auswahl, Tippen): erst zählt „Gewusst"; wer danach eine andere Note wählt, setzt auf den Stand davor zurück */
+  const zurueck = (c, snap) => { for (const k of Object.keys(c)) delete c[k]; return Object.assign(c, JSON.parse(snap)); };
   /* Stufe 0–6 für die Anzeigen, entspricht den Sprossen der früheren Leiter 1·3·7·16·35·90·180 */
   const stufe = S => [2.5, 6, 14, 30, 80, 170].filter(x => (S || 0) >= x).length;
   const LEITER = [1, 3, 7, 16, 35, 90, 180];
@@ -51,5 +62,5 @@
   /* 26.12.2026: Die Tagesrunde (runde.js) öffnet Modulseiten unsichtbar im Rahmen, um deren Karten zu lesen und zu bewerten.
      Dort laufen dann weder Eule noch Zeitzählung oder Nutzungshaken. */
   try { window.IN_RUNDE = !!(window.frameElement && window.frameElement.dataset.runde); } catch { window.IN_RUNDE = false; }
-  window.ABSTAND = { erinnert, vergangen, termin, note, vorschau, text, stufe, tage, alt, LEITER, MAX };
+  window.ABSTAND = { erinnert, vergangen, termin, note, vorschau, knoepfe, zurueck, text, stufe, tage, alt, LEITER, MAX };
 })();

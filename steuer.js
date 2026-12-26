@@ -442,7 +442,10 @@
     const fresh = shuf(cards.filter(c => !box(c))), rest = cards.filter(c => box(c) && box(c).d > now).sort((a, b) => box(a).d - box(b).d);
     return [...due, ...fresh, ...rest].slice(0, n);
   }
-  function boxMark(id, ok) { const s = st(), b = s.box[id] || (s.box[id] = { b: 0, d: 0, n: 0, w: 0 }); const o = { alt: b.n ? IV[b.b] / 864e5 : 0, faellig: b.d, fehler: b.w }, iv = ABSTAND.note(b, ok ? 3 : 1, o); if (ok) { b.n++; b.b = Math.min(IV.length - 1, ABSTAND.stufe(b.S) + 2); b.d = Date.now() + iv * 864e5; } else { b.w++; b.b = 1; b.d = Date.now() + IV[1]; } }
+  function boxMark(id, ok) { const s = st(), b = s.box[id] || (s.box[id] = { b: 0, d: 0, n: 0, w: 0 }); const snap = JSON.stringify(b); boxSetze(b, ok ? 3 : 1); return snap; }
+  const boxOpt = b => ({ alt: b.n ? IV[b.b] / 864e5 : 0, faellig: b.d, fehler: b.w, frueher: 1 });
+  function boxSetze(b, g) { const iv = ABSTAND.note(b, g, boxOpt(b)); if (g > 1) { b.n++; b.b = Math.min(IV.length - 1, ABSTAND.stufe(b.S) + 2); b.d = ABSTAND.termin(iv); } else { b.w++; b.b = 1; b.d = Date.now() + IV[1]; } }
+  function boxNote(g) { const t = P.tasks[P.i]; if (!t || !t.snap) return; if (g !== 3) { boxSetze(ABSTAND.zurueck(st().box[t.cid], t.snap), g); persist(); } next(); }
   function tplPick(list, lv, n) { // weighted by past misses, never the same template twice in a row, at most two per round
     const s = st(), pool = list.filter(t => t.lv === lv), out = [], used = {};
     for (let k = 0; k < n; k++) {
@@ -497,7 +500,7 @@
   function answer(i) {
     const t = P.tasks[P.i]; if (P.ans != null || !t) return;
     P.ans = i; const ok = !!t.opts[i].ok, fast = Date.now() - P.qt < 12000, s = st();
-    if (t.cid) boxMark(t.cid, ok);
+    if (t.cid) { const x = boxMark(t.cid, ok); if (ok) t.snap = x; }
     if (t.tid && !t.cid) { const a = s.tp[t.tid] || (s.tp[t.tid] = [0, 0]); a[ok ? 0 : 1]++; }
     if (ok) { P.ok++; P.streak++; const m = P.kind === 'exam' ? 1 : LVMULT[t.lv] || 1; const fb = fast && P.kind !== 'exam'; P.xp += Math.round(10 * m) + (fb ? 3 : 0); if (fb) P.bonus++; }
     else { P.streak = 0; P.miss.push(t); }
@@ -584,7 +587,7 @@
       ${t.cal || ''}
       <div class="topts${t.ent ? ' ent' : ''}">${t.opts.map((o, i) => `<button class="opt ${a == null ? '' : o.ok ? 'ok' : i === a ? 'bad' : 'dim'}" data-act="t-ans" data-v="${i}" ${a == null ? '' : 'disabled'}><span class="k">${i + 1}</span><span class="grow">${o.h}</span></button>`).join('')}</div>
       ${a == null ? '' : `<div class="tfb ${t.opts[a].ok ? 'ok' : 'bad'}"><b>${t.opts[a].ok ? pick(['Richtig.', 'Sitzt.', 'Genau.', 'Sauber.']) : 'Nicht ganz.'}</b>${t.opts[a].ok ? '' : ` Richtig wäre Antwort ${okIdx + 1}.`}<ol class="way">${t.why.map(w => `<li>${w}</li>`).join('')}</ol></div>
-        <button class="btn primary big" id="tnext" data-act="t-next">${P.i + 1 >= P.tasks.length ? 'Auswertung' : 'Weiter'}</button>`}`;
+        ${t.snap ? ABSTAND.knoepfe({ attr: g => `data-act="t-note" data-v="${g}"`, wann: g => { const b = JSON.parse(t.snap); return g === 1 ? 'gleich' : ABSTAND.text(ABSTAND.vorschau(b, g, boxOpt(b))); }, erst: 'Geraten', id: 'tnext' }) : `<button class="btn primary big" id="tnext" data-act="t-next">${P.i + 1 >= P.tasks.length ? 'Auswertung' : 'Weiter'}</button>`}`}`;
   }
   function viewSort() {
     const d = SP.d, c = SP.deck[SP.k % SP.deck.length], left = Math.max(0, SP.end - Date.now());
@@ -616,6 +619,7 @@
     if (a === 't-review') return startRound('review');
     if (a === 't-ans') return answer(+v);
     if (a === 't-next') return next();
+    if (a === 't-note') return boxNote(+v);
     if (a === 't-bin') return sortAnswer(v);
     if (a === 't-quit') { stopTimer(); S.mode = P.kind === 'level' || S.mode === 'sort' ? 'game' : 'hub'; render(); scrollTo(0, 0); }
   };

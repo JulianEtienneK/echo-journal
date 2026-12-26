@@ -228,6 +228,10 @@
         if (yes && !BQ.c.won && Object.values(BQ.c.days).filter(v => v && v.box).length >= BQ.c.goal) BQ.c.won = true; lsset('echo-phone', BQ.pd); BQ.done = true; draw(); };
       box.querySelector('[data-eu=by]').onclick = () => fin(true); box.querySelector('[data-eu=bn]').onclick = () => fin(false);
     }
+    /* 26.12.2026: Karten mit Platz in einem Modul werden hier richtig benotet wie bei StB und sind damit für heute erledigt
+       (vorher kamen sie in der Tagesrunde gleich noch einmal). Ohne Platz (eigene Notiz, einzelner Fallschritt) bleibt es bei zwei Knöpfen. */
+    const plan = c => c.again ? null : c.plan === undefined ? (c.plan = lerne(c.it)) : c.plan;
+    const kn = (c, erst) => ABSTAND.knoepfe({ attr: g => `data-eu-g="${g}"`, wann: g => ABSTAND.text(plan(c).wann(g)), cls: 'eu-btn', pc: 'p', erst });
     function draw() {
       if (VQ && !VQ.done) return vplanCard();
       if (M.i >= M.q.length) return finish();
@@ -236,8 +240,8 @@
         <span class="eu-muted">${label(it.src)}${it.ctx ? ` · <b style="font-weight:600">${e(it.ctx)}</b>` : ''}</span><h2 style="font-size:19px;line-height:1.35">${fm(qt)}</h2>
         ${it.opts ? (c.pick == null
             ? `<div style="display:grid;gap:8px">${(c.order = c.order || it.opts.slice().sort(() => Math.random() - 0.5)).map((x, j) => `<button class="eu-btn" style="text-align:left" data-eu-pick="${j}">${fm(x)}</button>`).join('')}</div>`
-            : `<div class="eu-a">${c.pick === it.a ? '✓ Richtig: ' : '✗ Du hattest: ' + fm(c.pick) + '<br>Richtig: '}${fm(it.a)}</div><button class="eu-btn p" data-eu="${c.pick === it.a ? 'yes' : 'no'}">Weiter</button>`)
-          : M.shown ? `<div class="eu-a">${fm(it.a)}</div><div class="eu-row"><button class="eu-btn" data-eu="no">Nicht gewusst</button><button class="eu-btn p" data-eu="yes">Gewusst</button></div>`
+            : `<div class="eu-a">${c.pick === it.a ? '✓ Richtig: ' : '✗ Du hattest: ' + fm(c.pick) + '<br>Richtig: '}${fm(it.a)}</div>${c.pick === it.a && plan(c) ? kn(c, 'Geraten') : `<button class="eu-btn p" data-eu="${c.pick === it.a ? 'yes' : 'no'}">Weiter</button>`}`)
+          : M.shown ? `<div class="eu-a">${fm(it.a)}</div>${plan(c) ? kn(c) : '<div class="eu-row"><button class="eu-btn" data-eu="no">Nicht gewusst</button><button class="eu-btn p" data-eu="yes">Gewusst</button></div>'}`
           : `<span class="eu-muted">Erst aus dem Kopf beantworten, am besten halblaut, dann aufdecken.</span><button class="eu-btn p" data-eu="show">Aufdecken</button>`}
         ${KT ? KT.btn({ q: qt, a: it.a, ctx: it.ctx || label(it.src), opts: it.opts ? it.opts.join(' | ') : '', shown: M.shown || c.pick != null }) : ''}<button data-eu="del" style="align-self:flex-start;background:none;border:0;color:var(--muted,#888);font:inherit;font-size:13px;cursor:pointer;padding:4px 0">🗑 Karte löschen</button>`;
       box.querySelector('[data-eu=later]').onclick = () => { const E2 = get(); E2.snooze = Date.now() + 2 * 60 * MIN; put(E2); o.remove(); };
@@ -245,6 +249,10 @@
       box.querySelectorAll('[data-eu-pick]').forEach(bt => bt.onclick = () => { c.pick = c.order[+bt.dataset.euPick]; draw(); });
       // delete: drop the card from this round (and its repeat) without counting it; 26.12.2026: und aus dem Modul selbst (mit Rückgängig)
       box.querySelector('[data-eu=del]').onclick = () => { M.q = M.q.filter((x, j) => j < M.i || x.it !== it); M.miss.delete(it); M.shown = false; if (KT && it.ref && SPEICHER(it.src)) KT.weg({ m: SPEICHER(it.src), id: it.ref, q: qt }); const E2 = get(); for (const s of E2.sessions) s.items = (s.items || []).filter(x => !(x.q === it.q && x.a === it.a)); put(E2); draw(); };
+      box.querySelectorAll('[data-eu-g]').forEach(bt => bt.onclick = () => {
+        const g = +bt.dataset.euG; plan(c).note(g); const E2 = get(), key = it.src + '|' + (it.ref || it.q); // sofort abgehakt, auch wenn danach „Später" kommt
+        for (const s of E2.sessions) if (rs.some(r => r.id === s.id)) s.asked = [...new Set((s.asked || []).concat(key))]; put(E2);
+        if (g > 1) M.ok++; else { M.weg = (M.weg || []).concat(it); M.q.push({ it, again: true }); } M.i++; M.shown = false; draw(); });
       const y = box.querySelector('[data-eu=yes]'), n = box.querySelector('[data-eu=no]');
       if (y) y.onclick = () => { if (!c.again) M.ok++; M.i++; M.shown = false; draw(); };
       if (n) n.onclick = () => { if (!c.again) { M.miss.add(it); M.q.push({ it, again: true }); } M.i++; M.shown = false; draw(); }; // the repeat gets its own c (no pick, new order)
@@ -252,6 +260,7 @@
     function finish() {
       const missed = [...M.miss];
       for (const it of missed) feedBack(it);
+      missed.push(...(M.weg || []));
       const E2 = get(), askedKeys = M.q.filter(x => !x.again).map(x => x.it.src + '|' + (x.it.ref || x.it.q));
       for (const s of E2.sessions) if (rs.some(r => r.id === s.id)) {
         s.asked = [...new Set((s.asked || []).concat(askedKeys))];
@@ -275,6 +284,24 @@
   // a missed item goes back into its own plan
   const SPEICHER = s => s === 'stb' ? 'echo-stbpfad' : s.startsWith('pfad:') ? s.slice(5) : s === 'med' || s === 'kcl' || s === 'labor' || s === 'bcc' ? 'echo-' + s : KURSE[s] || null;
   const KURSE = { es: 'echo-habla', da: 'echo-dansk-kursus', nl: 'echo-nl-kursus' };
+  /* Karte im Speicher ihres Moduls: { wann(g): Tage, note(g) } oder null. Fälle (k.…) werden nur als Ganzes in der Lernrunde geplant. */
+  function lerne(it) {
+    const m = it.ref && window.ABSTAND && window.KARTE && SPEICHER(it.src); if (!m || (it.src === 'med' && it.ref.startsWith('k.'))) return null;
+    const teil = KARTE.teil(m), hol = () => { const S = lsj(m, null), c = S && (S[teil] || {})[it.ref]; return c && !c.x ? { S, c } : null; };
+    if (!hol()) return null;
+    const opt = c => Object.assign(teil === 'srs' ? { alt: c.iv, faellig: c.due, fehler: Math.max(0, (2.5 - c.ef) / .2) } : teil === 'wd' ? { alt: c.iv, faellig: new Date(c.due + 'T12:00').getTime() } : ABSTAND.alt(c, teil === 'c' ? [0, 1, 3, 7, 16, 35, 80, 180] : null), { frueher: 1 });
+    const tag = n => { const d = new Date(); d.setDate(d.getDate() + n); return dk(d); };
+    return {
+      wann: g => { const { c } = hol() || { c: {} }; return ABSTAND.vorschau(c, g, opt(c)); },
+      note(g) {
+        const h = hol(); if (!h) return; const { S, c } = h, n = ABSTAND.note(c, g, opt(c));
+        if (teil === 'srs') { c.iv = g > 1 ? n : 0; c.due = ABSTAND.termin(n); }
+        else if (teil === 'c') { if (g > 1) c.n = (c.n || 0) + 1; else { c.w = (c.w || 0) + 1; c.lp = (c.lp || 0) + 1; } c.d = ABSTAND.termin(n); c.t = Date.now(); c.b = [1, 3, 7, 16, 35, 80, 180].filter(x => c.S >= x).length; }
+        else { c.due = tag(n); if (teil === 'wd') c.iv = n; else { c.n = (c.n || 0) + 1; if (g === 1) c.lapses = (c.lapses || 0) + 1; c.last = dk(new Date()); if (teil === 'cards') c.b = g > 1 ? ABSTAND.stufe(c.S) : 0; } }
+        S.updated = Date.now(); lsset(m, S);
+      },
+    };
+  }
   function feedBack(it) {
     try {
       if (it.src === 'stb' && it.ref) { const P = lsj('echo-stbpfad', null); if (P && P.cards && P.cards[it.ref]) { const c = P.cards[it.ref]; if (c.x) return; if (c.S && window.ABSTAND) ABSTAND.note(c, 1); c.b = 0; c.due = dk(new Date()); P.updated = Date.now(); lsset('echo-stbpfad', P); } }

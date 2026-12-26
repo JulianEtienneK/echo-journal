@@ -213,14 +213,18 @@ function runNow() { if (!B.run || !unit(B.run.id)) startUnit(nextUnit().id); con
 /* gewusst: Abstand wächst · nicht gewusst: morgen wieder. Beim ersten Mal kommen nur Lücken in die Wiederholung. */
 /* 25.12.2026: nichts fällt mehr nach 40 Tagen heraus. Gewusste Einzelschritte kommen nicht extra wieder, aber von jedem Baustein
    bleibt die Aufgabe dauerhaft in der Wiederholung (abstand.js), dazu jede Lücke. */
+const wdOpt = c => ({ alt: c.iv, faellig: c.due ? new Date(c.due + 'T12:00').getTime() : 0, frueher: 1 });
+/* Knöpfe wie bei StB (26.12.2026). gew = schon gewählte Note in der Auflösung; extra = Gewusstes kommt nicht extra wieder */
+const wdKn = (act, i, k, gew, extra) => { const c = B.wd[k] || {}; return ABSTAND.knoepfe({ attr: g => `data-act="${act}" data-i="${i}" data-v="${g}"${gew !== undefined ? ` aria-pressed="${gew === g}"` : ''}`,
+  wann: g => extra && g > 2 && !B.wd[k] ? 'reicht so' : ABSTAND.text(ABSTAND.vorschau(c, g, wdOpt(c))), haupt: gew === undefined ? 3 : gew || 9, nur: extra ? [1, 2, 3] : null }); };
+const alsNote = v => v === true ? 3 : v === false ? 1 : v || null; // angefangene Bausteine von früher
 function wdSet(k, ok, neu, g) {
-  const w = B.wd[k]; if (w && w.x) return; if (ok && neu && !w && !k.endsWith(':x')) return;
-  const c = w || (B.wd[k] = {}), iv = ABSTAND.note(c, g || (ok ? 3 : 1), { alt: c.iv, faellig: c.due ? new Date(c.due + 'T12:00').getTime() : 0 });
+  const w = B.wd[k]; if (w && w.x) return; if (ok && neu && g !== 2 && !w && !k.endsWith(':x')) return;
+  const c = w || (B.wd[k] = {}), iv = ABSTAND.note(c, g || (ok ? 3 : 1), wdOpt(c));
   c.iv = iv; c.due = addD(iv);
   if (!neu && window.EULE && (!ok || c.S < 45)) { const x = wdAsk(k); if (x) EULE.push({ src: 'bcc', ctx: 'Biochemie · ' + x.u.t, q: x.q, a: x.a, ref: k }); }
 }
 { let i = 0; for (const id of Object.keys(B.st)) if (unit(id) && unit(id).x && !B.wd[id + ':x']) B.wd[id + ':x'] = { iv: 4, due: addD(1 + (i++ >> 1)) }; }
-const jn = (act, i, v) => `<div class="row" style="gap:8px"><button class="btn sm grow${v === true ? ' primary' : ''}" data-act="${act}" data-i="${i}" data-v="1">✓ Hatte ich</button><button class="btn sm grow${v === false ? ' primary' : ''}" data-act="${act}" data-i="${i}" data-v="0">Fehlte mir</button></div>`;
 const feld = (v, ph) => `<textarea class="input" id="bc-st" rows="3" placeholder="${ph}">${esc(v)}</textarea><button class="btn sm" data-act="st-mic" style="align-self:flex-start">🎙 Diktieren</button>`;
 function bodyStep() {
   if (!PFAD.length) return '';
@@ -231,7 +235,7 @@ function bodyStep() {
   if (r.ph === 'start' && r.w.length > r.wi) {
     const w = wdAsk(r.w[r.wi]);
     if (w) return `<section class="card"><div class="row spread"><span class="eyebrow">Aufwärmen · ${esc(w.u.t)}</span><span class="small muted">${r.wi + 1}/${r.w.length}</span></div>
-      <p style="margin:6px 0;font-size:18px"><b>${esc(KARTE.q(w.q, w.a))}</b></p>${r.show ? `<div class="ans">${esc(KARTE.a(w.q, w.a))}</div>${KARTE.btn({ del: r.w[r.wi], q: KARTE.q(w.q, w.a), q0: w.q, a: w.a, ctx: 'Biochemie · ' + w.u.t, shown: true })}${jn('st-wd', r.wi)}` : `<span class="small muted">Wiederholung. Erst selbst antworten.</span><button class="btn primary" data-act="st-show">Antwort zeigen</button>`}</section>`;
+      <p style="margin:6px 0;font-size:18px"><b>${esc(KARTE.q(w.q, w.a))}</b></p>${r.show ? `<div class="ans">${esc(KARTE.a(w.q, w.a))}</div>${KARTE.btn({ del: r.w[r.wi], q: KARTE.q(w.q, w.a), q0: w.q, a: w.a, ctx: 'Biochemie · ' + w.u.t, shown: true })}${wdKn('st-wd', r.wi, r.w[r.wi])}` : `<span class="small muted">Wiederholung. Erst selbst antworten.</span><button class="btn primary" data-act="st-show">Antwort zeigen</button>`}</section>`;
   }
   if (r.ph === 'start') return card(`<span class="small muted">${n} kurze Schritte. Du fasst jeden selbst zusammen, die richtige Fassung kommt erst am Ende.</span>
     <button class="btn primary" data-act="st-go">Auffrischen: Häppchen lesen</button><button class="btn" data-act="st-test">Kenne ich noch: direkt abfragen</button>`);
@@ -243,13 +247,13 @@ function bodyStep() {
   if (r.ph === 'all') return card(`${punkte}<p style="margin:0;font-size:18px"><b>Jetzt alles zusammen: Was ist der rote Faden?</b></p><span class="small muted">Zwei, drei Sätze aus dem Kopf: ${u.st.map(x => esc(x[0])).join(' · ')}</span>
     ${feld(r.all, 'Als würdest du es jemandem im Team erklären')}<button class="btn primary" data-act="st-end">Auflösen</button>`);
   if (r.ph === 'end') return card(`${punkte}<span class="small muted">Vergleiche den Inhalt, nicht den Wortlaut. Was fehlte, kommt morgen kurz zurück.</span>
-    ${u.st.map((x, i) => `<div class="stv"><b class="small">${esc(x[2])}</b><span class="small muted">${r.tx[i].trim() ? 'Du: ' + esc(r.tx[i].trim()) : 'Du: laut gesagt'}</span><span>${esc(KARTE.a(x[2], x[3]))}</span>${KARTE.btn({ q: x[2], a: x[3], ctx: 'Biochemie · ' + u.t, shown: true, nurA: 1 })}${jn('st-ok', i, r.ok[i])}</div>`).join('')}
+    ${u.st.map((x, i) => `<div class="stv"><b class="small">${esc(x[2])}</b><span class="small muted">${r.tx[i].trim() ? 'Du: ' + esc(r.tx[i].trim()) : 'Du: laut gesagt'}</span><span>${esc(KARTE.a(x[2], x[3]))}</span>${KARTE.btn({ q: x[2], a: x[3], ctx: 'Biochemie · ' + u.t, shown: true, nurA: 1 })}${wdKn('st-ok', i, r.id + ':' + i, alsNote(r.ok[i]), true)}</div>`).join('')}
     <div class="stv" style="border-color:var(--calm)"><b class="small">Der rote Faden</b>${r.all.trim() ? `<span class="small muted">Du: ${esc(r.all.trim())}</span>` : ''}<span style="line-height:1.55">${esc(u.sum)}</span></div>
     <div class="row" style="gap:8px;align-items:flex-start"><button class="btn sm" data-act="st-say" aria-label="Vorlesen">🔊</button><span class="small"><b>Auf Englisch:</b> ${esc(u.en)}</span></div>
     ${u.pj ? `<span class="small muted">🧫 Fürs Projekt: ${esc(u.pj)}</span>` : ''}
     <button class="btn primary" data-act="${u.x ? 'st-x' : 'st-fin'}">${u.x ? 'Noch eine Aufgabe' : 'Baustein fertig'}</button>`);
   return card(`${punkte}<span class="eyebrow">Klausurniveau</span><p style="margin:0;font-size:18px"><b>${esc(u.x[0])}</b></p>
-    ${r.show ? `<div class="ans" style="line-height:1.6">${esc(u.x[1])}</div>${jn('st-xok', 'x', r.ok.x)}` : '<span class="small muted">Erst selbst festlegen, dann aufdecken.</span><button class="btn primary" data-act="st-show">Lösung zeigen</button>'}
+    ${r.show ? `<div class="ans" style="line-height:1.6">${esc(u.x[1])}</div>${wdKn('st-xok', 'x', r.id + ':x', alsNote(r.ok.x))}` : '<span class="small muted">Erst selbst festlegen, dann aufdecken.</span><button class="btn primary" data-act="st-show">Lösung zeigen</button>'}
     ${r.show ? '<button class="btn primary" data-act="st-fin">Baustein fertig</button>' : ''}`);
 }
 /* Übersicht aller Bausteine, jeder ist frei wählbar */
@@ -259,24 +263,24 @@ function leiter() {
     ${g.map(b => { const l = PFAD.filter(u => u.b === b); return `<div class="stack" style="gap:6px"><span class="small"><b>${esc(b)}</b> <span class="muted">${l.filter(u => B.st[u.id]).length}/${l.length}</span></span><div class="chips">${l.map(u => `<button class="chip${B.run && B.run.id === u.id ? ' on' : ''}" data-act="st-pick" data-id="${u.id}">${u.em} ${esc(u.t)}${B.st[u.id] ? ' ✓' : ''}</button>`).join('')}</div></div>`; }).join('')}</div></details>`;
 }
 function stepAct(a, b) {
-  const r = runNow(), el = document.getElementById('bc-st'), v = b.dataset.v === '1';
+  const r = runNow(), el = document.getElementById('bc-st'), g = +b.dataset.v;
   if (el) { if (r.ph === 'write') r.tx[r.i] = el.value; if (r.ph === 'all') r.all = el.value; }
   if (a === 'st-pick') { startUnit(b.dataset.id); FIN = false; }
   else if (a === 'st-show') r.show = true;
-  else if (a === 'st-wd') { wdSet(r.w[r.wi], v); r.wi++; r.show = false; }
+  else if (a === 'st-wd') { wdSet(r.w[r.wi], g > 1, false, g); r.wi++; r.show = false; }
   else if (a === 'st-go' || a === 'st-test') { r.test = a === 'st-test'; r.ph = r.test ? 'write' : 'read'; if (!RUN && LEFT > 0) startClock(); }
   else if (a === 'st-zu') r.ph = 'write';
   else if (a === 'st-auf') r.ph = 'read';
   else if (a === 'st-next') { if (r.i + 1 < unit(r.id).st.length) { r.i++; r.ph = r.test ? 'write' : 'read'; } else r.ph = 'all'; }
   else if (a === 'st-end') r.ph = 'end';
-  else if (a === 'st-ok') r.ok[b.dataset.i] = v;
-  else if (a === 'st-xok') r.ok.x = v;
+  else if (a === 'st-ok') r.ok[b.dataset.i] = g;
+  else if (a === 'st-xok') r.ok.x = g;
   else if (a === 'st-x') { r.ph = 'x'; r.show = false; }
   else if (a === 'st-say') { try { const m = new SpeechSynthesisUtterance(unit(r.id).en); m.lang = 'en-GB'; speechSynthesis.cancel(); speechSynthesis.speak(m); } catch { /* ohne Sprachausgabe */ } return; }
   else if (a === 'st-mic') { if (el) { b.textContent = '🎙 Höre zu …'; dictate('de-DE', t => { const f = document.getElementById('bc-st'); if (f) { f.value = (f.value.trim() ? f.value.trim() + ' ' : '') + t; f.dispatchEvent(new Event('input', { bubbles: true })); } }, () => { b.textContent = '🎙 Diktieren'; }); } return; }
   else if (a === 'st-fin') {
     const u = unit(r.id);
-    for (const [i, ok] of Object.entries(r.ok)) { wdSet(r.id + ':' + i, ok, true); if (!ok && window.EULE) { const w = wdAsk(r.id + ':' + i); EULE.push({ src: 'bcc', ctx: 'Biochemie · ' + u.t, q: w.q, a: w.a, ref: r.id + ':' + i }); } }
+    for (const [i, w0] of Object.entries(r.ok)) { const g = alsNote(w0), ok = g > 1; if (!g) continue; wdSet(r.id + ':' + i, ok, true, g); if (!ok && window.EULE) { const w = wdAsk(r.id + ':' + i); EULE.push({ src: 'bcc', ctx: 'Biochemie · ' + u.t, q: w.q, a: w.a, ref: r.id + ':' + i }); } }
     B.st[r.id] = { d: today(), n: ((B.st[r.id] || {}).n || 0) + 1 }; B.run = null; tick('step'); FIN = true;
     toast('✓ Baustein geschafft');
   }

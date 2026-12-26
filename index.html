@@ -1702,20 +1702,24 @@ const xwRx = () => LS.get('echo-xw-rx', { n: 0 });
 function openXwRecall() { const list = xwDue().slice(0, 10).map(w => w.a); if (!list.length) return; S.xr = { list, i: 0, ok: 0, shown: false, last: null, hint: false }; xrRender(); }
 function xrRender() {
   const r = S.xr, w = r && xwReview().concat(r.gone || []).find(x => x.a === r.list[r.i]); if (!w) return closeSheet();
-  const next = r.shown && r.last ? t('xrAgain', fmtDate(dayKey(new Date(w.due)), { day: 'numeric', month: 'short', year: w.due - Date.now() > 200 * 864e5 ? 'numeric' : undefined })) : '';
+  const next = r.shown && r.last && S.set.lang === 'en' ? t('xrAgain', fmtDate(dayKey(new Date(w.due)), { day: 'numeric', month: 'short', year: w.due - Date.now() > 200 * 864e5 ? 'numeric' : undefined })) : '';
   openSheet(`${sheetHead(t('xrTitle'))}<span class="eyebrow">${r.i + 1} / ${r.list.length}</span>
     <div style="font-size:18px;font-weight:700">${esc(w.q)}</div>
     <span class="small muted mono">${esc(t('xrLen', w.a.length))}${r.hint ? ' · ' + esc(w.a[0]) + ' …' : ''}</span>
     ${r.shown ? `<div class="card flat" style="gap:6px"><div class="row spread"><b class="mono" style="font-size:22px;letter-spacing:.08em">${esc(w.a)}</b><span style="color:${r.last ? 'var(--calm)' : 'var(--rec)'};font-weight:700">${r.last ? '✓' : '✗'}</span></div>${w.info ? `<p class="small" style="margin:0">${esc(w.info)}</p>` : ''}${next ? `<span class="small muted">${esc(next)}</span>` : ''}</div>
-      <button class="btn primary" data-act="xr-next" id="xrNext">${esc(t('xrNext'))}</button>`
+      ${r.last && S.set.lang !== 'en' ? ABSTAND.knoepfe({ attr: g => `data-act="xr-next" data-v="${g}"`, wann: g => { const s = JSON.parse(r.snap); return g === 1 ? 'bald' : ABSTAND.text(ABSTAND.vorschau(s, g, xrOpt(s))); }, erst: 'Geraten', id: 'xrNext' }) : `<button class="btn primary" data-act="xr-next" id="xrNext">${esc(t('xrNext'))}</button>`}`
     : `<input class="input mono" id="xrIn" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${esc(t('xrPh'))}">
       <div class="row wrap"><button class="btn primary" data-act="xr-check">${esc(t('xwCheck'))}</button><button class="btn ghost sm" data-act="xr-hint" ${r.hint ? 'disabled' : ''}>${esc(t('xrHint'))}</button><button class="btn ghost sm" data-act="xr-show">${esc(t('xrShow'))}</button></div>`}`);
   setTimeout(() => { const el = $('#xrIn') || $('#xrNext'); if (el) el.focus(); }, 50);
 }
+const xrOpt = w => ({ alt: w.S || !(w.box >= 1) ? 0 : XR_INT[Math.min(w.box, XR_INT.length - 1)], faellig: w.due, frueher: 1 });
+function xrSetze(w, g) { const iv = ABSTAND.note(w, g, xrOpt(w)); w.box = g > 1 ? (w.box || 0) + 1 : 0; w.due = g > 1 ? ABSTAND.termin(iv) : Date.now() + 10 * 60e3; }
+/* Note nach richtiger Antwort, dieselben Knöpfe wie bei StB */
+function xrNote(g) { const r = S.xr; if (!r || !r.shown || !r.last) return; if (g !== 3) { const list = xwReview(), w = list.find(x => x.a === r.list[r.i]); if (w) { xrSetze(ABSTAND.zurueck(w, r.snap), g); LS.set('echo-xw-review', list); abSchedule(); } } }
 function xrGrade(ok) {
   const r = S.xr, list = xwReview(), w = list.find(x => x.a === r.list[r.i]); if (!w || r.shown) return;
-  if (ok) { w.box = (w.box || 0) + 1; r.ok++; const rx = xwRx(); rx.n++; LS.set('echo-xw-rx', rx); } else w.box = 0;
-  { const iv = ABSTAND.note(w, ok ? 3 : 1, { alt: w.S || w.box < 2 ? 0 : XR_INT[Math.min(w.box - 1, XR_INT.length - 1)], faellig: w.due }); w.due = Date.now() + (ok ? iv * 864e5 : 10 * 60e3); }
+  r.snap = JSON.stringify(w); if (ok) { r.ok++; const rx = xwRx(); rx.n++; LS.set('echo-xw-rx', rx); }
+  xrSetze(w, ok ? 3 : 1);
   LS.set('echo-xw-review', list);
   abSchedule(); r.shown = true; r.last = ok; xrRender();
 }
@@ -3395,7 +3399,7 @@ document.addEventListener('click', async e => {
     case 'xr-check': { const el = $('#xrIn'), w = S.xr && S.xr.list[S.xr.i]; if (!el || !w) break; const v = xwNorm(el.value); if (!v) break; xrGrade(v === w); break; }
     case 'xr-hint': if (S.xr) { S.xr.hint = true; const v = ($('#xrIn') || {}).value || ''; xrRender(); const el = $('#xrIn'); if (el) el.value = v; } break;
     case 'xr-show': xrGrade(false); break;
-    case 'xr-next': { const r = S.xr; if (!r) break; r.i++; r.shown = false; r.last = null; r.hint = false; if (r.i >= r.list.length) { closeSheet(); toast(t('xrDone', r.ok, r.list.length), 'ok'); S.xr = null; afterChange(); } else xrRender(); break; }
+    case 'xr-next': { const r = S.xr; if (!r) break; if (v) xrNote(+v); r.i++; r.shown = false; r.last = null; r.hint = false; if (r.i >= r.list.length) { closeSheet(); toast(t('xrDone', r.ok, r.list.length), 'ok'); S.xr = null; afterChange(); } else xrRender(); break; }
     case 'xw-mix': { const { cat, lang } = xwPickTarget(), pz = xwMakeMix(cat, lang, (xwRecommend() || {}).level); if (pz) { toast(t('xwMixMade'), 'ok'); xwOpen(pz.id); } else toast(t('xwMixNone'), 'err'); break; }
     case 'xw-ai': { if (S.xwBusy) break; const { cat, lang } = xwPickTarget(); S.xwBusy = true; render();
       try { const pz = await xwMakeAI(cat, lang); S.xwBusy = false; toast(t('xwMixMade'), 'ok'); xwOpen(pz.id); } catch (e) { S.xwBusy = false; toast(t('xwAIErr') + ': ' + (e.message || e), 'err'); render(); } break; }

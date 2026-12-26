@@ -184,5 +184,5 @@
     /* auf den Modulseiten: löschen, dann sagt die Seite selbst, wie es weitergeht (RUNDEN.weiter) */
     const d = ev.target.closest && ev.target.closest('[data-kdel]'), A = window.RUNDEN;
     if (d && A && weg({ m: A.key, id: d.dataset.kdel, q: d.dataset.kq })) A.weiter(d.dataset.kdel); });
-  window.KARTE = { q, a, btn, open, notizBox, weg, papierkorb, geloescht: () => map().x.length };
+  window.KARTE = { teil: TEIL, q, a, btn, open, notizBox, weg, papierkorb, geloescht: () => map().x.length };
 })();

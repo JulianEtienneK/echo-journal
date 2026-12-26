@@ -48,13 +48,15 @@ function skQuizStart() {
   SK.mode = 'quiz'; SK.seq = shuffle([...new Set(pick)]).slice(0, 8).map(skQuestion); SK.i = 0; SK.ans = null; SK.ok = 0; SK.xp = 0; SK.wrong = [];
   view = 'skandale'; render();
 }
+const skOpt = st => Object.assign(ABSTAND.alt(st, SK_IV), { frueher: 1 });
+function skSetze(st, g) { const iv = ABSTAND.note(st, g, skOpt(st)); if (g > 1) { st.n++; st.b = ABSTAND.stufe(st.S) + 1; st.d = ABSTAND.termin(iv); } else { st.w++; st.b = 0; st.d = Date.now() + 10 * 60e3; } }
+function skNote(g) { const q = SK.seq[SK.i]; if (SK.ans == null || !q.ok) return; if (g !== 3) { skSetze(ABSTAND.zurueck(skData().c[q.id], q.snap), g); save(); } skNext(); }
 function skAnswer(i) {
   const q = SK.seq[SK.i]; if (SK.ans != null) return;
   SK.ans = q.o[i]; const ok = SK.ans === q.a, d = skData(), st = d.c[q.id] || (d.c[q.id] = { b: 0, d: 0, n: 0, w: 0 });
   if (q.qi != null) st.qi = q.qi + 1; // next time this case comes up, ask its next question
-  const iv = ABSTAND.note(st, ok ? 3 : 1, ABSTAND.alt(st, SK_IV));
-  if (ok) { st.n++; st.b = ABSTAND.stufe(st.S) + 1; st.d = Date.now() + iv * 864e5; SK.ok++; SK.xp += 8; }
-  else { st.w++; st.b = 0; st.d = Date.now() + 10 * 60e3; SK.wrong.push(q.id); }
+  q.snap = JSON.stringify(st); skSetze(st, ok ? 3 : 1);
+  if (ok) { SK.ok++; SK.xp += 8; } else SK.wrong.push(q.id);
   q.ok = ok; beep(ok); save(); render(); document.getElementById('sknext')?.focus();
 }
 function skNext() { SK.i++; SK.ans = null; if (SK.i >= SK.seq.length) gain('skandal', SK.xp + 2); render(); }
@@ -111,7 +113,7 @@ function viewSk() {
     return `${back}<div class="progress">${SK.seq.map((x, i) => `<i class="${i < SK.i ? (x.ok ? 'ok' : 'bad') : i === SK.i ? 'cur' : ''}"></i>`).join('')}</div>
       <span class="eyebrow">🕵️ Skandal-Akten · Quiz</span><div class="q">${esc(head)}</div>${body.length ? `<p class="small" style="margin:0;background:var(--surface-2);border-radius:12px;padding:10px 12px">${esc(body.join(' '))}</p>` : ''}
       <div class="opts" style="grid-template-columns:1fr">${q.o.map((o, i) => { const cls = SK.ans == null ? '' : o === q.a ? 'ok' : o === SK.ans ? 'bad' : ''; return `<button class="opt ${cls}" data-act="sk-ans" data-v="${i}" ${SK.ans == null ? '' : 'disabled'} style="font-weight:${o.length > 60 ? 500 : 700}"><span class="k">${i + 1}</span><span>${esc(o)}</span></button>`; }).join('')}</div>
-      ${SK.ans == null ? '' : `${skCard(c, false)}<button class="btn primary big" data-act="sk-next" id="sknext">Weiter</button>`}`;
+      ${SK.ans == null ? '' : `${skCard(c, false)}${q.ok ? ABSTAND.knoepfe({ attr: g => `data-act="sk-note" data-v="${g}"`, wann: g => { const st = JSON.parse(q.snap); return g === 1 ? 'bald' : ABSTAND.text(ABSTAND.vorschau(st, g, skOpt(st))); }, erst: 'Geraten', id: 'sknext' }) : '<button class="btn primary big" data-act="sk-next" id="sknext">Weiter</button>'}`}`;
   }
   if (SK.mode === 'det') {
     if (SK.i >= SK.list.length) return `${back}<section class="card" style="text-align:center;justify-items:center"><span class="eyebrow">Detektiv</span><div class="sum">${SK.list.filter(x => x.pts).length}/${SK.list.length}</div><p class="muted" style="margin:0">+${SK.xp + 2} XP · je weniger Hinweise, desto mehr Punkte</p></section>
@@ -148,6 +150,7 @@ function skAct(a, v) {
   else if (a === 'sk-quiz') skQuizStart();
   else if (a === 'sk-ans') skAnswer(+v);
   else if (a === 'sk-next') skNext();
+  else if (a === 'sk-note') skNote(+v);
   else if (a === 'sk-det') skDetStart();
   else if (a === 'sk-guess') skDetGuess(v);
   else if (a === 'sk-clue') { if (SK.k < 5) { SK.k++; render(); } }

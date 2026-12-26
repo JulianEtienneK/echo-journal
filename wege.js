@@ -10,6 +10,7 @@ const REWARD = { date: '2026-11-30', text: 'Pullover' };
 const W = Object.assign({ done: {}, answers: {}, anker: [], lapses: [], writes: [], rev: {} }, LS.get('echo-wege', {}));
 // spaced refreshers: a read lesson comes back after 2, 7, 21, 60 and 150 days as a short recall (idea from memory, then compare)
 const REV = [2, 7, 21, 60, 150];
+const revOpt = r => ({ alt: REV[Math.min(r.b, REV.length - 1)], faellig: r.due ? new Date(r.due + 'T12:00').getTime() : 0, frueher: 1 });
 function lessonById(id) { const m = String(id).match(/^(budd|stoa)(\d+)$/); return m && WEGE[m[1]][+m[2]] ? { p: m[1], i: +m[2], l: WEGE[m[1]][+m[2]] } : null; }
 for (const id of Object.keys(W.done)) if (!W.rev[id]) W.rev[id] = { b: 0, due: addDays(1) };
 const revDue = () => Object.entries(W.rev).filter(([id, r]) => r.due <= today() && lessonById(id)).map(([id]) => id);
@@ -60,7 +61,7 @@ function viewRecall(id, shown) {
   return `${topBar(1)}<div class="stack"><span class="eyebrow">Auffrischen · ${PATHS[x.p][1]} · Lektion ${x.i + 1}</span><h1>${l[0]} ${esc(l[1])}</h1></div>
   <section class="card"><h3>Was war die Kernidee? Und hast du die Übung seitdem einmal genutzt?</h3><span class="small muted">Erst aus dem Kopf, ein Satz reicht. Sich erinnern festigt mehr als Nachlesen.</span>
   <textarea class="input" id="rec" rows="3" placeholder="Die Idee war …">${esc((A.rec || {})[id] || '')}</textarea>
-  ${shown ? `<p style="line-height:1.55">${esc(l[2])}</p><p class="small"><b>Übung:</b> ${esc(l[3])}</p><div class="row" style="gap:8px"><button class="btn grow" data-act="rev" data-v="${id}:0">Kaum noch gewusst</button><button class="btn primary grow" data-act="rev" data-v="${id}:1">Wusste ich</button></div>`
+  ${shown ? `<p style="line-height:1.55">${esc(l[2])}</p><p class="small"><b>Übung:</b> ${esc(l[3])}</p>${ABSTAND.knoepfe({ attr: g => `data-act="rev" data-v="${id}:${g}"`, wann: g => { const r = W.rev[id] || { b: 0 }; return ABSTAND.text(g === 1 ? REV[0] : ABSTAND.vorschau(r, g, revOpt(r))); } })}`
     : `<button class="btn primary" data-act="rev-show" data-v="${id}">Vergleichen</button>`}</section>`;
 }
 
@@ -197,7 +198,7 @@ app.addEventListener('click', e => {
       app.innerHTML = viewTimer(10, 'Noch 10 Minuten', 'Wenn es klingelt: Laptop zu, aufstehen, Wasser.'); history.replaceState(null, '', '#timer');
       runTimer(10, () => { const m = document.getElementById('tmsg'); if (m) m.textContent = 'Zeit um. Laptop zu, aufstehen, ein Glas Wasser. Der Tag geht normal weiter.'; }); break; }
     case 'rev-show': A.rec = Object.assign(A.rec || {}, { [v]: document.getElementById('rec').value }); go('r-' + v + '-show'); break;
-    case 'rev': { const [id, ok] = v.split(':'), r = W.rev[id] || (W.rev[id] = { b: 0 }); const iv = ABSTAND.note(r, +ok ? 3 : 1, { alt: REV[Math.min(r.b, REV.length - 1)], faellig: r.due ? new Date(r.due + 'T12:00').getTime() : 0 }); if (+ok) { r.b++; r.due = addDays(iv); } else { r.b = 0; r.due = addDays(REV[0]); } save(); gainXP('wege-rev', 10); toast('+10 XP'); go(''); break; }
+    case 'rev': { const [id, g0] = v.split(':'), g = +g0, r = W.rev[id] || (W.rev[id] = { b: 0 }); const iv = ABSTAND.note(r, g, revOpt(r)); if (g > 1) { r.b++; r.due = addDays(iv); } else { r.b = 0; r.due = addDays(REV[0]); } save(); gainXP('wege-rev', 10); toast('+10 XP'); go(''); break; }
     case 'lesson': if (!W.done[v]) { W.done[v] = today(); W.rev[v] = { b: 0, due: addDays(REV[0]) }; save(); /* 15.12.2026: no Eule morning cards from Wege/Wertearbeit lessons (Julian: one too many) */ gainXP('wege-lesson', XP.lesson); toast('+' + XP.lesson + ' XP'); } render(); break;
     case 'answer': { const t = document.getElementById('ans').value.trim(); if (!t) return; const first = !W.answers[v]; W.answers[v] = t; save(); if (first) gainXP('wege-answer', XP.answer); toast(first ? '+' + XP.answer + ' XP · gespeichert' : 'Gespeichert'); render(); break; }
   }

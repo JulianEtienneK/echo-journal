@@ -374,12 +374,20 @@ function grade(ok) {
   saveM(); beep(ok);
 }
 // after a right answer: "zu leicht" (show it much less often) or "geraten" (it wasn't really known)
-function regrade(kind) {
+function regrade(kind) { // seit 26.12.2026 nur noch 'guess', siehe noteMC
   const cur = R.seq[R.i]; if (!cur || !cur.ok || !cur.snap || cur.re) return;
   const s = M.c[cur.it.id]; Object.keys(s).forEach(k => delete s[k]); Object.assign(s, JSON.parse(cur.snap));
-  if (kind === 'easy') { review(s, 4, 1); s.S = Math.max(s.S * 2, 60); s.d = Date.now() + ivlDays(s.S) * DAY; s.b = lvl(s.S); }
-  else { review(s, 1, 1); if (!R.retry.has(cur.it.id)) { R.retry.add(cur.it.id); R.seq.push({ it: cur.it, q: null, ok: null, again: true }); } }
+  { review(s, 1, 1); if (!R.retry.has(cur.it.id)) { R.retry.add(cur.it.id); R.seq.push({ it: cur.it, q: null, ok: null, again: true }); } }
   cur.re = kind; saveM(); render();
+}
+/* 26.12.2026: nach einer richtigen Antwort dieselben Knöpfe wie bei StB; hervorgehoben ist, was aus Tempo und Antwort folgt */
+const wGew = (g, w) => g === 4 ? 1 : w;
+function medWann(snap, g, w) { const s = JSON.parse(snap); review(s, g, wGew(g, w)); return ABSTAND.text(ivlDays(s.S)); }
+function noteMC(g) {
+  const cur = R && R.seq[R.i]; if (!cur || R.ans == null || !cur.ok || cur.re || cur.again) return;
+  if (g === 1) regrade('guess');
+  else if (g !== cur.G) { review(ABSTAND.zurueck(M.c[cur.it.id], cur.snap), g, wGew(g, cur.w)); cur.G = g; saveM(); }
+  nextCard();
 }
 /* 23.12.2026, Julian: Basics sollen nicht drei Tage hintereinander kommen. Vor dem Antworten
    „Kann ich schon" — die Karte gilt als sicher und ist für rund zwei Monate aus dem Verkehr. */
@@ -681,11 +689,11 @@ function viewRound() {
   }
   if (q.path) stage = `<div class="pathbox">${pathDiagram(q.path.p, 'd', q.path)}</div>`;
   const opts = q.type === 'mc' ? `<div class="opts ${q.long ? 'long' : ''}">${q.opts.map((o, i) => { const cls = !answered ? '' : o.ok ? 'ok' : i === R.ans ? 'bad' : ''; return `<button class="opt ${cls}" data-act="ans" data-v="${i}" ${answered ? 'disabled' : ''}><span class="k">${i + 1}</span><span>${esc(o.label)}</span></button>`; }).join('')}</div>` : '';
-  const ok = answered && cur.ok;
+  const ok = answered && cur.ok, waehlen = ok && !cur.re && !cur.again && !cur.skip;
   return `${topbar('home')}${prog}<span class="eyebrow">${esc(q.eyebrow || '')}${cur.again ? ' · nochmal' : isLeech(M.c[cur.it.id]) ? ' · Knacknuss' : ''}</span><div class="q">${esc(q.prompt)}</div>
     ${q.sub ? `<div class="qsub">${esc(q.sub)}</div>` : ''}${stage}${opts}
     ${!answered && !cur.again ? `<button class="skipb" data-act="skipeasy">Kann ich schon · seltener fragen</button>` : ''}
-    ${answered ? `<div class="fb ${ok ? 'ok' : 'bad'}"><b>${cur.skip ? '↷ Übersprungen' : ok ? '✓ Richtig' : '✗ Nicht ganz'}</b><span class="small">${cur.skip ? '' : '+' + (ok ? 5 : 1) + ' XP · '}${backIn(cur)}</span>${ok && !cur.re && !cur.again && !cur.skip ? `<span class="regrade"><button class="chip" data-act="regrade" data-v="easy">Zu leicht</button><button class="chip" data-act="regrade" data-v="guess">Geraten</button></span>` : ''}</div>${itemInfo(cur.it)}${merkBox(cur.it)}${window.KARTE ? KARTE.notizBox('med:' + cur.it.id) + KARTE.btn({ del: cur.it.id, nid: 'med:' + cur.it.id, q: [q.eyebrow, q.prompt, q.sub].filter(Boolean).join(' · '), a: q.opts ? (q.opts.find(o => o.ok) || {}).label : q.prompt, ctx: 'Medizin-Atlas' }) : ''}<button class="btn primary big" data-act="next" id="qnext">Weiter</button>` : ''}`;
+    ${answered ? `<div class="fb ${ok ? 'ok' : 'bad'}"><b>${cur.skip ? '↷ Übersprungen' : ok ? '✓ Richtig' : '✗ Nicht ganz'}</b><span class="small">${cur.skip ? '' : '+' + (ok ? 5 : 1) + ' XP'}${waehlen ? '' : (cur.skip ? '' : ' · ') + backIn(cur)}</span></div>${itemInfo(cur.it)}${merkBox(cur.it)}${window.KARTE ? KARTE.notizBox('med:' + cur.it.id) + KARTE.btn({ del: cur.it.id, nid: 'med:' + cur.it.id, q: [q.eyebrow, q.prompt, q.sub].filter(Boolean).join(' · '), a: q.opts ? (q.opts.find(o => o.ok) || {}).label : q.prompt, ctx: 'Medizin-Atlas' }) : ''}${waehlen ? ABSTAND.knoepfe({ attr: g => `data-act="mcnote" data-v="${g}"`, wann: g => g === 1 ? 'gleich' : medWann(cur.snap, g, cur.w), haupt: cur.G, erst: 'Geraten', id: 'qnext' }) : '<button class="btn primary big" data-act="next" id="qnext">Weiter</button>'}` : ''}`;
 }
 function viewDet() {
   if (DT.over) return `${topbar('home')}<section class="card" style="text-align:center;justify-items:center"><span class="eyebrow">Fall-Detektiv</span><div class="sum">${DT.pts} Punkte</div><p class="muted" style="margin:0">+${DT.pts * 2} XP · Bestwert ${M.det.best || 0}</p></section>
@@ -900,7 +908,7 @@ app.addEventListener('click', e => {
   else if (a === 'round-area') startRound({ area: v });
   else if (a === 'round-organ') startRound({ organ: v });
   else if (a === 'round-leech') startRound({ leech: true });
-  else if (a === 'regrade') regrade(v);
+  else if (a === 'mcnote') noteMC(+v);
   else if (a === 'skipeasy') skipEasy();
   else if (a === 'tempo') { const n = TEMPO[(TEMPO.indexOf(tempo()) + 1) % TEMPO.length]; setTempo(n.k); toast(n.l + ': ' + Math.round(n.r * 100) + ' % behalten, ' + n.n + ' neue Karten am Tag · Termine neu verteilt'); render(); }
   else if (a === 'round-path') startRound({ path: true });
@@ -964,5 +972,6 @@ window.RUNDEN = {
     }
     return out;
   },
-  note(id, g) { review(memInit(st(id)), g, .6); saveM(); },
+  wann: (id, g) => g === 1 ? 'morgen' : medWann(JSON.stringify(M.c[id]), g, .6),
+  note(id, g) { const s = memInit(st(id)); review(s, g, wGew(g, .6)); if (g === 1) s.d = ABSTAND.termin(1); saveM(); },
 };

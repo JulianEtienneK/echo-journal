@@ -30,12 +30,22 @@
   };
   X.fallZahl = art => { const p = FALL.filter(i => i.ref.a === art); return { n: p.length, known: p.filter(i => known(i.id)).length }; };
 
+  /* 26.12.2026: Note des ganzen Falls. Fehlt etwas, gilt die bisherige Regel; sonst zählt die unsicherste selbst bewertete Antwort. */
+  function fallNote(ps) {
+    const f = ps.filter(p => !p.ok).length; if (f) return f * 2 <= ps.length && ps[0].ok ? 2 : 1;
+    const g = ps.filter(p => p.g).map(p => p.g); return g.length ? Math.min(...g) : 3;
+  }
+  /* Vorschau je Knopf: noch offene Fragen gelten als gewusst */
+  function wann(cur, p, g) {
+    if (cur.nur) return ''; const ps = cur.q.parts.map(x => x === p ? { ok: g > 1, g } : x.ok == null ? { ok: true } : x), G = fallNote(ps);
+    if (G === 1) return 'nochmal'; return medWann(JSON.stringify(memInit(Object.assign({ b: 0, d: 0, n: 0, w: 0 }, M.c[cur.it.id]))), G, .8);
+  }
   function fertig(cur) {
     const q = cur.q, ps = q.parts, falsch = ps.map((p, i) => p.ok ? -1 : i).filter(i => i >= 0), it = cur.it, erst = !seen(it.id);
     R.xp += ps.filter(p => p.ok).length * 2 + 1; R.ans = -2;
     if (cur.nur) { cur.ok = !falsch.length; if (cur.ok) R.ok++; saveM(); beep(cur.ok); return; }
-    const s = memInit(st(it.id)), G = !falsch.length ? 3 : falsch.length * 2 <= ps.length && ps[0].ok ? 2 : 1;
-    cur.snap = JSON.stringify(s); cur.G = G; cur.ok = G > 1; review(s, G, .8); if (cur.ok) R.ok++;
+    const s = memInit(st(it.id)), G = fallNote(ps);
+    cur.snap = JSON.stringify(s); cur.G = G; cur.ok = G > 1; review(s, G, wGew(G, .8)); if (cur.ok) R.ok++;
     if (erst) { const d = today(); M.kNeu = M.kNeu && M.kNeu.day === d ? M.kNeu : { day: d, n: 0 }; M.kNeu.n++; }
     if (falsch.length) R.seq.push({ it, q: null, ok: null, again: true, nur: falsch });
     if (window.EULE) for (const i of falsch.length ? falsch : erst || s.S < 45 ? [0] : []) { const p = ps[i]; EULE.push({ src: 'med', q: (i ? it.ref.n + ' · ' : it.ref.v + ' ') + p.q, a: txt(p), ref: it.id, opts: p.opts ? p.opts.map(o => o.label) : undefined }); }
@@ -60,7 +70,7 @@
     }
     let mitte = '';
     if (p.k === 'mc') mitte = `<div class="opts long">${p.opts.map((o, i) => `<button class="opt ${p.pick == null ? '' : o.ok ? 'ok' : i === p.pick ? 'bad' : ''}" data-act="fall-mc" data-v="${i}" ${p.pick == null ? '' : 'disabled'}><span class="k">${i + 1}</span><span>${esc(o.label)}</span></button>`).join('')}</div>`;
-    else if (p.k === 'karte') mitte = p.show ? `<div class="qsub"><b>${esc(window.KARTE ? KARTE.a(p.q, p.a) : p.a)}</b></div>${window.KARTE ? KARTE.btn({ q: p.q, a: p.a, ctx: k.n, shown: true, nurA: 1 }) : ''}${p.ok == null ? '<div class="row" style="gap:8px"><button class="btn grow" data-act="fall-note" data-v="0">Nicht gewusst</button><button class="btn primary grow" data-act="fall-note" data-v="1">Gewusst</button></div>' : ''}` : '<span class="small muted">Erst selbst antworten, laut oder im Kopf.</span><button class="btn primary big" data-act="fall-zeig">Antwort zeigen</button>';
+    else if (p.k === 'karte') mitte = p.show ? `<div class="qsub"><b>${esc(window.KARTE ? KARTE.a(p.q, p.a) : p.a)}</b></div>${window.KARTE ? KARTE.btn({ q: p.q, a: p.a, ctx: k.n, shown: true, nurA: 1 }) : ''}${p.ok == null ? ABSTAND.knoepfe({ attr: g => `data-act="fall-note" data-v="${g}"`, wann: g => wann(cur, p, g) }) + (cur.nur ? '' : '<span class="small muted">Der Termin gilt für den ganzen Fall, die unsicherste Antwort entscheidet.</span>') : ''}` : '<span class="small muted">Erst selbst antworten, laut oder im Kopf.</span><button class="btn primary big" data-act="fall-zeig">Antwort zeigen</button>';
     else mitte = p.ok != null ? los(p) : `<div class="opts long">${p.mix.map(j => { const n = q.ord.indexOf(j); return `<button class="opt ${n >= 0 ? 'gew' : ''}" data-act="fall-ord" data-v="${j}"><span class="k">${n >= 0 ? n + 1 : '·'}</span><span>${esc(p.steps[j])}</span></button>`; }).join('')}</div><span class="small muted">Tippe die Schritte der Reihe nach an. Nochmal tippen nimmt zurück.</span>${q.ord.length === p.steps.length ? '<button class="btn primary big" data-act="fall-pruef">Prüfen</button>' : ''}`;
     const durch = p.ok != null;
     return `${kopf}<div class="qsub kfall">${esc(k.v)}${benannt ? `<br><b>→ ${esc(k.n)}</b>` : ''}</div>${bild(k)}
@@ -72,7 +82,7 @@
   const teil = () => { const c = jetzt(); return c && c.q.parts[c.q.i]; };
   X.acts['fall-mc'] = v => { const p = teil(); if (!p || p.pick != null) return; p.pick = +v; p.ok = p.opts[+v].ok; beep(p.ok); render(); };
   X.acts['fall-zeig'] = () => { const p = teil(); if (p) { p.show = true; render(); } };
-  X.acts['fall-note'] = v => { const p = teil(); if (p && p.ok == null) { p.ok = +v === 1; X.acts['fall-weiter'](); } };
+  X.acts['fall-note'] = v => { const p = teil(); if (p && p.ok == null) { p.g = +v; p.ok = p.g > 1; X.acts['fall-weiter'](); } };
   X.acts['fall-ord'] = v => { const c = jetzt(); if (!c) return; const j = +v, n = c.q.ord.indexOf(j); if (n >= 0) c.q.ord.splice(n); else c.q.ord.push(j); render(); };
   X.acts['fall-pruef'] = () => { const c = jetzt(), p = teil(); if (!p) return; p.ok = c.q.ord.every((x, i) => x === i); beep(p.ok); render(); };
   X.acts['fall-weiter'] = () => { const c = jetzt(); if (!c) return; if (c.q.i + 1 < c.q.parts.length) { c.q.i++; c.q.ord = []; } else fertig(c); render(); scrollTo(0, 0); };
