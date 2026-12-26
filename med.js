@@ -104,7 +104,7 @@ function setTempo(k) { M.tempo = k; for (const id in M.c) { const c = M.c[id]; i
 const isLeech = s => !!s && (s.lp || 0) >= LEECH && (s.S || 0) < 7;
 function review(s, G, w = 1, now = Date.now()) {
   memInit(s);
-  const t = s.S == null ? null : Math.max(0, now - (s.L || now)) / DAY;
+  const t = s.S == null ? null : ABSTAND.vergangen(s.L || now, now); // Nacht dazwischen = neuer Tag, siehe abstand.js
   if (t == null) { // first answer ever
     s.D = clampD(FW[4] - (G - 3) * FW[5]);
     s.S = G === 1 ? FW[0] : FW[G - 1] * (0.5 + 0.5 * w);
@@ -119,7 +119,7 @@ function review(s, G, w = 1, now = Date.now()) {
   }
   s.S = Math.max(0.1, Math.min(s.S, 36500));
   if (G === 1) { s.w++; s.d = now; }
-  else { s.n++; const I = ivlDays(s.S), fz = I >= 4 ? 1 + (Math.random() - .5) * .1 : 1; s.d = now + Math.round(I * fz) * DAY; }
+  else { s.n++; const I = ivlDays(s.S), fz = I >= 4 ? 1 + (Math.random() - .5) * .1 : 1; s.d = ABSTAND.termin(Math.round(I * fz), now); }
   s.L = now; s.t = now; s.b = lvl(s.S);
   return s;
 }

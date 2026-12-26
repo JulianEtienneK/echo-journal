@@ -15,12 +15,18 @@
     if (c.S || !(o.alt > 0)) return;
     c.S = o.alt; c.D = cd(W[4] + Math.min(3, (o.fehler || 0) * .7)); c.L = Math.min(o.jetzt, (o.faellig || o.jetzt) - o.alt * DAY);
   }
+  /* 26.12.2026: Es zählt, ob eine Nacht dazwischen lag, nicht ob 12 Stunden um sind (so rechnet auch FSRS in Anki, dort Tageswechsel
+     4 Uhr, hier 3 Uhr). Vorher brachte eine Abendkarte in der Runde um 3 Uhr morgens keinen Zuwachs. */
+  const lerntag = ms => { const d = new Date(ms - 3 * 36e5); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY); };
+  const vergangen = (L, jetzt) => { const n = lerntag(jetzt) - lerntag(L); return n < 1 ? 0 : Math.max(1, (jetzt - L) / DAY); };
+  /* Termin in n Tagen, ab Tagesbeginn: sonst wäre eine abends gelernte Karte erst am Abend wieder fällig */
+  const termin = (n, jetzt = Date.now()) => { const d = new Date(jetzt - 3 * 36e5); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + n); return d.getTime(); };
   /* Antwort verbuchen; gibt die Tage bis zur nächsten Abfrage zurück. o = { alt, faellig (ms), fehler, frueher (teilweise → halber Abstand) } */
   function note(c, g, o) {
     o = Object.assign({ jetzt: Date.now() }, o); uebernehmen(c, o);
     if (!c.S) { c.D = cd(W[4] - (g - 3) * W[5]); c.S = W[g - 1]; }
     else {
-      const t = Math.max(0, o.jetzt - (c.L || o.jetzt)) / DAY, S = c.S, D = c.D;
+      const t = vergangen(c.L || o.jetzt, o.jetzt), S = c.S, D = c.D;
       if (t < .5) { if (g === 1) c.S = Math.min(S, W[0] * 2); c.D = cd(D - W[6] * (g - 3) * .3); } // am selben Tag: kein Zuwachs
       else {
         const R = erinnert(t, S);
@@ -45,5 +51,5 @@
   /* 26.12.2026: Die Tagesrunde (runde.js) öffnet Modulseiten unsichtbar im Rahmen, um deren Karten zu lesen und zu bewerten.
      Dort laufen dann weder Eule noch Zeitzählung oder Nutzungshaken. */
   try { window.IN_RUNDE = !!(window.frameElement && window.frameElement.dataset.runde); } catch { window.IN_RUNDE = false; }
-  window.ABSTAND = { erinnert, note, vorschau, text, stufe, tage, alt, LEITER, MAX };
+  window.ABSTAND = { erinnert, vergangen, termin, note, vorschau, text, stufe, tage, alt, LEITER, MAX };
 })();

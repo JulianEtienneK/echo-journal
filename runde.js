@@ -78,6 +78,7 @@
       const to = setTimeout(da, 20000); f.onload = da; f.src = m.url; halter.appendChild(f);
     };
 
+    const wann = (k, g) => { let D = 5.2; try { D = k.api.karte(k.id).D || D; } catch { /* Seite schon weg */ } return ABSTAND.text(ABSTAND.vorschau(k.S > 0 && k.L ? { S: k.S, D, L: k.L } : {}, g, { frueher: 1 })); };
     const wert = k => { const S = k.S > 0 ? k.S : 1, R = k.L ? ABSTAND.erinnert(Math.max(0, Date.now() - k.L) / 864e5, S) : 0.8; return (1 - R) + (k.ex ? 0.25 : 0) - 0.06 * (L.zahl[k.m.id] || 0); };
     function waehle() {
       const w = L.wieder.findIndex(x => L.n >= x.ab); if (w >= 0) return Object.assign({}, L.wieder.splice(w, 1)[0].k, { nochmal: true });
@@ -103,7 +104,7 @@
         <h2 style="font-size:19px;line-height:1.35">${fm(q)}</h2>
         ${k.ord ? (L.wahl == null ? `<div style="display:grid;gap:8px">${k.ord.map((x, j) => `<button class="eu-btn" style="text-align:left" data-w="${j}">${fm(x)}</button>`).join('')}</div>`
           : `<div class="eu-a">${L.wahl === k.a ? '✓ Richtig: ' : '✗ Du hattest: ' + fm(L.wahl) + '<br>Richtig: '}${fm(a)}</div><button class="eu-btn p" data-g="${L.wahl === k.a ? 3 : 1}">Weiter</button>`)
-        : L.zeig ? `<div class="eu-a">${fm(a)}</div><div class="eu-row"><button class="eu-btn" data-g="1">Nicht gewusst</button><button class="eu-btn" data-g="2">Mit Mühe</button><button class="eu-btn p" data-g="3">Gewusst</button><button class="eu-btn" data-g="4">Leicht</button></div>`
+        : L.zeig ? `<div class="eu-a">${fm(a)}</div><div class="eu-row">${[['Nicht gewusst', 1], ['Mit Mühe', 2], ['Gewusst', 3], ['Leicht', 4]].map(([t, g]) => `<button class="eu-btn${g === 3 ? ' p' : ''}" data-g="${g}">${t}${k.nochmal ? '' : `<small style="display:block;font-weight:500;font-size:12px;opacity:.8">${wann(k, g)}</small>`}</button>`).join('')}</div>`
         : '<button class="eu-btn p" data-r="zeig">Aufdecken</button>'}
         ${KT ? KT.btn({ q, q0: k.q, a: k.a, ctx: k.ctx || k.m.name, opts: k.opts ? k.opts.join(' | ') : '', shown: auf }) : ''}${KT ? '<button class="kt-btn" data-r="weg">🗑 Karte löschen</button>' : ''}`;
       box.scrollTop = 0; box.querySelector('[data-r=aus]').onclick = zu;

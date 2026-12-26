@@ -42,16 +42,18 @@ function dueCards(){const now=Date.now();return allCards().filter(c=>(c.own||S.o
 function newCards(){const fresh=c=>!S.srs[c.id],L=ALLCARDS.filter(c=>c.lvl===S.cur&&fresh(c)),f=c=>S.focus.includes(c.lvl+":"+c.deck);return ownCards().filter(fresh).concat(L.filter(f),L.filter(c=>!f(c)))}
 const learned=c=>!!S.srs[c.id]&&S.srs[c.id].iv>=1;
 const logDay=()=>S.log[today()]=S.log[today()]||{x:0,c:0};
+const srsOpt=r=>({alt:r.iv,faellig:r.due,fehler:Math.max(0,(2.5-r.ef)/.2),frueher:1});
+const wann=(c,g)=>ABSTAND.text(ABSTAND.vorschau(S.srs[c.id]||{},g,srsOpt(S.srs[c.id]||{iv:0,ef:2.5,due:0})));
 function grade(c,g){const isNew=!S.srs[c.id];const r=S.srs[c.id]||{iv:0,ef:2.5,due:0};if(r.x)return;
- // 25.12.2026: Abstände aus ../abstand.js (FSRS); iv und ef bleiben für Anzeigen und den Übertragungscode
- const d=ABSTAND.note(r,g===0?1:g===2?3:2,{alt:r.iv,faellig:r.due,fehler:Math.max(0,(2.5-r.ef)/.2)});
- if(g===0){r.iv=0;r.ef=Math.max(1.3,r.ef-.2);r.due=Date.now()+60e3}
- else{r.iv=isNew?Math.min(d,g===2?4:2):d;if(g===2)r.ef=Math.min(3,r.ef+.05);r.due=Date.now()+r.iv*864e5}
+ // g wie überall in Echo: 1 nochmal · 2 schwer · 3 gewusst · 4 leicht. Abstände aus ../abstand.js (FSRS, bis 100 Jahre); iv und ef bleiben für Anzeigen und den Übertragungscode
+ const d=ABSTAND.note(r,g,srsOpt(r));
+ if(g===1){r.iv=0;r.ef=Math.max(1.3,r.ef-.2);r.due=Date.now()+60e3}
+ else{r.iv=d;if(g>2)r.ef=Math.min(3,r.ef+.05);r.due=ABSTAND.termin(d)}
  if(isNew)S.newToday++;logDay().c++;S.srs[c.id]=r;save();
- if(window.EULE&&(g<2||r.S<45))EULE.push({src:"es",q:"Spanisch: "+c.de,a:c.es,ref:c.id})}
+ if(window.EULE&&(g<3||(g<4&&r.S<45)))EULE.push({src:"es",q:"Spanisch: "+c.de,a:c.es,ref:c.id})}
 // Schnittstelle für die Tagesrunde (../runde.js): junge Karten fremd → deutsch, ab einer Woche Abstand andersherum
 window.RUNDEN={key:KEY,karte:id=>S.srs[id],save:()=>save(),weiter:()=>{},due:()=>dueCards().map(c=>{const r=S.srs[c.id],w=r.iv>=7;return{id:c.id,q:w?"Spanisch: "+c.de:c.es,a:w?c.es:c.de,ctx:w?"":"Was heißt das?",S:r.S||r.iv||.5,L:r.L||r.due-(r.iv||0)*864e5}}),
- note(id,g,sec){const c=allCards().find(x=>x.id===id);if(!c)return;grade(c,g===1?0:g===2?1:2);addXp(g>1?3:1);
+ note(id,g,sec){const c=allCards().find(x=>x.id===id);if(!c)return;grade(c,g);addXp(g>1?3:1);
   try{const o=JSON.parse(localStorage.getItem("echo-es")||"{}")||{},d=today();o.sec=o.sec||{};o.sec[d]=(o.sec[d]||0)+Math.round(sec);o.updated=Date.now();localStorage.setItem("echo-es",JSON.stringify(o))}catch(e){}}};
 
 // Sprachausgabe
@@ -223,9 +225,9 @@ function review(list,ret=()=>go("home")){focus(ret);
   const kn=$("know");if(kn)kn.onclick=()=>{know(c);right++;i++;step()};
   $("show").onclick=()=>{const val=typ?$("ty").value:"",ok=typ&&variants(c.es).includes(norm(val.replace(/\//g," ")));
    $("bk").innerHTML=`<p class="ans rise" lang="${prod?"es":"de"}">${prod?tw(back):esc(back)}</p>`;if(prod){if(S.cfg.auto)say(c.es);$("bk").insertAdjacentHTML("beforeend",spk(c.es))}$("bk").insertAdjacentHTML("beforeend",micIc(c.es));
-   $("dk").innerHTML=(typ?`<div class="fb ${ok?"ok":"bad"}" style="margin:0 0 12px">${ok?"Richtig getippt":"Deine Antwort: "+esc(val||"leer")}</div>`:"")+`<div class="row3"><button class="g0" data-g="0">Nochmal<small>gleich</small></button><button class="g1" data-g="1">Schwer<small>bald</small></button><button class="g2" data-g="2">Gewusst<small>später</small></button></div>${window.KARTE?`<button class="link" id="kdel">🗑 Karte löschen</button>`:""}`;
+   $("dk").innerHTML=(typ?`<div class="fb ${ok?"ok":"bad"}" style="margin:0 0 12px">${ok?"Richtig getippt":"Deine Antwort: "+esc(val||"leer")}</div>`:"")+`<div class="row3 row4"><button class="g0" data-g="1">Nochmal<small>gleich</small></button><button class="g1" data-g="2">Schwer<small>${wann(c,2)}</small></button><button class="g2" data-g="3">Gewusst<small>${wann(c,3)}</small></button><button class="g3" data-g="4">Leicht<small>${wann(c,4)}</small></button></div>${window.KARTE?`<button class="link" id="kdel">🗑 Karte löschen</button>`:""}`;
    const kd=$("kdel");if(kd)kd.onclick=()=>{if(!S.srs[c.id])S.srs[c.id]={iv:0,ef:2.5,due:Date.now()};if(KARTE.weg({m:KEY,id:c.id,q:c.es+" · "+c.de})){q=q.filter((x,j)=>j<=i||x!==c);i++;step()}};
-   app.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{const g=+b.dataset.g;grade(c,g);if(g>0)right++;else q.push(c);i++;step()})};
+   app.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{const g=+b.dataset.g;grade(c,g);if(g>1)right++;else q.push(c);i++;step()})};
   if(typ)$("ty").onkeydown=e=>{if(e.key==="Enter")$("show").click()}};step()}
 addEventListener("keydown",e=>{if(!document.body.classList.contains("focus")||e.target.matches("input,textarea,button,summary"))return;const s=$("show");if(s&&(e.key===" "||e.key==="Enter")){e.preventDefault();s.click()}else if("123".includes(e.key)){const b=app.querySelector(`[data-g="${e.key-1}"]`);if(b)b.click()}});
 
@@ -417,7 +419,7 @@ const cleanAim=o=>o&&isDay(o.date)&&S.lvls.includes(o.lvl)?{title:txt(o.title,30
 const cleanFocus=L=>(Array.isArray(L)?L:[]).filter(x=>THEMES.some(t=>t.key===x));
 Object.defineProperty(S,"lvls",{value:LV.map(L=>L.lvl),enumerable:false});
 const THEMES=LV.flatMap(L=>L.decks.filter(d=>!/^(f\d|k[ABC]\d)/.test(d.id)).map(d=>({key:L.lvl+":"+d.id,lvl:L.lvl,name:d.name,cards:d.cards})));
-const know=c=>{if(!S.srs[c.id])S.newToday++;S.srs[c.id]={iv:14,ef:2.5,due:Date.now()+14*864e5};logDay().c++;save()};
+const know=c=>{if(!S.srs[c.id])S.newToday++;S.srs[c.id]={iv:14,ef:2.5,S:14,D:3.9,L:Date.now(),due:ABSTAND.termin(14)};logDay().c++;save()};
 const weekStart=()=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);return d},plus=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x},did=d=>{const l=S.log[ld(d)];return!!l&&(l.x>0||l.c>0)};
 const weekDone=()=>[0,1,2,3,4,5,6].filter(i=>did(plus(weekStart(),i))).length;
 const daysTo=d=>Math.round((new Date(d+"T12:00")-new Date(today()+"T12:00"))/864e5);
