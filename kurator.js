@@ -33,7 +33,7 @@
     if (page === 'spiele') { const m = ['skandale', 'stb', 'rechnen', 'quiz-ernmed', 'quiz-steuer'].find(p => h.startsWith(p)); return m ? 'spiele#' + m : null; }
     return F[page] ? page : null;
   }
-  const here = () => { const id = currentId(); if (id) track(id); };
+  const here = () => { if (window.IN_RUNDE) return; const id = currentId(); if (id) track(id); };
   here(); window.addEventListener('hashchange', here);
 
   /* ---------- rating + archive ---------- */

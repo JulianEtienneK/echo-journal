@@ -126,3 +126,9 @@ app.addEventListener('click', async ev => {
 addEventListener('karte', render);
 addEventListener('hashchange', route);
 route();
+
+/* Schnittstelle für die Tagesrunde (runde.js) */
+window.RUNDEN = {
+  due: () => due().map(([id, c]) => { const x = ABSTAND.alt(c, GAP); return { id, q: c.q, a: c.a, ctx: (BY[c.did] || {}).name || '', S: c.S || x.alt, L: c.L || (x.alt ? x.faellig - x.alt * 864e5 : 0) }; }),
+  note(id, g) { const c = S.cards[id], o = Object.assign(ABSTAND.alt(c, GAP), { frueher: 1 }); c.n = (c.n || 0) + 1; if (g === 1) c.lapses = (c.lapses || 0) + 1; c.due = addDays(ABSTAND.note(c, g, o)); c.b = g > 1 ? ABSTAND.stufe(c.S) : 0; save(); gainXP('wirkstoffe', g > 2 ? 3 : 1); },
+};

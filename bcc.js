@@ -213,10 +213,11 @@ function runNow() { if (!B.run || !unit(B.run.id)) startUnit(nextUnit().id); con
 /* gewusst: Abstand wächst · nicht gewusst: morgen wieder. Beim ersten Mal kommen nur Lücken in die Wiederholung. */
 /* 25.12.2026: nichts fällt mehr nach 40 Tagen heraus. Gewusste Einzelschritte kommen nicht extra wieder, aber von jedem Baustein
    bleibt die Aufgabe dauerhaft in der Wiederholung (abstand.js), dazu jede Lücke. */
-function wdSet(k, ok, neu) {
+function wdSet(k, ok, neu, g) {
   const w = B.wd[k]; if (ok && neu && !w && !k.endsWith(':x')) return;
-  const c = w || (B.wd[k] = {}), iv = ABSTAND.note(c, ok ? 3 : 1, { alt: c.iv, faellig: c.due ? new Date(c.due + 'T12:00').getTime() : 0 });
+  const c = w || (B.wd[k] = {}), iv = ABSTAND.note(c, g || (ok ? 3 : 1), { alt: c.iv, faellig: c.due ? new Date(c.due + 'T12:00').getTime() : 0 });
   c.iv = iv; c.due = addD(iv);
+  if (!neu && window.EULE && (!ok || c.S < 45)) { const x = wdAsk(k); if (x) EULE.push({ src: 'bcc', ctx: 'Biochemie · ' + x.u.t, q: x.q, a: x.a }); }
 }
 { let i = 0; for (const id of Object.keys(B.st)) if (unit(id) && unit(id).x && !B.wd[id + ':x']) B.wd[id + ':x'] = { iv: 4, due: addD(1 + (i++ >> 1)) }; }
 const jn = (act, i, v) => `<div class="row" style="gap:8px"><button class="btn sm grow${v === true ? ' primary' : ''}" data-act="${act}" data-i="${i}" data-v="1">✓ Hatte ich</button><button class="btn sm grow${v === false ? ' primary' : ''}" data-act="${act}" data-i="${i}" data-v="0">Fehlte mir</button></div>`;
@@ -354,3 +355,9 @@ app.addEventListener('click', e => {
   if (a === 'more') { const k = b.dataset.k; next(k); FIN = false; MODE = k; SHOW = false; PI = 0; HIT = {}; NOTE = ''; ANS = ''; render(); scrollTo(0, 0); return; }
 });
 render();
+
+/* Schnittstelle für die Tagesrunde (runde.js) */
+window.RUNDEN = {
+  due: () => wdDue().map(k => { const w = wdAsk(k), c = B.wd[k]; return { id: k, q: w.q, a: w.a, ctx: w.u.t, S: c.S || c.iv, L: c.L || (new Date(c.due + 'T12:00').getTime() - (c.iv || 1) * 864e5) }; }),
+  note(k, g) { wdSet(k, g > 1, false, g); save(); gainXP('bcc', g > 1 ? 3 : 1); },
+};

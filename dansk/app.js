@@ -47,7 +47,12 @@ function grade(c,g){const isNew=!S.srs[c.id];const r=S.srs[c.id]||{iv:0,ef:2.5,d
  const d=ABSTAND.note(r,g===0?1:g===2?3:2,{alt:r.iv,faellig:r.due,fehler:Math.max(0,(2.5-r.ef)/.2)});
  if(g===0){r.iv=0;r.ef=Math.max(1.3,r.ef-.2);r.due=Date.now()+60e3}
  else{r.iv=isNew?Math.min(d,g===2?4:2):d;if(g===2)r.ef=Math.min(3,r.ef+.05);r.due=Date.now()+r.iv*864e5}
- if(isNew)S.newToday++;logDay().c++;S.srs[c.id]=r;save()}
+ if(isNew)S.newToday++;logDay().c++;S.srs[c.id]=r;save();
+ if(window.EULE&&(g<2||r.S<45))EULE.push({src:"da",q:"Dänisch: "+c.de,a:c.da,ref:c.id})}
+// Schnittstelle für die Tagesrunde (../runde.js): junge Karten fremd → deutsch, ab einer Woche Abstand andersherum
+window.RUNDEN={due:()=>dueCards().map(c=>{const r=S.srs[c.id],w=r.iv>=7;return{id:c.id,q:w?"Dänisch: "+c.de:c.da,a:w?c.da:c.de,ctx:w?"":"Was heißt das?",S:r.S||r.iv||.5,L:r.L||r.due-(r.iv||0)*864e5}}),
+ note(id,g,sec){const c=allCards().find(x=>x.id===id);if(!c)return;grade(c,g===1?0:g===2?1:2);addXp(g>1?3:1);
+  try{const o=JSON.parse(localStorage.getItem("echo-dansk")||"{}")||{},d=today();o.sec=o.sec||{};o.sec[d]=(o.sec[d]||0)+Math.round(sec);o.updated=Date.now();localStorage.setItem("echo-dansk",JSON.stringify(o))}catch(e){}}};
 
 // Sprachausgabe
 let voice=null;function pickVoice(){const v=speechSynthesis.getVoices();voice=v.find(x=>/da-DK/i.test(x.lang))||v.find(x=>/^da/i.test(x.lang))||null}
@@ -594,7 +599,7 @@ applyLook();home();setInterval(()=>{if($("sMin")&&!document.hidden)hdr()},30000)
 // Echo zählt den Tag als geschafft, wenn echo-dansk.sec[heute] >= 600 (zehn Minuten). Der Kurs
 // schreibt seine aktive Zeit dorthin, damit die Spur im Plan-Tab weiterläuft, auch ohne den alten
 // Trainer. Pausiert bei verstecktem Tab und nach drei Minuten ohne Eingabe.
-(function(){const K="echo-dansk";let acc=0,last=Date.now(),idle=0;
+(function(){if(window.IN_RUNDE)return;const K="echo-dansk";let acc=0,last=Date.now(),idle=0;
  window.__zacc=()=>acc;
  const dk=()=>{const d=new Date(),p=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())};
  const flush=()=>{if(acc<5)return;try{const o=JSON.parse(localStorage.getItem(K)||"{}")||{};o.sec=o.sec||{};const d=dk();

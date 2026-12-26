@@ -20,7 +20,8 @@
   const kurs = /\/(habla|dansk|nederlands)\/(index\.html)?$/.exec(location.pathname);
   const seite = kurs ? kurs[1] : (location.pathname.split('/').pop() || 'index').replace(/\.html?$/, '') || 'index';
   /* Die Startseite enthält auch Rätsel und den Dialog; die bekommen eigene Zeilen. */
-  const modul = () => { if (seite !== 'index') return seite; let tab = ''; try { tab = S.tab; } catch { /* S noch nicht da */ }
+  const modul = () => { if (window.ZEIT_MODUL) return window.ZEIT_MODUL; // Tagesrunde: Zeit gehört dem Modul der gezeigten Karte
+    if (seite !== 'index') return seite; let tab = ''; try { tab = S.tab; } catch { /* S noch nicht da */ }
     return tab === 'xw' || tab === 'games' ? 'raetsel' : tab === 'socratic' ? 'dialog' : 'index'; };
 
   /* ---- zählen ---- */

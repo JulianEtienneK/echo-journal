@@ -179,7 +179,7 @@ app.addEventListener('click', async ev => {
   if (a === 'r') {
     const c = S.cards[REV.q[REV.i]], r = +b.dataset.v, ok = r >= 2, o = Object.assign(ABSTAND.alt(c, GAP), { frueher: 1 }); c.n++;
     c.due = addDays(ABSTAND.note(c, r + 1, o)); c.b = r ? ABSTAND.stufe(c.S) : 0;
-    if (ok) REV.ok++; else { if (!r) c.lapses++; window.EULE && EULE.push({ src: 'kcl', q: c.q, a: c.a, ref: REV.q[REV.i] }); }
+    if (ok) REV.ok++; else if (!r) c.lapses++; if (!ok || c.S < 45) { window.EULE && EULE.push({ src: 'kcl', q: c.q, a: c.a, ref: REV.q[REV.i] }); }
     save(); gainXP('kcl', ok ? 3 : 1); REV.i++; REV.shown = false; render(); return;
   }
 });
@@ -187,3 +187,9 @@ app.addEventListener('input', ev => { const pk = { pitch: 'pitch', ideen: 'ideen
  if (ev.target.id === 'notes' && V.pmid) { (S.papers[V.pmid] = S.papers[V.pmid] || {}).notes = ev.target.value; save(); } });
 addEventListener('karte', () => { if (V.view === 'rev') render(); });
 render();
+
+/* Schnittstelle für die Tagesrunde (runde.js) */
+window.RUNDEN = {
+  due: () => due().map(([id, c]) => { const x = ABSTAND.alt(c, GAP); return { id, q: c.q, a: c.a, ctx: '', S: c.S || x.alt, L: c.L || (x.alt ? x.faellig - x.alt * 864e5 : 0) }; }),
+  note(id, g) { const c = S.cards[id], o = Object.assign(ABSTAND.alt(c, GAP), { frueher: 1 }); c.n = (c.n || 0) + 1; if (g === 1) c.lapses = (c.lapses || 0) + 1; c.due = addDays(ABSTAND.note(c, g, o)); c.b = g > 1 ? ABSTAND.stufe(c.S) : 0; save(); gainXP('kcl', g > 2 ? 3 : 1); },
+};

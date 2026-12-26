@@ -42,5 +42,8 @@
   const ms = d => typeof d === 'number' ? d : d ? new Date(d + 'T12:00').getTime() : 0;
   /* Kurzform für Karten { b, due, n, lapses }: alter Stand aus b */
   const alt = (c, leiter) => ({ alt: c.S || !(c.n > 0) ? 0 : (leiter || LEITER)[Math.min(c.b || 0, (leiter || LEITER).length - 1)], faellig: ms(c.due != null ? c.due : c.d), fehler: c.lapses || c.w || 0 });
-  window.ABSTAND = { note, vorschau, text, stufe, tage, alt, LEITER, MAX };
+  /* 26.12.2026: Die Tagesrunde (runde.js) öffnet Modulseiten unsichtbar im Rahmen, um deren Karten zu lesen und zu bewerten.
+     Dort laufen dann weder Eule noch Zeitzählung oder Nutzungshaken. */
+  try { window.IN_RUNDE = !!(window.frameElement && window.frameElement.dataset.runde); } catch { window.IN_RUNDE = false; }
+  window.ABSTAND = { erinnert, note, vorschau, text, stufe, tage, alt, LEITER, MAX };
 })();

@@ -33,6 +33,9 @@
   };
   const dk = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const MIN = 60000;
+  // 26.12.2026: auch in den Sprachkursen (Unterordner) geladen
+  const KURS = (/\/(habla|dansk|nederlands)\/(index\.html)?$/.exec(location.pathname) || [])[1], ROOT = KURS ? '../' : '';
+  const SEITE = KURS ? KURS + '/index.html' : location.pathname.split('/').pop() || 'index.html';
   // evening round: three blocks of 5 minutes; the window moves on block by block (Julian, 01.12.2026: 4 × 5 incl. Comedy; 06.12.2026: Comedy out, 3 × 5)
   const BLOCK = 5;
   const ROUND = [[...(Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 864e5) % 2
@@ -43,8 +46,8 @@
       : [['med', 'medizin.html#round-med', '🩺', 'Medizin', 'Erst die Grundlagen, dann Organe und Krankheiten']]),
     // 12.12.2026: optional closing block, spoken and playful; deliberately NO cards and no morning recall (that version was dropped on 06.12.)
     ['witz', 'witz.html', '🎭', 'Sprechen & Witz', 'Zum Abschluss, freiwillig: eine Übung laut, keine Karten']];
-  // review opens at the next 4 am after the window, and at least 3 hours after it ended (a night in between)
-  function afterOf(end) { const d = new Date(end); d.setHours(4, 0, 0, 0); if (d.getTime() <= end) d.setDate(d.getDate() + 1); return Math.max(d.getTime(), end + 3 * 60 * MIN); }
+  // review opens at the next 3 am after the window (26.12.2026: war 4 Uhr, Julian steht früh auf), and at least 3 hours after it ended
+  function afterOf(end) { const d = new Date(end); d.setHours(3, 0, 0, 0); if (d.getTime() <= end) d.setDate(d.getDate() + 1); return Math.max(d.getTime(), end + 3 * 60 * MIN); }
   function xp(n) {
     const G = lsj('echo-games', null) || { xp: 0, days: {}, rechnen: { best: 0 }, quiz: {}, sound: true };
     G.days = G.days || {}; const t = dk(new Date()), d = G.days[t] || (G.days[t] = { xp: 0 });
@@ -57,6 +60,7 @@
   function close(E) {
     if (!E.cur) return E;
     const c = E.cur; c.end = Math.min(c.end, Date.now());
+    if (c.end - c.start >= 4 * MIN) { const d = new Date(c.start - 3 * 60 * MIN); (E.abend = E.abend || {})[dk(d)] = 1; } // Haken „Eule" im Plan; nach Mitternacht zählt noch der Vorabend
     if (c.items.length || (c.done || []).length) {
       const prev = openSession(E, Date.now());
       if (prev) { // an dieselbe Sitzung anhaengen statt eine neue anzulegen
@@ -91,7 +95,7 @@
   .eu-box textarea,.eu-box input{width:100%;box-sizing:border-box;font:inherit;padding:10px 12px;border-radius:12px;border:1px solid var(--line,#ddd);background:var(--surface,#fff);color:inherit}
   .eu-muted{color:var(--muted,#666);font-size:13px;line-height:1.45}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
-  const ov = html => { document.querySelectorAll('.eu-ov').forEach(x => x.remove()); const o = document.createElement('div'); o.className = 'eu-ov'; o.innerHTML = `<div class="eu-box">${html}</div>`; document.body.appendChild(o); o.addEventListener('click', ev => { if (ev.target === o) o.remove(); }); return o; };
+  const ov = (html, fest) => { document.querySelectorAll('.eu-ov').forEach(x => x.remove()); const o = document.createElement('div'); o.className = 'eu-ov'; o.innerHTML = `<div class="eu-box">${html}</div>`; document.body.appendChild(o); o.addEventListener('click', ev => { if (ev.target === o && !fest) o.remove(); }); return o; }; // fest: ein Tipp daneben schließt nicht
 
   /* ---------- the window ---------- */
   function start(min = BLOCK) {
@@ -107,11 +111,11 @@
   function goodnight(n) {
     const o = ov(`<h2>🦉 Gute Nacht</h2><span>${n ? `${n} ${n === 1 ? 'Sache' : 'Sachen'} gemerkt. Morgen früh fragt Echo sie dich ab, bevor du nachschaust.` : 'Diesmal wurde nichts aufgezeichnet. Für Gelerntes außerhalb von Echo gibt es den ✍️-Knopf.'}</span>
       <div style="border-top:1px solid rgba(127,127,127,.25);padding-top:10px;display:grid;gap:8px"><b>📓 Freiwillig: 2 Minuten Journaling</b><span class="eu-muted">Was war heute das Wichtigste, das du gehört oder erlebt hast, aus einer Doku, einem Podcast oder einem Gespräch? Kurz erzählen. Als Frage notiert, fragt Echo es dich morgen früh ab.</span>
-      <div class="eu-row"><a class="eu-btn" href="index.html#journal" style="text-align:center;text-decoration:none">🎙 Ins Journal sprechen</a><button class="eu-btn" data-eu="note">✍️ Als Frage notieren</button></div></div>
+      <div class="eu-row"><a class="eu-btn" href="${ROOT}index.html#journal" style="text-align:center;text-decoration:none">🎙 Ins Journal sprechen</a><button class="eu-btn" data-eu="note">✍️ Als Frage notieren</button></div></div>
       <span class="eu-muted">Danach das Handy auf den Schrank. Schlaf ist der Teil, in dem das Gelernte fest wird.</span><button class="eu-btn p" data-eu="x">Gute Nacht</button>`);
     o.querySelector('[data-eu=x]').onclick = () => o.remove();
     o.querySelector('[data-eu=note]').onclick = free;
-    o.querySelector('a[href="index.html#journal"]').addEventListener('click', () => { if ((location.pathname.split('/').pop() || 'index.html') === 'index.html') setTimeout(() => location.reload(), 30); });
+    o.querySelector('a[href$="index.html#journal"]').addEventListener('click', () => { if (SEITE === 'index.html') setTimeout(() => location.reload(), 30); });
   }
   // start one block of the round: fresh 5 minutes, then open its page
   function go(topic) {
@@ -128,12 +132,12 @@
   function nextBlock(r) {
     const E = get(), n = E.cur ? E.cur.items.length : 0;
     const o = ov(`<h2>🦉 5 Minuten um</h2><span>${r[0] === 'witz' ? `Die drei Lernblöcke sind durch. Zum Abschluss noch <b>🎭 Sprechen & Witz</b>? Eine kurze Übung laut, spielen statt lernen.` : `Weiter mit <b>${r[2]} ${r[3]}</b>? ${r[4]}.`}</span><span class="eu-muted">${n} ${n === 1 ? 'Sache' : 'Sachen'} bisher gemerkt.</span>
-      <div class="eu-row"><button class="eu-btn" data-eu="night">Gute Nacht</button><a class="eu-btn p" style="text-align:center;text-decoration:none" href="${r[1]}" data-eu="go">Weiter (5 min)</a></div>
+      <div class="eu-row"><button class="eu-btn" data-eu="night">Gute Nacht</button><a class="eu-btn p" style="text-align:center;text-decoration:none" href="${ROOT}${r[1]}" data-eu="go">Weiter (5 min)</a></div>
       <button class="eu-btn" data-eu="finish">Erst fertig machen (+3 min)</button>`);
     o.onclick = null;
     // 06.12.2026: finish the current lesson first (e.g. a Spanish round), then Eule asks again
     o.querySelector('[data-eu=finish]').onclick = () => { const E2 = get(); if (E2.cur) { E2.cur.end = Date.now() + 3 * MIN; E2.cur.asked = false; put(E2); } o.remove(); badge(); };
-    o.querySelector('[data-eu=go]').addEventListener('click', () => { go(r[0]); if (r[1].split('#')[0] === location.pathname.split('/').pop()) setTimeout(() => location.reload(), 30); });
+    o.querySelector('[data-eu=go]').addEventListener('click', () => { go(r[0]); if (r[1].split('#')[0] === SEITE) setTimeout(() => location.reload(), 30); });
     o.querySelector('[data-eu=night]').onclick = () => { o.remove(); stop(); };
   }
   function choose() {
@@ -142,12 +146,12 @@
       ['dansk/index.html', '🇩🇰', 'Dänisch', 'Hören, Karten, einen Satz bauen'], ['spanisch.html', '🇪🇸', 'Spanisch', 'Vokabeln oder Grammatik'],
       ['labor.html', '🫀', 'Kardiologie', 'Ein Thema in deinem Tempo'], ['bcc.html', '🧫', 'Kalundborg', 'Grundlagen, Case, Sprechen'],       ['spiele.html#quiz-ernmed', '🥗', 'Ernährungsmedizin-Quiz', ''], ['spiele.html#quiz-steuer', '🧾', 'Steuer-Fallquiz', ''], ['wege.html', '🪷', 'Buddhismus und Stoa', '']];
     const o = ov(`<h2>🦉 Abendrunde · 3 × 5 Minuten</h2><span class="eu-muted">Was du dabei neu lernst oder falsch hast, fragt Echo dich morgen früh ab. Nach 5 Minuten schlägt Eule den nächsten Block vor. 🎭 zum Abschluss ist freiwillig und landet nicht in der Abfrage.</span>
-      ${ROUND.map(r => `<a class="eu-opt hi" href="${r[1]}" data-topic="${r[0]}" style="${done.includes(r[0]) ? 'opacity:.55' : ''}"><span style="font-size:30px">${r[2]}</span><span><b>${r[3]} · 5 min${r[0] === 'witz' ? ' · freiwillig' : ''}${done.includes(r[0]) ? ' ✓' : now === r[0] ? ' · läuft' : ''}</b><small>${r[4]}</small></span></a>`).join('')}
+      ${ROUND.map(r => `<a class="eu-opt hi" href="${ROOT}${r[1]}" data-topic="${r[0]}" style="${done.includes(r[0]) ? 'opacity:.55' : ''}"><span style="font-size:30px">${r[2]}</span><span><b>${r[3]} · 5 min${r[0] === 'witz' ? ' · freiwillig' : ''}${done.includes(r[0]) ? ' ✓' : now === r[0] ? ' · läuft' : ''}</b><small>${r[4]}</small></span></a>`).join('')}
       <details><summary class="eu-muted" style="cursor:pointer">Stattdessen etwas anderes</summary><div style="display:grid;gap:8px;margin-top:8px">
-      ${L.map(x => `<a class="eu-opt" href="${x[0]}"><span style="font-size:22px">${x[1]}</span><span><b>${x[2]}</b>${x[3] ? `<small>${x[3]}</small>` : ''}</span></a>`).join('')}
+      ${L.map(x => `<a class="eu-opt" href="${ROOT}${x[0]}"><span style="font-size:22px">${x[1]}</span><span><b>${x[2]}</b>${x[3] ? `<small>${x[3]}</small>` : ''}</span></a>`).join('')}
       <button class="eu-opt" data-eu="free"><span style="font-size:22px">✍️</span><span><b>Etwas anderes</b><small>Buch, Skript, Video: Frage und Antwort selbst notieren</small></span></button></div></details>`);
     o.querySelector('[data-eu=free]').onclick = free;
-    o.querySelectorAll('a.eu-opt').forEach(a => a.addEventListener('click', () => { if (a.dataset.topic && a.dataset.topic !== now) go(a.dataset.topic); if (a.getAttribute('href').split('#')[0] === location.pathname.split('/').pop()) setTimeout(() => location.reload(), 30); }));
+    o.querySelectorAll('a.eu-opt').forEach(a => a.addEventListener('click', () => { if (a.dataset.topic && a.dataset.topic !== now) go(a.dataset.topic); if (a.getAttribute('href').split('#')[0] === ROOT + SEITE) setTimeout(() => location.reload(), 30); }));
   }
   function free() {
     const o = ov(`<h2>✍️ Was hast du gelernt?</h2><span class="eu-muted">Als Frage formulieren, die du dir morgen selbst stellen würdest. Das Formulieren ist schon Lernen.</span>
@@ -158,11 +162,15 @@
     o.querySelector('[data-eu=x]').onclick = () => { sv(); o.remove(); };
     setTimeout(() => o.querySelector('#eu-q').focus(), 50);
   }
+  /* 26.12.2026, Julian: „warum werden da so wenige angezeigt, hatte heute 4 und deutlich mehr Karten gemacht".
+     Aufgezeichnet wurde nur im laufenden 5-Minuten-Fenster. Jetzt zählt der ganze Abend ab 18 Uhr, auch ohne gestartete Eule. */
+  const abend = () => { const h = new Date().getHours(); return h >= 18 || h < 3; };
   function push(it) {
-    const E = get(); if ((!E.cur || E.cur.end < Date.now()) && !it.force) return false;
+    if (window.IN_RUNDE) return false;
+    const E = get(), offen = E.cur && E.cur.end >= Date.now(); if (!offen && !it.force && !abend()) return false;
     // a note after the round is over (journaling on the good-night card) goes into tonight's session for the morning recall
     let tgt = E.cur;
-    if (!tgt) { const now = Date.now(); tgt = E.sessions.filter(x => !x.done && x.end > now - 3 * 60 * MIN).pop(); if (!tgt) { tgt = { id: 's' + now, start: now, end: now, after: afterOf(now), items: [], done: false }; E.sessions.push(tgt); } }
+    if (!tgt) { const now = Date.now(); tgt = openSession(E, now); if (tgt) { tgt.end = now; tgt.after = afterOf(now); } else { tgt = { id: 's' + now, start: now, end: now, after: afterOf(now), items: [], done: false }; E.sessions.push(tgt); } }
     const key = it.src + '|' + (it.ref || it.q);
     if (tgt.items.some(x => x.src + '|' + (x.ref || x.q) === key)) return false;
     tgt.items.push({ src: it.src, q: String(it.q).slice(0, 400), a: String(it.a).slice(0, 900), ref: it.ref || null, ctx: it.ctx ? String(it.ctx).slice(0, 160) : null, opts: Array.isArray(it.opts) && it.opts.length > 1 ? it.opts.slice(0, 6).map(x => String(x).slice(0, 300)) : null, t: Date.now() }); put(E);
@@ -178,7 +186,7 @@
       if (E.cur.topic && left.length && !E.cur.asked) { E.cur.asked = true; put(E); return nextBlock(left[0]); }
       const n = E.cur.items.length; put(close(E)); goodnight(n); return;
     }
-    const b = document.createElement('div'); b.className = 'eu-badge';
+    const b = document.createElement('div'); b.className = 'eu-badge'; if (KURS) b.style.bottom = 'calc(84px + env(safe-area-inset-bottom))';
     b.innerHTML = `<span>🦉 <span id="eu-t"></span> · <span id="eu-n">${E.cur.items.length}</span></span><button data-eu="free" aria-label="Notieren">✍️</button><button data-eu="ext">+5</button><button data-eu="menu" aria-label="Themen">☰</button><button data-eu="stop" aria-label="Beenden">✕</button>`;
     document.body.appendChild(b);
     b.querySelector('[data-eu=free]').onclick = free; b.querySelector('[data-eu=ext]').onclick = () => extend(5);
@@ -199,8 +207,8 @@
     const lists = Object.values(by), q = []; while (lists.some(l => l.length)) for (const l of lists) if (l.length) q.push(l.shift());
     const CAP = 40; // 23.12.2026: war 25 — der Rest wurde stillschweigend als erledigt abgehakt
     const M = { q: q.slice(0, CAP).map(it => ({ it })), i: 0, shown: false, ok: 0, miss: new Set(), rest: Math.max(0, q.length - CAP) };
-    const label = s => s === 'stb' ? '⚖️ StB-Pfad' : s.startsWith('pfad:echo-wiwi-') ? '🎓 WiWi ' + s.slice(15) : s === 'med' ? '🩺 Medizin' : s.startsWith('quiz:') ? '🎯 Quiz' : s === 'wege' ? '🪷 Wege' : s === 'comedy' ? '😂 Comedy' : s === 'kcl' ? "🎓 King's College" : s === 'es' ? '🇪🇸 Spanisch' : s === 'da' ? '🇩🇰 Dänisch' : s === 'labor' ? '🫀 Kardiologie' : s === 'bcc' ? '🧫 Kalundborg' : '✍️ Eigene Notiz';
-    const o = ov(''), box = o.querySelector('.eu-box');
+    const label = s => s === 'stb' ? '⚖️ StB-Pfad' : s.startsWith('pfad:echo-wiwi-') ? '🎓 WiWi ' + s.slice(15) : s === 'med' ? '🩺 Medizin' : s.startsWith('quiz:') ? '🎯 Quiz' : s === 'wege' ? '🪷 Wege' : s === 'comedy' ? '😂 Comedy' : s === 'kcl' ? "🎓 King's College" : s === 'es' ? '🇪🇸 Spanisch' : s === 'da' ? '🇩🇰 Dänisch' : s === 'nl' ? '🇳🇱 Niederländisch' : s === 'labor' ? '🫀 Kardiologie' : s === 'bcc' ? '🧫 Kalundborg' : '✍️ Eigene Notiz';
+    const o = ov('', true), box = o.querySelector('.eu-box');
     o.onclick = null;
     // Phone challenge (Echo, 'echo-phone'): ask about yesterday first, if it is still open.
     const BQ = (() => { try { const pd = lsj('echo-phone', null); if (!pd) return null; const td = dk(new Date()), y = new Date(); y.setDate(y.getDate() - 1); const yd = dk(y);
@@ -208,7 +216,7 @@
     const VQ = (() => { try { const v = lsj('echo-vplan', null) || { days: {} }, y = new Date(); y.setDate(y.getDate() - 1); const yd = dk(y);
       return yd >= '2026-12-01' && yd <= '2026-12-31' && !v.days[yd] ? { v, yd } : null; } catch { return null; } })();
     function vplanCard() {
-      box.innerHTML = `<span class="eu-muted">🌅 Guten Morgen · 🎬 Dezember</span><h2 style="font-size:19px;line-height:1.35">Gestern Videos nach Plan? (unter 1 Stunde, Extra 3 erlaubt)</h2>
+      box.innerHTML = `<span class="eu-muted">🌅 Guten Morgen · 📵 Dezember</span><h2 style="font-size:19px;line-height:1.35">Gestern Handy nach Plan? (unter 1 Stunde, Hinge nur 18 bis 19 Uhr draußen)</h2>
         <span class="eu-muted">Ehrlich antworten. Ein Nein ist ein Datenpunkt, kein Reset.</span><div class="eu-row"><button class="eu-btn" data-eu="vn">Nein</button><button class="eu-btn p" data-eu="vy">Ja</button></div>`;
       const fin = ok => { VQ.v.days[VQ.yd] = ok ? 'ok' : 'no'; lsset('echo-vplan', VQ.v); VQ.done = true; draw(); };
       box.querySelector('[data-eu=vy]').onclick = () => fin(true); box.querySelector('[data-eu=vn]').onclick = () => fin(false);
@@ -252,25 +260,20 @@
         s.done = true; s.res = { ok: (s.res ? s.res.ok : 0) + M.ok, n: (s.res ? s.res.n : 0) + M.q.filter(x => !x.again).length };
       }
       E2.snooze = 0; put(E2); xp(10 + M.ok * 2);
+      const runde = !M.rest && window.RUNDE && RUNDE.offen(); if (window.RUNDE) RUNDE.haken(true);
       box.innerHTML = `<h2>🦉 ${M.ok} von ${M.q.filter(x => !x.again).length} gewusst</h2>
         <span>${missed.length ? `${missed.length} ${missed.length === 1 ? 'Sache kommt' : 'Sachen kommen'} in ${[...new Set(missed.map(x => label(x.src)))].join(', ')} bald wieder dran.` : 'Alles saß. Die normalen Abstände übernehmen ab hier.'}</span>
-        <span class="eu-muted">+${10 + M.ok * 2} XP</span>${M.rest ? `<button class="eu-btn p" data-eu="rest">Weiter: noch ${M.rest} ${M.rest === 1 ? 'Karte' : 'Karten'}</button>` : ''}${wsDue() ? `<a class="eu-btn" href="wirkstoffe.html#review" style="text-align:center;text-decoration:none">💊 Extra: ${wsDue()} Wirkstoff-Karte${wsDue() === 1 ? '' : 'n'} (freiwillig)</a>` : ''}<button class="eu-btn p" data-eu="x">Fertig</button>`;
+        <span class="eu-muted">+${10 + M.ok * 2} XP</span>${M.rest ? `<button class="eu-btn p" data-eu="rest">Weiter: noch ${M.rest} ${M.rest === 1 ? 'Karte' : 'Karten'}</button>` : ''}${runde ? `<button class="eu-btn p" data-eu="runde">☀️ Weiter zur Tagesrunde (7 min)</button><button class="eu-btn" data-eu="x">Fertig</button>` : '<button class="eu-btn p" data-eu="x">Fertig</button>'}`;
+      const ru = box.querySelector('[data-eu=runde]'); if (ru) ru.onclick = () => { o.remove(); RUNDE.start(); };
       box.querySelector('[data-eu=x]').onclick = () => o.remove();
       const rb = box.querySelector('[data-eu=rest]'); if (rb) rb.onclick = () => { o.remove(); morning(true); };
+      try { render(); } catch { /* nur auf der Startseite */ }
     }
     const redraw = () => { if (!o.isConnected) removeEventListener('karte', redraw); else if (M.i < M.q.length) draw(); }; addEventListener('karte', redraw);
     draw();
   }
-  // Wirkstoff-Karten (wirkstoffe.html): optionales Morgen-Extra, bewusst nicht Teil der Abendrunde und der Pflichtabfrage
-  function wsDue() { try { const W = lsj('echo-wirkstoffe', null), td = dk(new Date()); return W && W.cards ? Object.values(W.cards).filter(c => c.due <= td).length : 0; } catch { return 0; } }
-  function wsOffer() {
-    const td = dk(new Date()), W = lsj('echo-wirkstoffe', null); if (!W || W.offered === td) return; const n = wsDue(); if (!n) return;
-    W.offered = td; lsset('echo-wirkstoffe', W);
-    const o = ov(`<span class="eu-muted">🌅 Guten Morgen · freiwillig</span><h2 style="font-size:19px;line-height:1.35">💊 ${n} Wirkstoff-Karte${n === 1 ? '' : 'n'} fällig</h2>
-      <span class="eu-muted">Zwei, drei Minuten. Zählt nicht zur Abendrunde.</span><div class="eu-row"><button class="eu-btn" data-eu="wn">Heute nicht</button><a class="eu-btn p" href="wirkstoffe.html#review" style="text-align:center;text-decoration:none">Jetzt</a></div>`);
-    o.querySelector('[data-eu=wn]').onclick = () => o.remove();
-  }
   // a missed item goes back into its own plan
+  const KURSE = { es: 'echo-habla', da: 'echo-dansk-kursus', nl: 'echo-nl-kursus' };
   function feedBack(it) {
     try {
       if (it.src === 'stb' && it.ref) { const P = lsj('echo-stbpfad', null); if (P && P.cards && P.cards[it.ref]) { const c = P.cards[it.ref]; if (c.S && window.ABSTAND) ABSTAND.note(c, 1); c.b = 0; c.due = dk(new Date()); P.updated = Date.now(); lsset('echo-stbpfad', P); } }
@@ -278,18 +281,21 @@
       else if (it.src === 'med' && it.ref) { const M = lsj('echo-med', null); if (M && M.c && M.c[it.ref]) { M.c[it.ref].d = Date.now(); M.updated = Date.now(); lsset('echo-med', M); } }
       else if (it.src.startsWith('quiz:') && it.ref) { const G = lsj('echo-games', null), bank = it.src.slice(5); const s = G && G.quiz && G.quiz[bank] && G.quiz[bank][it.ref]; if (s) { s.b = 0; s.d = Date.now(); G.updated = Date.now(); lsset('echo-games', G); } }
       else if (it.src === 'kcl' && it.ref) { const C = lsj('echo-kcl', null); if (C && C.cards && C.cards[it.ref]) { const c = C.cards[it.ref]; if (c.S && window.ABSTAND) ABSTAND.note(c, 1); c.b = 0; c.due = dk(new Date()); C.updated = Date.now(); lsset('echo-kcl', C); } }
+      else if (KURSE[it.src] && it.ref && it.ref.includes(':')) { const k = KURSE[it.src], K = lsj(k, null), c = K && K.srs && K.srs[it.ref]; if (c) { if (c.S && window.ABSTAND) ABSTAND.note(c, 1); c.iv = 0; c.due = Date.now(); lsset(k, K); } }
       else if (it.src === 'da' && it.ref) { const K = lsj('echo-dansk', null); if (K && K.w && K.w[it.ref]) { K.w[it.ref].b = 0; K.w[it.ref].due = dk(new Date()); K.updated = Date.now(); lsset('echo-dansk', K); } }
       else if (it.src === 'wege' && it.ref) { const W = lsj('echo-wege', null); if (W) { W.rev = W.rev || {}; W.rev[it.ref] = { b: 0, due: dk(new Date()) }; W.updated = Date.now(); lsset('echo-wege', W); } }
     } catch { /* the morning review still counts */ }
   }
 
-  window.EULE = { start, extend, stop, push, active, choose, free, morning, ready: () => ready().reduce((a, s) => a + s.items.length, 0), _afterOf: afterOf };
+  window.EULE = { start, extend, stop, push, active, choose, free, morning, ready: () => ready().reduce((a, s) => a + s.items.length, 0), _afterOf: afterOf, ov, fm };
   const boot = () => {
     badge();
-    const page = location.pathname.split('/').pop() || 'index.html';
-    // 04.12.2026: no delay any more, the morning round opens right away
-    if ((page === 'index.html' || page === '') && ready().length && new Date().getHours() >= 4) morning(false);
-    else if ((page === 'index.html' || page === '') && new Date().getHours() >= 4 && new Date().getHours() < 12) wsOffer();
+    if (SEITE !== 'index.html') return;
+    // 04.12.2026: no delay any more, the morning round opens right away; 26.12.2026: ab 3 Uhr, danach bzw. sonst die Tagesrunde
+    const E = get(), rd = ready().length && new Date().getHours() >= 3 && !(E.snooze > Date.now());
+    if (rd) morning(false);
+    if (!rd && !(E.snooze > Date.now() && ready().length) && window.RUNDE) RUNDE.auto();
   };
+  if (window.IN_RUNDE) return;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

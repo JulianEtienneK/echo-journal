@@ -368,7 +368,7 @@ function grade(ok) {
     R.xp += 1;
     if (!R.retry.has(cur.it.id)) { R.retry.add(cur.it.id); R.seq.push({ it: cur.it, q: null, ok: null, again: true }); }
   }
-  if ((!ok || firstEver) && cur.q && cur.q.type === 'mc' && window.EULE) { const right = (cur.q.opts.find(o => o.ok) || {}).label; if (right) EULE.push({ src: 'med', q: [cur.q.eyebrow, cur.q.prompt, cur.q.sub].filter(Boolean).join(' · '), a: right, ref: cur.it.id, opts: cur.q.opts.map(o => o.label) }); }
+  if ((!ok || firstEver || s.S < 45) && cur.q && cur.q.type === 'mc' && window.EULE) { const right = (cur.q.opts.find(o => o.ok) || {}).label; if (right) EULE.push({ src: 'med', q: [cur.q.eyebrow, cur.q.prompt, cur.q.sub].filter(Boolean).join(' · '), a: right, ref: cur.it.id, opts: cur.q.opts.map(o => o.label) }); }
   if (firstEver) { const d = today(); M.nd = M.nd && M.nd.day === d ? M.nd : { day: d, n: 0 }; M.nd.n++; }
   saveM(); beep(ok);
 }
@@ -947,3 +947,19 @@ window.addEventListener('hashchange', boot);
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 // for Echo's Today tab and games card
 window.medMeta = () => ({ due: dueList().length, known: ALL.filter(i => known(i.id)).length, n: ALL.length });
+
+/* Schnittstelle für die Tagesrunde (runde.js): nur Auswahlfragen ohne Karte zum Antippen; Fälle bleiben in der Lernrunde.
+   Der Bereich steht dabei, weil die Frage hier ohne den Rest der Seite auskommen muss. */
+window.RUNDEN = {
+  due() {
+    const out = [];
+    for (const it of dueList().filter(i => i.kind !== 'fall').sort((a, b) => M.c[a.id].d - M.c[b.id].d)) {
+      if (out.length >= 40) break; let q = null; try { q = makeQ(it); } catch { /* Frage nicht baubar */ }
+      if (!q || q.type !== 'mc' || q.map || !q.opts || q.opts.length < 2) continue;
+      const c = memInit(M.c[it.id]), r = q.opts.find(o => o.ok); if (!r) continue;
+      out.push({ id: it.id, q: [q.prompt, q.sub].filter(Boolean).join('\n'), a: r.label, opts: q.opts.map(o => o.label), ctx: q.eyebrow, S: c.S, L: c.L });
+    }
+    return out;
+  },
+  note(id, g) { review(memInit(st(id)), g, .6); saveM(); },
+};

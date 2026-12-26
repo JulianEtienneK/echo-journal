@@ -38,7 +38,7 @@
     cur.snap = JSON.stringify(s); cur.G = G; cur.ok = G > 1; review(s, G, .8); if (cur.ok) R.ok++;
     if (erst) { const d = today(); M.kNeu = M.kNeu && M.kNeu.day === d ? M.kNeu : { day: d, n: 0 }; M.kNeu.n++; }
     if (falsch.length) R.seq.push({ it, q: null, ok: null, again: true, nur: falsch });
-    if (window.EULE) for (const i of falsch.length ? falsch : erst ? [0] : []) { const p = ps[i]; EULE.push({ src: 'med', q: (i ? it.ref.n + ' · ' : it.ref.v + ' ') + p.q, a: txt(p), ref: it.id, opts: p.opts ? p.opts.map(o => o.label) : undefined }); }
+    if (window.EULE) for (const i of falsch.length ? falsch : erst || s.S < 45 ? [0] : []) { const p = ps[i]; EULE.push({ src: 'med', q: (i ? it.ref.n + ' · ' : it.ref.v + ' ') + p.q, a: txt(p), ref: it.id, opts: p.opts ? p.opts.map(o => o.label) : undefined }); }
     saveM(); beep(cur.ok);
   }
   X.nurTeile = cur => { if (cur.nur && cur.q && cur.q.type === 'fall') cur.q.parts = cur.q.parts.filter((_, i) => cur.nur.includes(i)); };

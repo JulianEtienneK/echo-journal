@@ -56,6 +56,7 @@ function dictate(lang, onText, onEnd) {
    kein Zeitstempel und keine Inhalte — es geht um die Frage „was nutze ich eigentlich", nicht um Überwachung.
    Speicher: echo-use = { days: { 'YYYY-MM-DD': { stb-pfad: 1, labor: 1 } } } */
 (function () {
+  if (window.IN_RUNDE) return;
   try {
     const id = (location.pathname.split('/').pop() || 'index').replace(/\.html?$/, '') || 'index';
     const U = LS.get('echo-use', null) || { days: {} };

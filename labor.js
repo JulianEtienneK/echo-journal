@@ -55,7 +55,8 @@ C.w = C.w || {};
 const plusTage = n => { const d = new Date(today() + 'T12:00:00'); d.setDate(d.getDate() + n); return dk(d); };
 const wKarte = k => { const [id, x] = k.split(':'), t = TBY[id]; if (!t) return null; const r = (x[0] === 'c' ? t.cards : t.q)[+x.slice(1)]; return r ? { t, q: r[0], a: r[1] } : null; };
 const wFaellig = () => Object.keys(C.w).filter(k => C.w[k].due <= today() && wKarte(k)).sort((a, b) => C.w[a].due < C.w[b].due ? -1 : 1);
-function wNote(k, g) { const c = C.w[k] || (C.w[k] = { n: 0, lapses: 0 }); c.n++; if (g === 1) c.lapses++; c.due = plusTage(ABSTAND.note(c, g, { frueher: 1 })); }
+function wNote(k, g) { const c = C.w[k] || (C.w[k] = { n: 0, lapses: 0 }); c.n++; if (g === 1) c.lapses++; c.due = plusTage(ABSTAND.note(c, g, { frueher: 1 }));
+  if (window.EULE && g < 4 && (g < 3 || c.S < 45)) { const w = wKarte(k); if (w) EULE.push({ src: 'labor', ctx: 'Labor · ' + w.t.t, q: w.q, a: w.a }); } }
 { let i = 0; for (const x of D.topics) if ((C.t[x.id] || {}).n) x.cards.forEach((_, j) => { const k = x.id + ':c' + j; if (!C.w[k]) C.w[k] = { n: 0, lapses: 0, due: plusTage(Math.floor(i++ / 8)) }; }); }
 let WH = null; // laufende Wiederholung { q, i, show, ok }
 function wBox() {
@@ -185,3 +186,9 @@ app.addEventListener('click', e => {
 });
 addEventListener('karte', () => { app.querySelectorAll('[data-a]').forEach(t => { ANS[t.dataset.a] = t.value; }); render(); });
 render();
+
+/* Schnittstelle für die Tagesrunde (runde.js) */
+window.RUNDEN = {
+  due: () => wFaellig().map(k => { const w = wKarte(k), c = C.w[k]; return { id: k, q: w.q, a: w.a, ctx: w.t.t, S: c.S, L: c.L }; }),
+  note(k, g, sec) { wNote(k, g); C.sec[today()] = secToday() + Math.round(sec); save(); gainXP('labor', g > 1 ? 3 : 1); },
+};
