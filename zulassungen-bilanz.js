@@ -1,9 +1,13 @@
 // Zulassungs-Radar: entschiedene Kandidaten mit der damaligen Prognose, Verlauf nach der Zulassung und Aktienkurs.
 // Eigene Datei, damit das Monats-Update von zulassungen-data.js sie nicht überschreibt; das Update ergänzt sie (Scheduled Task).
+// Beim Monats-Update zusätzlich: neuen Einträgen, deren id/radar_id im Radar anders hieß, "merkmal_id" (Kandidaten-id im alten Radar) geben,
+// dann `python3 zulassungen-kurse.py` ausführen und zulassungen-kurse.js mit committen. Das Skript füllt "merkmale", alle Kurse und die Verläufe für die Ansicht „Auswertung“.
+// Vorhandene "merkmale" nie nachträglich ändern (Stand vor der Entscheidung).
 window.ZL_BILANZ = {
  "stand": "2026-12-02",
  "prognose_stand": "2026-11-03",
  "hinweis": "Prognosen aus dem ersten Radar-Stand (03.11.2026). Kurse: Schlusskurs am Handelstag vor der Entscheidung und letzter Schlusskurs, Vergleich mit dem Biotech-ETF XBI im selben Zeitraum.",
+ "anleitung_update": "Nach dem Bearbeiten python3 zulassungen-kurse.py ausführen (füllt merkmale, kurs und zulassungen-kurse.js); Felder merkmale und merkmal_id erhalten.",
  "eintraege": [
   {
    "id": "asundexian",
@@ -30,16 +34,28 @@ window.ZL_BILANZ = {
     "waehrung": "EUR",
     "vorher_datum": "2026-11-06",
     "vorher": 55.58,
-    "jetzt_datum": "2026-12-02",
-    "jetzt": 53.94,
-    "seit": -3.0,
+    "jetzt_datum": "2026-12-23",
+    "jetzt": 55.84,
+    "seit": 0.5,
     "tag1_pct": 1.9,
-    "xbi_seit": 5.4
+    "xbi_seit": 3.2
    },
    "quellen": [
     "https://www.fiercepharma.com/pharma/bayer-brings-factor-xia-us-stroke-prevention-fda-nod-1st-class-asundexian",
     "https://www.biopharmadive.com/news/bayer-sunharbo-asundexian-fda-approve-stroke-factor-xi/872837/"
-   ]
+   ],
+   "merkmale": {
+    "modalitaet": "Small Molecule (oral)",
+    "first_in_class": true,
+    "designations": "FDA Priority Review",
+    "unmet_need": 4,
+    "effekt": 3,
+    "neuheit": 5,
+    "peak_sales_mrd": 4,
+    "marktkap_mrd": 30,
+    "patienten": 2000000.0,
+    "psychedelikum": false
+   }
   },
   {
    "id": "giredestrant",
@@ -66,17 +82,29 @@ window.ZL_BILANZ = {
     "waehrung": "CHF",
     "vorher_datum": "2026-11-13",
     "vorher": 412.0,
-    "jetzt_datum": "2026-12-02",
-    "jetzt": 412.8,
-    "seit": 0.2,
+    "jetzt_datum": "2026-12-23",
+    "jetzt": 418.6,
+    "seit": 1.6,
     "tag1_pct": 0.5,
-    "xbi_seit": 6.5,
+    "xbi_seit": 4.4,
     "notiz": "Roche-Aktie (SIX). Ein einzelnes Medikament bewegt einen Konzern dieser Größe kaum."
    },
    "quellen": [
     "https://www.fiercepharma.com/pharma/roche-next-big-breast-cancer-drug-wilserdly-secures-fda-approval-4th-oral-serd",
     "https://www.drugs.com/history/wilserdly.html"
-   ]
+   ],
+   "merkmale": {
+    "modalitaet": "small molecule",
+    "first_in_class": false,
+    "designations": "Priority Review (adjuvant)",
+    "unmet_need": 3,
+    "effekt": 4,
+    "neuheit": 3,
+    "peak_sales_mrd": 4,
+    "marktkap_mrd": 280,
+    "patienten": 400000.0,
+    "psychedelikum": false
+   }
   },
   {
    "id": "neladalkib",
@@ -103,17 +131,29 @@ window.ZL_BILANZ = {
     "waehrung": "USD",
     "vorher_datum": "2026-11-16",
     "vorher": 50.41,
-    "jetzt_datum": "2026-12-01",
-    "jetzt": 49.58,
-    "seit": -1.6,
+    "jetzt_datum": "2026-12-24",
+    "jetzt": 49.4,
+    "seit": -2.0,
     "tag1_pct": -2.3,
-    "xbi_seit": 9.9,
+    "xbi_seit": 7.7,
     "notiz": "GSK-ADR. Der Kaufpreis war schon im Juni eingepreist."
    },
    "quellen": [
     "https://www.ascopost.com/articles/2026/11-november/fda-grants-accelerated-approval-to-neladalkib-for-alk-positive-nsclc/",
     "https://www.biopharmadive.com/news/gsk-nuvalent-11B-dollar-acquisition-alk-ros1/822340/"
-   ]
+   ],
+   "merkmale": {
+    "modalitaet": "small molecule",
+    "first_in_class": false,
+    "designations": "Priority Review, Breakthrough Therapy (laut früheren Angaben, nicht erneut verifiziert)",
+    "unmet_need": 4,
+    "effekt": 4,
+    "neuheit": 3,
+    "peak_sales_mrd": 2,
+    "marktkap_mrd": 85,
+    "patienten": 15000.0,
+    "psychedelikum": false
+   }
   },
   {
    "id": "venglustat",
@@ -140,16 +180,28 @@ window.ZL_BILANZ = {
     "waehrung": "USD",
     "vorher_datum": "2026-11-17",
     "vorher": 47.53,
-    "jetzt_datum": "2026-12-01",
-    "jetzt": 54.2,
+    "jetzt_datum": "2026-12-24",
+    "jetzt": 54.19,
     "seit": 14.0,
     "tag1_pct": -0.9,
-    "xbi_seit": 10.4,
+    "xbi_seit": 8.2,
     "notiz": "Der Anstieg hat mit Infilbray wenig zu tun: Das Medikament ist für Sanofi zu klein."
    },
    "quellen": [
     "https://pharmaphorum.com/news/fda-clears-sanofis-type-3-gaucher-therapy-infilbray"
-   ]
+   ],
+   "merkmale": {
+    "modalitaet": "small molecule",
+    "first_in_class": false,
+    "designations": "Priority Review, Orphan Drug",
+    "unmet_need": 5,
+    "effekt": 2,
+    "neuheit": 3,
+    "peak_sales_mrd": 0.3,
+    "marktkap_mrd": 135,
+    "patienten": 1000.0,
+    "psychedelikum": false
+   }
   },
   {
    "id": "bezuclastinib",
@@ -176,16 +228,28 @@ window.ZL_BILANZ = {
     "waehrung": "USD",
     "vorher_datum": "2026-11-23",
     "vorher": 28.11,
-    "jetzt_datum": "2026-12-01",
-    "jetzt": 38.78,
-    "seit": 38.0,
+    "jetzt_datum": "2026-12-24",
+    "jetzt": 26.74,
+    "seit": -4.9,
     "tag1_pct": 17.4,
-    "xbi_seit": 9.0,
+    "xbi_seit": 6.8,
     "notiz": "Kleines Unternehmen: Hier bewegt die Zulassung den Kurs direkt."
    },
    "quellen": [
     "https://www.pharmaceutical-technology.com/news/cogent-biosciences-fda-ekitna-combo-gist/"
-   ]
+   ],
+   "merkmale": {
+    "modalitaet": "small molecule",
+    "first_in_class": false,
+    "designations": "Priority Review (GIST), Breakthrough Therapy",
+    "unmet_need": 3,
+    "effekt": 3,
+    "neuheit": 2,
+    "peak_sales_mrd": 1.5,
+    "marktkap_mrd": 2,
+    "patienten": 60000.0,
+    "psychedelikum": false
+   }
   },
   {
    "id": "daraxonrasib-eu",
@@ -212,15 +276,27 @@ window.ZL_BILANZ = {
     "waehrung": "USD",
     "vorher_datum": "2026-11-13",
     "vorher": 172.29,
-    "jetzt_datum": "2026-12-01",
-    "jetzt": 178.3,
-    "seit": 3.5,
+    "jetzt_datum": "2026-12-24",
+    "jetzt": 184.72,
+    "seit": 7.2,
     "tag1_pct": -3.1,
-    "xbi_seit": 6.5
+    "xbi_seit": 4.4
    },
    "quellen": [
     "https://www.fiercepharma.com/pharma/revmed-wows-analysts-eye-popping-rasonque-debut-even-management-tempers-expectations"
-   ]
+   ],
+   "merkmale": {
+    "modalitaet": "Small Molecule (oral)",
+    "first_in_class": true,
+    "designations": "FDA Breakthrough Therapy (früher), Status EU-PRIME nicht verifiziert",
+    "unmet_need": 5,
+    "effekt": 5,
+    "neuheit": 5,
+    "peak_sales_mrd": 7.5,
+    "marktkap_mrd": 20,
+    "patienten": 40000.0,
+    "psychedelikum": false
+   }
   },
   {
    "id": "daraxonrasib",
@@ -242,17 +318,30 @@ window.ZL_BILANZ = {
     "waehrung": "USD",
     "vorher_datum": "2026-08-25",
     "vorher": 211.38,
-    "jetzt_datum": "2026-12-01",
-    "jetzt": 178.3,
-    "seit": -15.6,
+    "jetzt_datum": "2026-12-24",
+    "jetzt": 184.72,
+    "seit": -12.6,
     "tag1_pct": 1.9,
-    "xbi_seit": -5.2,
+    "xbi_seit": -7.1,
     "notiz": "Trotz Rekord-Launch unter dem Kurs vor der Zulassung: Die Zulassung war erwartet, der Markt diskutierte Preis und Nachhaltigkeit des Starts."
    },
    "quellen": [
     "https://www.fiercepharma.com/pharma/revmed-wows-analysts-eye-popping-rasonque-debut-even-management-tempers-expectations",
     "https://www.insidermonkey.com/blog/revolution-med-rvmd-priced-rasonque-at-39800-per-30-day-supply-can-access-match-the-clinical-breakthrough-1825700/"
-   ]
+   ],
+   "merkmal_id": "daraxonrasib-nsclc-erstlinie-pdac",
+   "merkmale": {
+    "modalitaet": "Small Molecule, oral",
+    "first_in_class": true,
+    "designations": "FDA Breakthrough Therapy, Commissioner's National Priority Voucher",
+    "unmet_need": 5,
+    "effekt": 5,
+    "neuheit": 5,
+    "peak_sales_mrd": 11.5,
+    "marktkap_mrd": 20,
+    "patienten": 200000.0,
+    "psychedelikum": false
+   }
   },
   {
    "id": "oveporexton",
@@ -274,17 +363,30 @@ window.ZL_BILANZ = {
     "waehrung": "USD",
     "vorher_datum": "2026-08-04",
     "vorher": 16.56,
-    "jetzt_datum": "2026-12-01",
-    "jetzt": 22.25,
-    "seit": 34.4,
+    "jetzt_datum": "2026-12-24",
+    "jetzt": 21.67,
+    "seit": 30.9,
     "tag1_pct": 1.0,
-    "xbi_seit": 5.6,
+    "xbi_seit": 3.5,
     "notiz": "Takeda-ADR. Der Anstieg hat mehrere Gründe, Orzeyful ist einer davon."
    },
    "quellen": [
     "https://www.fiercepharma.com/pharma/takeda-gains-fda-nod-first-class-narcolepsy-treatment-orzeyful",
     "https://www.managedhealthcareexecutive.com/view/takeda-launches-orzeyful-first-orexin-agonist-narcolepsy-type-1"
-   ]
+   ],
+   "merkmal_id": "oveporexton-eu-japan",
+   "merkmale": {
+    "modalitaet": "Small Molecule, oral",
+    "first_in_class": true,
+    "designations": "Breakthrough Therapy (FDA, NMPA), Sakigake (Japan), Priority Review (FDA)",
+    "unmet_need": 4,
+    "effekt": 5,
+    "neuheit": 5,
+    "peak_sales_mrd": 2.5,
+    "marktkap_mrd": 45,
+    "patienten": 120000.0,
+    "psychedelikum": false
+   }
   },
   {
    "id": "centanafadine",
@@ -312,17 +414,29 @@ window.ZL_BILANZ = {
     "waehrung": "JPY",
     "vorher_datum": "2026-07-23",
     "vorher": 10915.0,
-    "jetzt_datum": "2026-12-02",
-    "jetzt": 12935.0,
-    "seit": 18.5,
+    "jetzt_datum": "2026-12-25",
+    "jetzt": 12280.0,
+    "seit": 12.5,
     "tag1_pct": 2.2,
-    "xbi_seit": 5.3,
+    "xbi_seit": 3.2,
     "notiz": "Otsuka (Tokio)."
    },
    "quellen": [
     "https://www.fiercepharma.com/pharma/fda-approves-otsuka-adhd-drug-simtriyo-teeing-its-next-major-cns-launch",
     "https://www.drugs.com/history/simtriyo.html"
-   ]
+   ],
+   "merkmale": {
+    "modalitaet": "Small Molecule, oral (Retard)",
+    "first_in_class": false,
+    "designations": "",
+    "unmet_need": 2,
+    "effekt": 2,
+    "neuheit": 2,
+    "peak_sales_mrd": 0.75,
+    "marktkap_mrd": 40,
+    "patienten": 20000000.0,
+    "psychedelikum": false
+   }
   },
   {
    "id": "dostarlimab",
@@ -350,13 +464,26 @@ window.ZL_BILANZ = {
     "waehrung": "USD",
     "vorher_datum": "2026-10-16",
     "vorher": 49.51,
-    "jetzt_datum": "2026-12-01",
-    "jetzt": 49.58,
-    "seit": 0.1,
+    "jetzt_datum": "2026-12-24",
+    "jetzt": 49.4,
+    "seit": -0.2,
     "tag1_pct": -0.1,
-    "xbi_seit": 11.1
+    "xbi_seit": 8.9
    },
-   "quellen": []
+   "quellen": [],
+   "merkmal_id": "dostarlimab-rektumkarzinom",
+   "merkmale": {
+    "modalitaet": "mAb",
+    "first_in_class": false,
+    "designations": "Priority Review, Breakthrough Therapy (laut früheren Angaben)",
+    "unmet_need": 4,
+    "effekt": 5,
+    "neuheit": 3,
+    "peak_sales_mrd": 0.5,
+    "marktkap_mrd": 85,
+    "patienten": 6000.0,
+    "psychedelikum": false
+   }
   },
   {
    "id": "dato-dxd-japan",
@@ -384,13 +511,26 @@ window.ZL_BILANZ = {
     "waehrung": "JPY",
     "vorher_datum": "2026-09-15",
     "vorher": 2836.5,
-    "jetzt_datum": "2026-12-02",
-    "jetzt": 2856.0,
-    "seit": 0.7,
+    "jetzt_datum": "2026-12-25",
+    "jetzt": 3025.0,
+    "seit": 6.6,
     "tag1_pct": 0.1,
-    "xbi_seit": 4.1
+    "xbi_seit": 2.0
    },
-   "quellen": []
+   "quellen": [],
+   "merkmal_id": "dato-dxd-japan-tnbc",
+   "merkmale": {
+    "modalitaet": "ADC",
+    "first_in_class": false,
+    "designations": "",
+    "unmet_need": 4,
+    "effekt": 4,
+    "neuheit": 2,
+    "peak_sales_mrd": 0.3,
+    "marktkap_mrd": 45,
+    "patienten": 3000.0,
+    "psychedelikum": false
+   }
   },
   {
    "id": "mrna-1010",
@@ -413,14 +553,27 @@ window.ZL_BILANZ = {
     "waehrung": "USD",
     "vorher_datum": "2026-08-05",
     "vorher": 56.26,
-    "jetzt_datum": "2026-12-01",
-    "jetzt": 238.53,
-    "seit": 324.0,
+    "jetzt_datum": "2026-12-24",
+    "jetzt": 250.86,
+    "seit": 345.9,
     "tag1_pct": -4.3,
-    "xbi_seit": 4.8,
+    "xbi_seit": 2.7,
     "notiz": "Die Vervielfachung lässt sich nicht dieser Zulassung zuschreiben; am Tag danach fiel die Aktie."
    },
-   "quellen": []
+   "quellen": [],
+   "merkmal_id": "mrna-1010-grippeimpfstoff",
+   "merkmale": {
+    "modalitaet": "mRNA-Impfstoff",
+    "first_in_class": true,
+    "designations": "",
+    "unmet_need": 2,
+    "effekt": 3,
+    "neuheit": 3,
+    "peak_sales_mrd": 1.5,
+    "marktkap_mrd": 12,
+    "patienten": 100000000.0,
+    "psychedelikum": false
+   }
   },
   {
    "id": "oveporexton-japan",
@@ -443,8 +596,32 @@ window.ZL_BILANZ = {
    "patient": "",
    "firma": "",
    "fehler": "Am 03.11. noch als offen geführt, in Japan schon am 24.08. zugelassen.",
-   "kurs": null,
-   "quellen": []
+   "kurs": {
+    "ticker": "TAK",
+    "waehrung": "USD",
+    "notiz": "Takeda-ADR; kurz nach der US-Zulassung.",
+    "vorher_datum": "2026-08-21",
+    "vorher": 18.18,
+    "jetzt_datum": "2026-12-24",
+    "jetzt": 21.67,
+    "seit": 19.2,
+    "xbi_seit": -5.2,
+    "tag1_pct": 0.3
+   },
+   "quellen": [],
+   "merkmal_id": "oveporexton-eu-japan",
+   "merkmale": {
+    "modalitaet": "Small Molecule, oral",
+    "first_in_class": true,
+    "designations": "Breakthrough Therapy (FDA, NMPA), Sakigake (Japan), Priority Review (FDA)",
+    "unmet_need": 4,
+    "effekt": 5,
+    "neuheit": 5,
+    "peak_sales_mrd": 2.5,
+    "marktkap_mrd": 45,
+    "patienten": 120000.0,
+    "psychedelikum": false
+   }
   },
   {
    "id": "obicetrapib-eu",
@@ -469,7 +646,20 @@ window.ZL_BILANZ = {
    "firma": "",
    "fehler": "EU-Zulassung im September; das Radar wartete am 03.11. noch auf die EC-Entscheidung.",
    "kurs": null,
-   "quellen": []
+   "quellen": [],
+   "merkmal_id": "obicetrapib",
+   "merkmale": {
+    "modalitaet": "Small Molecule, oral täglich",
+    "first_in_class": true,
+    "designations": "keine bekannt",
+    "unmet_need": 3,
+    "effekt": 3,
+    "neuheit": 3,
+    "peak_sales_mrd": 3.5,
+    "marktkap_mrd": 4.5,
+    "patienten": 20000000.0,
+    "psychedelikum": false
+   }
   },
   {
    "id": "auvelity-ad",
@@ -492,8 +682,31 @@ window.ZL_BILANZ = {
    "patient": "",
    "firma": "",
    "fehler": "Schon am 30.04. zugelassen, am 03.11. noch mit 55 % als offen geführt.",
-   "kurs": null,
-   "quellen": []
+   "kurs": {
+    "ticker": "AXSM",
+    "waehrung": "USD",
+    "vorher_datum": "2026-04-29",
+    "vorher": 183.95,
+    "jetzt_datum": "2026-12-24",
+    "jetzt": 143.33,
+    "seit": -22.1,
+    "xbi_seit": 21.9,
+    "tag1_pct": 12.9
+   },
+   "quellen": [],
+   "merkmal_id": "auvelity-alzheimer-agitation",
+   "merkmale": {
+    "modalitaet": "Small Molecule, oral",
+    "first_in_class": false,
+    "designations": "Breakthrough Therapy (AD-Agitation)",
+    "unmet_need": 5,
+    "effekt": 2,
+    "neuheit": 3,
+    "peak_sales_mrd": 1.5,
+    "marktkap_mrd": 5,
+    "patienten": 5000000.0,
+    "psychedelikum": false
+   }
   },
   {
    "id": "ivonescimab",
@@ -520,16 +733,28 @@ window.ZL_BILANZ = {
     "waehrung": "USD",
     "vorher_datum": "2026-11-13",
     "vorher": 14.15,
-    "jetzt_datum": "2026-12-01",
-    "jetzt": 23.48,
-    "seit": 65.9,
+    "jetzt_datum": "2026-12-24",
+    "jetzt": 22.61,
+    "seit": 59.8,
     "tag1_pct": -16.5,
-    "xbi_seit": 6.5,
+    "xbi_seit": 4.4,
     "notiz": "Der Anstieg kommt von den HARMONi-3-Daten, nicht von dieser Entscheidung."
    },
    "quellen": [
     "https://fiercepharma.com/pharma/fda-rejects-summit-therapeutics-pd-1-vegf-ivonescimab-nsclc"
-   ]
+   ],
+   "merkmale": {
+    "modalitaet": "bispecific mAb",
+    "first_in_class": true,
+    "designations": "Fast Track",
+    "unmet_need": 4,
+    "effekt": 2,
+    "neuheit": 5,
+    "peak_sales_mrd": 5,
+    "marktkap_mrd": 15,
+    "patienten": 30000.0,
+    "psychedelikum": false
+   }
   },
   {
    "id": "saroglitazar",
@@ -556,13 +781,25 @@ window.ZL_BILANZ = {
     "waehrung": "INR",
     "vorher_datum": "2026-11-25",
     "vorher": 1236.0,
-    "jetzt_datum": "2026-12-02",
-    "jetzt": 1193.4,
-    "seit": -3.4,
+    "jetzt_datum": "2026-12-24",
+    "jetzt": 1310.2,
+    "seit": 6.0,
     "tag1_pct": -3.4,
-    "xbi_seit": 2.4
+    "xbi_seit": 0.3
    },
-   "quellen": []
+   "quellen": [],
+   "merkmale": {
+    "modalitaet": "small molecule",
+    "first_in_class": false,
+    "designations": "Priority Review, Orphan Drug (laut früheren Angaben)",
+    "unmet_need": 2,
+    "effekt": 3,
+    "neuheit": 2,
+    "peak_sales_mrd": 0.5,
+    "marktkap_mrd": 11,
+    "patienten": 90000.0,
+    "psychedelikum": false
+   }
   },
   {
    "id": "pelacarsen",
@@ -584,8 +821,31 @@ window.ZL_BILANZ = {
    "basis": 57.8,
    "patient": "Keine Senkung von Herzinfarkt und Schlaganfall (HR 1,02). Programm eingestellt.",
    "firma": "Dämpfer für die ganze Lp(a)-Klasse.",
-   "kurs": null,
-   "quellen": []
+   "kurs": {
+    "ticker": "IONS",
+    "waehrung": "USD",
+    "notiz": "Ionis-Aktie; das Programm lag bei Novartis, für Ionis wiegt es schwerer.",
+    "vorher_datum": "2026-11-06",
+    "vorher": 39.42,
+    "jetzt_datum": "2026-12-24",
+    "jetzt": 26.97,
+    "seit": -31.6,
+    "xbi_seit": 3.2,
+    "tag1_pct": -21.4
+   },
+   "quellen": [],
+   "merkmale": {
+    "modalitaet": "GalNAc-ASO, s.c. monatlich",
+    "first_in_class": true,
+    "designations": "—",
+    "unmet_need": 5,
+    "effekt": 1,
+    "neuheit": 4,
+    "peak_sales_mrd": 0,
+    "marktkap_mrd": 250,
+    "patienten": 6000000.0,
+    "psychedelikum": false
+   }
   },
   {
    "id": "povetacicept",
@@ -612,13 +872,25 @@ window.ZL_BILANZ = {
     "waehrung": "USD",
     "vorher_datum": "2026-11-24",
     "vorher": 563.92,
-    "jetzt_datum": "2026-12-01",
-    "jetzt": 519.73,
-    "seit": -7.8,
+    "jetzt_datum": "2026-12-24",
+    "jetzt": 525.41,
+    "seit": -6.8,
     "tag1_pct": 0.0,
-    "xbi_seit": 2.3
+    "xbi_seit": 0.2
    },
-   "quellen": []
+   "quellen": [],
+   "merkmale": {
+    "modalitaet": "fusion protein",
+    "first_in_class": false,
+    "designations": "Breakthrough Therapy, Accelerated Approval Pathway",
+    "unmet_need": 4,
+    "effekt": 4,
+    "neuheit": 3,
+    "peak_sales_mrd": 3,
+    "marktkap_mrd": 120,
+    "patienten": 400000.0,
+    "psychedelikum": false
+   }
   },
   {
    "id": "molgramostim",
@@ -645,13 +917,26 @@ window.ZL_BILANZ = {
     "waehrung": "USD",
     "vorher_datum": "2026-11-19",
     "vorher": 5.21,
-    "jetzt_datum": "2026-12-01",
-    "jetzt": 4.55,
-    "seit": -12.7,
+    "jetzt_datum": "2026-12-24",
+    "jetzt": 4.22,
+    "seit": -19.0,
     "tag1_pct": -18.2,
-    "xbi_seit": 11.3
+    "xbi_seit": 9.0
    },
-   "quellen": []
+   "quellen": [],
+   "merkmale": {
+    "modalitaet": "recombinant protein (inhaled)",
+    "first_in_class": true,
+    "designations": "Breakthrough Therapy, Orphan Drug, Fast Track, Priority Review",
+    "unmet_need": 5,
+    "effekt": 3,
+    "neuheit": 4,
+    "peak_sales_mrd": 0.6,
+    "marktkap_mrd": 1,
+    "patienten": 10000.0,
+    "psychedelikum": false
+   }
   }
- ]
+ ],
+ "kurse_stand": "2026-12-25"
 };

@@ -185,7 +185,7 @@
       <p class="small muted">Läuft automatisch am 1. jedes Monats und aktualisiert diese Seite und das Dashboard.</p></div>
     <div class="card"><h3>Änderungsprotokoll</h3><table class="t"><tbody>${[...DATA.aenderungen].sort((a, b) => b.datum.localeCompare(a.datum) || b.nr - a.nr).map((a) => `<tr><td class="mono tiny" style="white-space:nowrap">${datum(a.datum)}</td><td><b>${esc(a.kandidat)}</b> · <span class="muted">${esc(a.art)}</span><br>${esc(a.notiz)}</td></tr>`).join('')}</tbody></table></div>`;
 
-  const VIEWS = [['zeitplan', 'Zeitplan', viewZeitplan, true], ['bilanz', 'Bilanz', viewBilanz, false], ['rangliste', 'Rangliste', viewRangliste, true], ['psy', 'Psychiatrie', viewPsy, false], ['depot', 'Depot', viewDepot, false], ['methodik', 'Methodik', viewMethodik, false]];
+  const VIEWS = [['zeitplan', 'Zeitplan', viewZeitplan, true], ['bilanz', 'Bilanz', viewBilanz, false], ['auswertung', 'Auswertung', () => window.ZL_AUSWERTUNG ? ZL_AUSWERTUNG.view() : '', false], ['rangliste', 'Rangliste', viewRangliste, true], ['psy', 'Psychiatrie', viewPsy, false], ['depot', 'Depot', viewDepot, false], ['methodik', 'Methodik', viewMethodik, false]];
 
   const render = () => {
     const in90 = K.filter((k) => k.tage >= 0 && k.tage <= 90).length;
@@ -238,6 +238,7 @@
     const t = e.target;
     if (t.closest('[data-close]') || t.id === 'sheet') { $('#sheet').hidden = true; return; }
     const v = t.closest('[data-view]'); if (v) { S.view = v.dataset.view; save(); render(); window.scrollTo(0, 0); return; }
+    const aw = t.closest('[data-aw]'); if (aw) { const sc = [...document.querySelectorAll('.chips')].map((x) => x.scrollLeft); ZL_AUSWERTUNG.klick(aw); render(); document.querySelectorAll('.chips').forEach((x, i) => { x.scrollLeft = sc[i] || 0; }); return; }
     const g = t.closest('[data-gruppe]'); if (g) { S.gruppe = g.dataset.gruppe; save(); render(); return; }
     const so = t.closest('[data-sort]'); if (so) { S.sort = so.dataset.sort; save(); render(); return; }
     const er = t.closest('[data-erg]'); if (er) { S.erg = er.dataset.erg; save(); render(); return; }
