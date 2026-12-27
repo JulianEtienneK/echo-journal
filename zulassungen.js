@@ -44,21 +44,22 @@
   const ergTag = (b) => `<span class="tag ${ERG[b.ergebnis][1]}">${ERG[b.ergebnis][0]}</span>`;
   const outcome = (b) => (b.ergebnis === 'zugelassen' ? 1 : b.ergebnis === 'abgelehnt' || b.ergebnis === 'gescheitert' ? 0 : null);
   // Treffer: Richtung stimmt (≥ 50 % und zugelassen, < 50 % und abgelehnt); Termin: Entscheidung bis Ende des genannten Zeitfensters
-  const treffer = (b) => { const o = outcome(b); return o == null || !b.prognose ? null : (b.prognose.p >= 50) === (o === 1); };
-  const imFenster = (b) => (b.prognose && b.ergebnis !== 'radarfehler' ? (b.ergebnis === 'verschoben' ? false : b.datum <= b.prognose.termin_bis) : null);
+  const treffer = (b) => { const o = outcome(b); return o == null || !b.prognose || b.prognose.bekannt ? null : (b.prognose.p >= 50) === (o === 1); };
+  const imFenster = (b) => (b.prognose && !b.prognose.bekannt && b.ergebnis !== 'radarfehler' ? (b.ergebnis === 'verschoben' ? false : b.datum <= b.prognose.termin_bis) : null);
   const kursTxt = (k) => (k ? `${signed(k.seit)} seit der Entscheidung <span class="muted">(Biotech-Index ${signed(k.xbi_seit)})</span>` : '');
   const bilanzStats = () => {
-    const ent = B.filter((b) => b.prognose && outcome(b) != null);
+    const ent = B.filter((b) => b.prognose && !b.prognose.bekannt && outcome(b) != null);
     const brier = ent.reduce((a, b) => a + (b.prognose.p / 100 - outcome(b)) ** 2, 0) / (ent.length || 1);
     const naiv = ent.reduce((a, b) => a + (b.basis / 100 - outcome(b)) ** 2, 0) / (ent.length || 1);
     const ter = B.filter((b) => imFenster(b) != null);
     return { n: ent.length, brier, naiv, skill: naiv ? 1 - brier / naiv : 0, richtig: ent.filter(treffer).length,
-      termin: ter.filter(imFenster).length, terN: ter.length, fehler: B.filter((b) => b.ergebnis === 'radarfehler').length };
+      mittelP: ent.reduce((a, b) => a + b.prognose.p, 0) / (ent.length || 1), ja: ent.filter((b) => outcome(b) === 1).length, daneben: ent.filter((b) => !treffer(b)), termin: ter.filter(imFenster).length, terN: ter.length, fehler: B.filter((b) => b.ergebnis === 'radarfehler').length };
   };
+  window.ZL_STATS = bilanzStats;
   const dez = (x, n = 2) => x.toFixed(n).replace('.', ',');
   const bItem = (b) => {
     const p = b.prognose, tr = treffer(b), f = imFenster(b);
-    const prog = p ? `Prognose ${p.p} % · ${esc(p.termin)}${tr == null ? '' : tr ? ' → <b class="up">richtig</b>' : ' → <b class="down">daneben</b>'}${f == null ? '' : f ? ' · Termin gehalten' : ' · Termin verfehlt'}` : 'vor dem Radar entschieden, keine Prognose';
+    const prog = p ? `Prognose ${p.p} % · ${esc(p.termin)}${p.bekannt ? ' · Ausgang war da schon bekannt, zählt nicht' : tr == null ? '' : tr ? ' → <b class="up">richtig</b>' : ' → <b class="down">daneben</b>'}${f == null ? '' : f ? ' · Termin gehalten' : ' · Termin verfehlt'}` : 'vor dem Radar entschieden, keine Prognose';
     return `<button class="item" data-bid="${esc(b.id)}"><span class="stripe" style="background:${farbe(b.gruppe)}"></span>
       <div class="row spread" style="align-items:flex-start"><span class="nm">${esc(b.wirkstoff)}${b.marke ? ` <span class="muted" style="font-weight:500">· ${esc(b.marke)}</span>` : ''}</span>${ergTag(b)}</div>
       <div class="meta"><span>${esc(b.behoerde)} · ${esc(b.datum_text || datum(b.datum))}</span><span>${esc(b.indikation.length > 80 ? b.indikation.slice(0, 78) + '…' : b.indikation)}</span></div>

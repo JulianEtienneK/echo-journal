@@ -42,7 +42,7 @@
     return window.ZL_BILANZ.eintraege.map(b => {
       const s = KU[b.id], k = b.kurs, r = Object.assign(merk(b.merkmale || K.get(b.radar_id)), { id: b.id, name: b.wirkstoff, gruppe: b.gruppe, behoerde: b.behoerde === 'Daten' ? 'Studiendaten' : b.behoerde, ticker: k && k.ticker, fehler: b.ergebnis === 'radarfehler', s,
         erg: b.ergebnis === 'zugelassen' || b.ergebnis === 'radarfehler' ? 'ja' : b.ergebnis === 'verschoben' ? 'spaeter' : 'nein' });
-      r.p = b.prognose && !r.fehler ? b.prognose.p : null;
+      r.p = b.prognose && !r.fehler && !b.prognose.bekannt ? b.prognose.p : null;
       r.kurs = z => { if (z === 'heute') return k && k.seit != null ? k.seit - (A.x ? k.xbi_seit || 0 : 0) : null; const i = s ? s.t.indexOf(ZEIT[z][1]) : -1; return i < 0 ? null : s.k[i] - (A.x ? s.x[i] : 0); };
       return r;
     });
@@ -92,13 +92,21 @@
       <div class="aw-ax tiny muted"><span>0 %</span><span>50 %</span><span>100 %</span></div></div>`;
   };
 
+  /* Gesamturteil über die Prognosen, gleiche Rechnung wie im Reiter Bilanz */
+  const guete = () => {
+    const s = window.ZL_STATS && ZL_STATS(); if (!s || !s.n) return ''; const k = x => x.toFixed(2).replace('.', ','), q = 100 * s.ja / s.n, sk = Math.round(s.skill * 100);
+    return `<div class="card"><h3>Wie gut waren die Prognosen?</h3><div class="nums"><div>Richtung richtig<b>${s.richtig} von ${s.n}</b></div><div>Termin gehalten<b>${s.termin} von ${s.terN}</b></div><div>Fehler (Brier)<b>${k(s.brier)}</b></div></div>
+      <p class="small">Der Fehler ist <b>${Math.abs(sk)} % ${sk >= 0 ? 'kleiner' : 'größer'}</b> als bei einer Schätzung nur nach historischer Erfolgsrate (${k(s.naiv)}; 0 wäre perfekt). Vorhergesagt waren im Mittel ${Math.round(s.mittelP)} % Zulassungen, eingetreten sind ${Math.round(q)} %.</p>
+      ${s.daneben.length ? `<p class="small">Daneben: ${s.daneben.map(b => `<button class="link" style="padding:0;text-decoration:underline;white-space:normal" data-bid="${esc(b.id)}">${esc(b.wirkstoff)}</button> (${b.prognose.p} %, ${esc(b.ergebnis)})`).join(', ')}</p>` : ''}
+      <span class="tiny muted">${s.n} auswertbare Entscheidungen${s.n < 30 ? ', für ein sicheres Urteil noch zu wenige' : ''}. Nicht gezählt: Fälle, deren Ausgang bei der Prognose schon feststand.</span></div>`;
+  };
   /* ---------- Vorhersagekraft: Rangkorrelation mit Permutationstest ---------- */
   const rang = l => { const s = l.map((v, i) => [v, i]).sort((a, b) => a[0] - b[0]), r = []; for (let i = 0; i < s.length;) { let j = i; while (j < s.length && s[j][0] === s[i][0]) j++; for (let k = i; k < j; k++) r[s[k][1]] = (i + j - 1) / 2; i = j; } return r; };
   const korr = (a, b) => { const x = mittel(a), y = mittel(b); let o = 0, p = 0, q = 0; a.forEach((v, i) => { o += (v - x) * (b[i] - y); p += (v - x) ** 2; q += (b[i] - y) ** 2; }); return p && q ? o / Math.sqrt(p * q) : null; };
   const test = (a, b) => { const x = rang(a), y = rang(b), r = korr(x, y); if (r == null) return null; let s = 7, c = 0; const z = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648, N = 2000; for (let k = 0; k < N; k++) { const u = y.slice(); for (let i = u.length - 1; i > 0; i--) { const j = Math.floor(z() * (i + 1)); [u[i], u[j]] = [u[j], u[i]]; } if (Math.abs(korr(x, u)) >= Math.abs(r) - 1e-9) c++; } return { r, p: (c + 1) / (N + 1) }; };
   const PAR = [['Prognose vorab', r => r.p], ['Überraschung', r => r.p == null || r.erg === 'spaeter' ? null : (r.erg === 'ja' ? 1 : 0) - r.p / 100], ['Hebel für die Firma', r => r.hebel], ['Firmengröße', r => r.mcap], ['Spitzenumsatz', r => r.peak], ['Patientenzahl', r => r.pat], ['Neuheit', r => r.neuheit], ['Effektstärke', r => r.effekt], ['Unmet Need', r => r.need], ['First-in-class', r => r.fic == null ? null : +r.fic], ['Sonderstatus', r => r.desig == null ? null : 2 - status(r.desig)[0]]];
   const parKarte = l => {
-    const ziel = A.ziel, y = r => ziel === 'ja' ? (r.fehler || r.erg === 'spaeter' ? null : r.erg === 'ja' ? 1 : 0) : (v => v == null ? null : ziel === 'staerke' ? Math.abs(v) : v)(r.kurs(A.z));
+    const ziel = A.ziel, y = r => ziel === 'ja' ? (r.fehler || r.p == null || r.erg === 'spaeter' ? null : r.erg === 'ja' ? 1 : 0) : (v => v == null ? null : ziel === 'staerke' ? Math.abs(v) : v)(r.kurs(A.z));
     const xs = PAR.filter(([n]) => !(ziel === 'ja' && n === 'Überraschung')).map(([n, f]) => { const d = l.map(r => [f(r), y(r)]).filter(x => x[0] != null && x[1] != null && !isNaN(x[0])); const t = d.length >= 6 ? test(d.map(x => +x[0]), d.map(x => x[1])) : null; return { n, c: d.length, t }; }).sort((a, b) => (b.t ? Math.abs(b.t.r) : -1) - (a.t ? Math.abs(a.t.r) : -1));
     const k = xs.filter(x => x.t).length, sig = x => x.t && x.t.p * k < .05;
     return `<div class="card"><h3>Welche Merkmale sagen etwas voraus?</h3><span class="small muted">Alle Merkmale stammen vom Radar-Stand vor der Entscheidung, nur die Überraschung kennt das Ergebnis. Rechts = je höher das Merkmal, desto ${ziel === 'ja' ? 'eher zugelassen' : ziel === 'staerke' ? 'größer der Ausschlag' : 'besser die Aktie'}.</span>
@@ -137,8 +145,8 @@
       return `<div class="seg"><button data-aw="daten" data-v="zu" aria-pressed="${!off}">Entschieden (${B.eintraege.length})</button><button data-aw="daten" data-v="offen" aria-pressed="${off}">Offen (${window.ZULASSUNGEN.kandidaten.length})</button></div>
         <div class="stack" style="display:grid;gap:6px"><h4>Zusammenfassen nach</h4>${chips('g', wahl, A.g)}</div>
         ${off ? offenKarten(gs) : `<div style="display:grid;gap:6px"><h4>Kurs-Zeitraum</h4><div class="chips">${Object.entries(ZEIT).map(([k, z]) => `<button class="chip" data-aw="z" data-v="${k}" aria-pressed="${A.z === k}">${z[0]}</button>`).join('')}<button class="chip" data-aw="x" aria-pressed="${A.x}">gegen Biotech-Index</button></div></div>
-        ${kursKarte(gs)}${verlauf(gs)}${progKarte(gs)}${parKarte(l)}
-        <p class="note">Kurse bis ${d(B.kurse_stand || B.stand)}. ${l.filter(r => r.fehler).length} Fälle waren schon vor der ersten Prognose entschieden; sie zählen beim Kurs mit, bei der Prognose nicht. Kursbewegungen können andere Gründe haben, bei Konzernen fast immer. Keine Anlageberatung.</p>`}`;
+        ${guete()}${progKarte(gs)}${kursKarte(gs)}${verlauf(gs)}${parKarte(l)}
+        <p class="note">Kurse bis ${d(B.kurse_stand || B.stand)}. ${l.filter(r => r.p == null).length} Fälle waren schon vor der ersten Prognose entschieden oder bekannt; sie zählen beim Kurs mit, bei der Prognose nicht. Kursbewegungen können andere Gründe haben, bei Konzernen fast immer. Keine Anlageberatung.</p>`}`;
     },
     klick(b) { const k = b.dataset.aw; if (k === 'x') A.x = !A.x; else A[k] = b.dataset.v; merke(); },
   };

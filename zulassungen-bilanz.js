@@ -2,6 +2,7 @@
 // Eigene Datei, damit das Monats-Update von zulassungen-data.js sie nicht überschreibt; das Update ergänzt sie (Scheduled Task).
 // Beim Monats-Update zusätzlich: neuen Einträgen, deren id/radar_id im Radar anders hieß, "merkmal_id" (Kandidaten-id im alten Radar) geben,
 // dann `python3 zulassungen-kurse.py` ausführen und zulassungen-kurse.js mit committen. Das Skript füllt "merkmale", alle Kurse und die Verläufe für die Ansicht „Auswertung“.
+// Stand der Ausgang bei der Prognose schon fest (z. B. Studie bereits gescheitert), prognose.bekannt = true setzen; der Fall zählt dann nicht.
 // Vorhandene "merkmale" nie nachträglich ändern (Stand vor der Entscheidung).
 window.ZL_BILANZ = {
  "stand": "2026-12-02",
@@ -814,6 +815,7 @@ window.ZL_BILANZ = {
    "indikation": "Erhöhtes Lp(a) mit Herz-Kreislauf-Erkrankung",
    "prognose": {
     "p": 3,
+    "bekannt": true,
     "termin": "Q4 2026 (Daten)",
     "termin_bis": "2026-12-31",
     "quelle": "Radar 03.11.2026"
