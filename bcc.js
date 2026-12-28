@@ -200,7 +200,7 @@ function bodyBio() {
 }
 /* ---------- Schritt für Schritt ----------
    Ein Baustein: vier Häppchen → je eine eigene Zusammenfassung → alles in zwei, drei Sätzen → Auflösung → eine Aufgabe.
-   B.st[id] = { d, n } erledigt · B.wd['id:schritt'] = { due, iv } Lücken, die an späteren Tagen vorweg abgefragt werden
+   B.st[id] = { d, n } erledigt · B.wd['id:schritt'] = { due, iv } Einzelschritte, die an späteren Tagen vorweg abgefragt werden
    B.run = laufender Baustein, überlebt ein Neuladen. */
 B.st = B.st || {}; B.wd = B.wd || {};
 const unit = id => PFAD.find(u => u.id === id);
@@ -210,21 +210,23 @@ const wdDue = () => Object.keys(B.wd).filter(k => B.wd[k].due <= today() && wdAs
 function nextUnit() { return PFAD.find(u => !B.st[u.id]) || PFAD.slice().sort((a, b) => B.st[a.id].d < B.st[b.id].d ? -1 : 1)[0]; }
 function startUnit(id) { B.run = { id, ph: 'start', i: 0, tx: ['', '', '', ''], all: '', ok: {}, w: wdDue().slice(0, 4), wi: 0, show: false }; save(); }
 function runNow() { if (!B.run || !unit(B.run.id)) startUnit(nextUnit().id); const r = B.run; if (r.ph === 'start' && !r.wi && r.d !== today()) { r.w = wdDue().slice(0, 4); r.d = today(); } return r; }
-/* gewusst: Abstand wächst · nicht gewusst: morgen wieder. Beim ersten Mal kommen nur Lücken in die Wiederholung. */
-/* 25.12.2026: nichts fällt mehr nach 40 Tagen heraus. Gewusste Einzelschritte kommen nicht extra wieder, aber von jedem Baustein
-   bleibt die Aufgabe dauerhaft in der Wiederholung (abstand.js), dazu jede Lücke. */
+/* gewusst: Abstand wächst · nicht gewusst: morgen wieder. */
+/* 25.12.2026: nichts fällt mehr nach 40 Tagen heraus. 28.12.2026, Julian: auch Gewusstes wird geplant, nur mit mehr
+   Abstand (erstes Mal 4 Tage, „Leicht" 14). Vorher kam es nicht extra wieder. */
 const wdOpt = c => ({ alt: c.iv, faellig: c.due ? new Date(c.due + 'T12:00').getTime() : 0, frueher: 1 });
-/* Knöpfe wie bei StB (26.12.2026). gew = schon gewählte Note in der Auflösung; extra = Gewusstes kommt nicht extra wieder */
-const wdKn = (act, i, k, gew, extra) => { const c = B.wd[k] || {}; return ABSTAND.knoepfe({ attr: g => `data-act="${act}" data-i="${i}" data-v="${g}"${gew !== undefined ? ` aria-pressed="${gew === g}"` : ''}`,
-  wann: g => extra && g > 2 && !B.wd[k] ? 'reicht so' : ABSTAND.text(ABSTAND.vorschau(c, g, wdOpt(c))), haupt: gew === undefined ? 3 : gew || 9, nur: extra ? [1, 2, 3] : null }); };
+/* Knöpfe wie bei StB (26.12.2026). gew = schon gewählte Note in der Auflösung */
+const wdKn = (act, i, k, gew) => { const c = B.wd[k] || {}; return ABSTAND.knoepfe({ attr: g => `data-act="${act}" data-i="${i}" data-v="${g}"${gew !== undefined ? ` aria-pressed="${gew === g}"` : ''}`,
+  wann: g => ABSTAND.text(ABSTAND.vorschau(c, g, wdOpt(c))), haupt: gew === undefined ? 3 : gew || 9 }); };
 const alsNote = v => v === true ? 3 : v === false ? 1 : v || null; // angefangene Bausteine von früher
 function wdSet(k, ok, neu, g) {
-  const w = B.wd[k]; if (w && w.x) return; if (ok && neu && g !== 2 && !w && !k.endsWith(':x')) return;
+  const w = B.wd[k]; if (w && w.x) return;
   const c = w || (B.wd[k] = {}), iv = ABSTAND.note(c, g || (ok ? 3 : 1), wdOpt(c));
   c.iv = iv; c.due = addD(iv);
   if (!neu && window.EULE && (!ok || c.S < 45)) { const x = wdAsk(k); if (x) EULE.push({ src: 'bcc', ctx: 'Biochemie · ' + x.u.t, q: x.q, a: x.a, ref: k }); }
 }
 { let i = 0; for (const id of Object.keys(B.st)) if (unit(id) && unit(id).x && !B.wd[id + ':x']) B.wd[id + ':x'] = { iv: 4, due: addD(1 + (i++ >> 1)) }; }
+/* Einmalig: Gewusstes aus schon fertigen Bausteinen nachholen, höchstens drei pro Tag, damit kein Berg entsteht */
+if (!B.wdAlle) { let i = 0; for (const u of PFAD) if (B.st[u.id]) u.st.forEach((_, n) => { const k = u.id + ':' + n; if (!B.wd[k]) B.wd[k] = { iv: 4, due: addD(1 + Math.floor(i++ / 3)) }; }); B.wdAlle = 1; if (i) save(); }
 const feld = (v, ph) => `<textarea class="input" id="bc-st" rows="3" placeholder="${ph}">${esc(v)}</textarea><button class="btn sm" data-act="st-mic" style="align-self:flex-start">🎙 Diktieren</button>`;
 function bodyStep() {
   if (!PFAD.length) return '';
@@ -246,8 +248,8 @@ function bodyStep() {
     <div class="row" style="gap:8px"><button class="btn sm" data-act="st-auf">Häppchen ansehen</button><button class="btn primary grow" data-act="st-next">Weiter</button></div>`);
   if (r.ph === 'all') return card(`${punkte}<p style="margin:0;font-size:18px"><b>Jetzt alles zusammen: Was ist der rote Faden?</b></p><span class="small muted">Zwei, drei Sätze aus dem Kopf: ${u.st.map(x => esc(x[0])).join(' · ')}</span>
     ${feld(r.all, 'Als würdest du es jemandem im Team erklären')}<button class="btn primary" data-act="st-end">Auflösen</button>`);
-  if (r.ph === 'end') return card(`${punkte}<span class="small muted">Vergleiche den Inhalt, nicht den Wortlaut. Was fehlte, kommt morgen kurz zurück.</span>
-    ${u.st.map((x, i) => `<div class="stv"><b class="small">${esc(x[2])}</b><span class="small muted">${r.tx[i].trim() ? 'Du: ' + esc(r.tx[i].trim()) : 'Du: laut gesagt'}</span><span>${esc(KARTE.a(x[2], x[3]))}</span>${KARTE.btn({ q: x[2], a: x[3], ctx: 'Biochemie · ' + u.t, shown: true, nurA: 1 })}${wdKn('st-ok', i, r.id + ':' + i, alsNote(r.ok[i]), true)}</div>`).join('')}
+  if (r.ph === 'end') return card(`${punkte}<span class="small muted">Vergleiche den Inhalt, nicht den Wortlaut. Lücken kommen morgen wieder, Gewusstes mit mehr Abstand.</span>
+    ${u.st.map((x, i) => `<div class="stv"><b class="small">${esc(x[2])}</b><span class="small muted">${r.tx[i].trim() ? 'Du: ' + esc(r.tx[i].trim()) : 'Du: laut gesagt'}</span><span>${esc(KARTE.a(x[2], x[3]))}</span>${KARTE.btn({ q: x[2], a: x[3], ctx: 'Biochemie · ' + u.t, shown: true, nurA: 1 })}${wdKn('st-ok', i, r.id + ':' + i, alsNote(r.ok[i]))}</div>`).join('')}
     <div class="stv" style="border-color:var(--calm)"><b class="small">Der rote Faden</b>${r.all.trim() ? `<span class="small muted">Du: ${esc(r.all.trim())}</span>` : ''}<span style="line-height:1.55">${esc(u.sum)}</span></div>
     <div class="row" style="gap:8px;align-items:flex-start"><button class="btn sm" data-act="st-say" aria-label="Vorlesen">🔊</button><span class="small"><b>Auf Englisch:</b> ${esc(u.en)}</span></div>
     ${u.pj ? `<span class="small muted">🧫 Fürs Projekt: ${esc(u.pj)}</span>` : ''}
@@ -259,7 +261,7 @@ function bodyStep() {
 /* Übersicht aller Bausteine, jeder ist frei wählbar */
 function leiter() {
   const g = [...new Set(PFAD.map(u => u.b))], n = PFAD.filter(u => B.st[u.id]).length, w = Object.keys(B.wd).length;
-  return `<details class="card"><summary><b>Alle Bausteine</b> <span class="small muted">· ${n} von ${PFAD.length} geschafft${w ? ' · ' + w + ' Lücken in Wiederholung' : ''}</span></summary><div class="stack" style="gap:14px;margin-top:12px">
+  return `<details class="card"><summary><b>Alle Bausteine</b> <span class="small muted">· ${n} von ${PFAD.length} geschafft${w ? ' · ' + w + ' Karten in Wiederholung' : ''}</span></summary><div class="stack" style="gap:14px;margin-top:12px">
     ${g.map(b => { const l = PFAD.filter(u => u.b === b); return `<div class="stack" style="gap:6px"><span class="small"><b>${esc(b)}</b> <span class="muted">${l.filter(u => B.st[u.id]).length}/${l.length}</span></span><div class="chips">${l.map(u => `<button class="chip${B.run && B.run.id === u.id ? ' on' : ''}" data-act="st-pick" data-id="${u.id}">${u.em} ${esc(u.t)}${B.st[u.id] ? ' ✓' : ''}</button>`).join('')}</div></div>`; }).join('')}</div></details>`;
 }
 function stepAct(a, b) {
