@@ -107,6 +107,7 @@ function home() {
     <div class="row spread"><span class="small">Füllwörter pro 100 Wörter (Versuch 1)</span>${spark(fu)}<b class="mono">${fu.length ? String(fu[fu.length - 1]).replace('.', ',') : '—'}</b></div>
     <span class="small muted">${S.sessions.length} Runden · ${new Set(S.sessions.map(s => s.week)).size} Wochen</span>
     ${S.sessions.slice(-5).reverse().map(s => { const sk2 = SK.find(x => x.id === s.skill) || {}; const v1 = avg((s.versuche[0] || {}).scores), v2 = avg((s.versuche[1] || {}).scores); return `<div class="row spread small"><span>${esc(sk2.emoji || '')} ${esc(sk2.titel || s.skill)} <span class="muted">· ${new Date(s.t).toLocaleDateString('de-DE')}</span></span><span class="mono">${v1 != null ? v1.toFixed(1).replace('.', ',') : '—'} → ${v2 != null ? v2.toFixed(1).replace('.', ',') : '—'}</span></div>`; }).join('')}</section>` : ''}
+  <div id="leute">${window.LEUTE ? LEUTE.html() : ''}</div>
   <h3 style="margin:8px 4px 0">Wann immer dir danach ist</h3>
   ${SK.filter(x => x.id !== sk.id).map(x => `<button class="card" data-act="start" data-v="${x.id}" style="text-align:left;padding:12px 14px;gap:2px"><b>${esc(x.emoji + ' ' + x.titel)}</b><span class="small muted">${x.mode === 'dialog' ? 'Gespräch: Echo spricht, du antwortest' : 'Frei sprechen'} · ${x.sek} s</span></button>`).join('')}
   <details class="card"><summary><b>Stimme und Aufnahme</b></summary><div class="stack" style="gap:8px;margin-top:8px">
@@ -206,3 +207,4 @@ app.addEventListener('change', ev => {
   if (ev.target.id === 'aufn') { S.aufnahme = ev.target.checked; save(); }
 });
 render();
+if (location.hash === '#leute') { const el = document.getElementById('leute'); if (el) el.scrollIntoView(); }
