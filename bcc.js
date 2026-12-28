@@ -14,6 +14,15 @@ const D = window.BCC || { G: [], C: [], S: [] };
 const X = window.BCCP || { SAY: [], PHRASE: [], FERMI: [], POS: [], BG: [] };
 
 const PFAD = window.BCCPFAD || [];
+/* 28.12.2026: drei Tiefenstufen je Baustein (bcc-tief.js). lv 1 Überblick · 2 Vertiefung · 3 Prüfung. */
+const TIEF = window.BCCTIEF || {}, PRUEF = window.BCCPRUEF || {}, SYN = window.BCCSYN || [];
+const LV = [null,
+  { n: 'Überblick', em: '📖', s: 'Lesen, zuklappen, selbst sagen' },
+  { n: 'Vertiefung', em: '🔬', s: 'Zwei Schritte mehr: Mechanismus, Zahlen, Grenzfälle' },
+  { n: 'Prüfung', em: '🎯', s: 'Kein Text: alle Fragen am Stück, dazu eine Transferfrage' }];
+const hatTief = id => !!(TIEF[id] && TIEF[id].st);
+const stepsOf = (u, lv) => lv >= 2 && hatTief(u.id) ? u.st.concat(TIEF[u.id].st) : u.st;
+const maxLv = id => (B.st[id] || {}).lv || 0;
 
 const MODES = {
   step: { em: '🪜', t: 'Schritt für Schritt', s: 'Kurz lesen, zuklappen, selbst zusammenfassen, am Ende auflösen', list: () => PFAD },
@@ -50,7 +59,7 @@ function tick(k) { const s = state(); if (!s.done.includes(k)) s.done.push(k); B
 const didToday = k => state().done.includes(k);
 function next(k) { const s = state(); s.adv[k] = (s.adv[k] || 0) + 1; save(); }
 
-let ANS = '', FIN = false;
+let ANS = '', FIN = false, LAST = null;
 /* Vorschlag fürs Weitermachen: das nächste Format der Rotation, das heute noch nicht dran war. */
 function suggest() { for (let i = 1; i <= ROT.length; i++) { const k = ROT[(dayNo() + i) % ROT.length]; if (!didToday(k) && items(k).length) return k; } return null; }
 let MODE = modeOfDay(), SHOW = false, NOTE = '', PI = 0, HIT = {}, CLOCK = null, LEFT = 600, RUN = false, MINI = null, MLEFT = 0;
@@ -101,7 +110,8 @@ function bodyFin() {
   const st = MODE === 'step', nu = st && nextUnit(), k = suggest(), rest = LEFT > 0 && LEFT < 600;
   return `<section class="card" style="border-color:var(--calm)"><h3 style="margin:0">✓ ${esc(MODES[MODE].t)} erledigt</h3>
     <span class="small muted">${rest ? 'Noch ' + mmss(LEFT) + ' auf der Uhr.' : 'Für heute zählt der Tag.'} Weiter, oder Schluss für heute?</span>
-    ${st ? `<button class="btn primary" data-act="again">Nächster Baustein: ${nu.em} ${esc(nu.t)}</button>` : ''}
+    ${st && LAST && maxLv(LAST) < 3 ? `<button class="btn primary" data-act="st-pick" data-id="${LAST}" data-lv="${maxLv(LAST) + 1 === 2 && !hatTief(LAST) ? 3 : maxLv(LAST) + 1}">${LV[maxLv(LAST) + 1 === 2 && !hatTief(LAST) ? 3 : maxLv(LAST) + 1].em} Gleicher Baustein, Stufe ${LV[maxLv(LAST) + 1 === 2 && !hatTief(LAST) ? 3 : maxLv(LAST) + 1].n}</button>` : ''}
+    ${st ? `<button class="btn${LAST && maxLv(LAST) < 3 ? '' : ' primary'}" data-act="again">Nächster Baustein: ${nu.em} ${esc(nu.t)}</button>` : ''}
     ${k ? `<button class="btn${st ? '' : ' primary'}" data-act="mode" data-k="${k}">Weiter: ${MODES[k].em} ${esc(MODES[k].t)}</button>` : ''}
     ${st ? '' : `<button class="btn${k ? '' : ' primary'}" data-act="again">${MODES[MODE].em} ${MODE === 'phrase' ? 'Acht neue Wendungen' : 'Gleiches Format, neue Aufgabe'}</button>`}
     <a class="btn ghost" href="index.html" style="text-align:center;text-decoration:none">Fertig für heute</a></section>`;
@@ -205,10 +215,33 @@ function bodyBio() {
 B.st = B.st || {}; B.wd = B.wd || {};
 const unit = id => PFAD.find(u => u.id === id);
 const addD = n => { const d = new Date(today() + 'T12:00:00'); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-const wdAsk = k => { const [id, i] = k.split(':'), u = unit(id); return !u ? null : i === 'x' ? (u.x ? { u, q: u.x[0], a: u.x[1] } : null) : { u, q: u.st[+i][2], a: u.st[+i][3] }; };
+/* 28.12.2026: Schlüssel sind ':0..n' die Schritte (inkl. Vertiefung), ':x' und ':x2' die Aufgaben, ':p' die Transferfrage */
+const wdAsk = k => {
+  const [id, i] = k.split(':'), u = unit(id); if (!u) return null;
+  if (i === 'x') return u.x ? { u, q: u.x[0], a: u.x[1] } : null;
+  if (i === 'x2') { const t = TIEF[id] && TIEF[id].x2; return t ? { u, q: t[0], a: t[1] } : null; }
+  if (i === 'p') { const t = PRUEF[id]; return t ? { u, q: t[0], a: t[1] } : null; }
+  const st = stepsOf(u, 2)[+i]; return st ? { u, q: st[2], a: st[3] } : null;
+};
 const wdDue = () => Object.keys(B.wd).filter(k => B.wd[k].due <= today() && wdAsk(k)).sort((a, b) => B.wd[a].due < B.wd[b].due ? -1 : 1);
 function nextUnit() { return PFAD.find(u => !B.st[u.id]) || PFAD.slice().sort((a, b) => B.st[a.id].d < B.st[b.id].d ? -1 : 1)[0]; }
-function startUnit(id) { B.run = { id, ph: 'start', i: 0, tx: ['', '', '', ''], all: '', ok: {}, w: wdDue().slice(0, 4), wi: 0, show: false }; save(); }
+function startUnit(id, lv) {
+  const u = unit(id); lv = +lv || Math.min(3, Math.max(1, maxLv(id) + 1)); if (lv === 2 && !hatTief(id)) lv = 3;
+  B.run = { id, lv, ph: 'start', i: 0, tx: stepsOf(u, lv).map(() => ''), all: '', ok: {}, w: wdDue().slice(0, 4), wi: 0, show: false }; save();
+}
+/* Prüfungsstufe: alle Fragen des Bausteins, dann Transfer, am Schluss der englische Satz */
+function pruefList(u) {
+  const out = stepsOf(u, 2).map((s, i) => ({ k: u.id + ':' + i, q: s[2], a: s[3] }));
+  if (u.x) out.push({ k: u.id + ':x', q: u.x[0], a: u.x[1] });
+  const t = TIEF[u.id] && TIEF[u.id].x2; if (t) out.push({ k: u.id + ':x2', q: t[0], a: t[1] });
+  const p = PRUEF[u.id]; if (p) out.push({ k: u.id + ':p', q: p[0], a: p[1], hart: 1 });
+  return out;
+}
+/* Kapitelfrage: erscheint, wenn alle Bausteine des Kapitels mindestens einmal durch sind */
+function synFor(u) {
+  const s = SYN.find(x => x.b === u.b); if (!s) return null;
+  return PFAD.filter(x => x.b === u.b).every(x => B.st[x.id]) ? s : null;
+}
 function runNow() { if (!B.run || !unit(B.run.id)) startUnit(nextUnit().id); const r = B.run; if (r.ph === 'start' && !r.wi && r.d !== today()) { r.w = wdDue().slice(0, 4); r.d = today(); } return r; }
 /* gewusst: Abstand wächst · nicht gewusst: morgen wieder. */
 /* 25.12.2026: nichts fällt mehr nach 40 Tagen heraus. 28.12.2026, Julian: auch Gewusstes wird geplant, nur mit mehr
@@ -230,26 +263,48 @@ if (!B.wdAlle) { let i = 0; for (const u of PFAD) if (B.st[u.id]) u.st.forEach((
 const feld = (v, ph) => `<textarea class="input" id="bc-st" rows="3" placeholder="${ph}">${esc(v)}</textarea><button class="btn sm" data-act="st-mic" style="align-self:flex-start">🎙 Diktieren</button>`;
 function bodyStep() {
   if (!PFAD.length) return '';
-  const r = runNow(), u = unit(r.id), s = u.st[r.i], n = u.st.length;
+  const r = runNow(), u = unit(r.id), ST = stepsOf(u, r.lv || 1), s = ST[r.i], n = ST.length;
   const kopf = `<div class="row spread"><span class="eyebrow">${u.em} ${esc(u.b)}</span><span class="small muted">Baustein ${PFAD.indexOf(u) + 1}/${PFAD.length}</span></div><h3 style="margin:0;font-size:20px">${esc(u.t)}</h3>`;
-  const punkte = `<div class="stp">${u.st.map((_, i) => `<i class="${i < r.i || !['read', 'write'].includes(r.ph) ? 'on' : i === r.i ? 'now' : ''}"></i>`).join('')}<i class="${['end', 'x'].includes(r.ph) ? 'on' : r.ph === 'all' ? 'now' : ''}"></i></div>`;
+  const punkte = `<div class="stp">${ST.map((_, i) => `<i class="${i < r.i || !['read', 'write'].includes(r.ph) ? 'on' : i === r.i ? 'now' : ''}"></i>`).join('')}<i class="${['end', 'x'].includes(r.ph) ? 'on' : r.ph === 'all' ? 'now' : ''}"></i></div>`;
   const card = x => `<section class="card">${kopf}${x}</section>`;
   if (r.ph === 'start' && r.w.length > r.wi) {
     const w = wdAsk(r.w[r.wi]);
     if (w) return `<section class="card"><div class="row spread"><span class="eyebrow">Aufwärmen · ${esc(w.u.t)}</span><span class="small muted">${r.wi + 1}/${r.w.length}</span></div>
       <p style="margin:6px 0;font-size:18px"><b>${esc(KARTE.q(w.q, w.a))}</b></p>${r.show ? `<div class="ans">${esc(KARTE.a(w.q, w.a))}</div>${KARTE.btn({ del: r.w[r.wi], q: KARTE.q(w.q, w.a), q0: w.q, a: w.a, ctx: 'Biochemie · ' + w.u.t, shown: true })}${wdKn('st-wd', r.wi, r.w[r.wi])}` : `<span class="small muted">Wiederholung. Erst selbst antworten.</span><button class="btn primary" data-act="st-show">Antwort zeigen</button>`}</section>`;
   }
-  if (r.ph === 'start') return card(`<span class="small muted">${n} kurze Schritte. Du fasst jeden selbst zusammen, die richtige Fassung kommt erst am Ende.</span>
-    <button class="btn primary" data-act="st-go">Auffrischen: Häppchen lesen</button><button class="btn" data-act="st-test">Kenne ich noch: direkt abfragen</button>`);
+  if (r.ph === 'start') {
+    const lv = r.lv || 1, m = maxLv(u.id);
+    const chips = [1, 2, 3].map(x => `<button class="chip${lv === x ? ' on' : ''}" data-act="st-lv" data-v="${x}" ${x === 2 && !hatTief(u.id) ? 'disabled title="Für diesen Baustein gibt es keine Vertiefung"' : ''} aria-pressed="${lv === x}">${LV[x].em} ${LV[x].n}${m >= x ? ' ✓' : ''}</button>`).join('');
+    return card(`<div class="chips">${chips}</div><span class="small muted">${esc(LV[lv].s)} · ${lv === 3 ? pruefList(u).length + ' Fragen' : n + ' Schritte'}${m ? ' · zuletzt ' + LV[m].n : ''}</span>
+      ${lv === 3 ? '<button class="btn primary" data-act="st-pr">Abfrage starten</button>'
+        : `<button class="btn primary" data-act="st-go">${lv === 2 ? 'Vertiefung lesen' : 'Auffrischen: Häppchen lesen'}</button><button class="btn" data-act="st-test">Kenne ich noch: direkt abfragen</button>`}`);
+  }
+  if (r.ph === 'pr') {
+    const L = pruefList(u), syn = synFor(u), tot = L.length + (syn ? 1 : 0);
+    if (r.i >= L.length) {
+      if (syn && !r.synDone) return card(`<span class="eyebrow">Kapitelfrage · ${esc(u.b)}</span><span class="small muted">Frage ${tot}/${tot} · verbindet mehrere Bausteine</span>
+        <p style="margin:6px 0;font-size:18px"><b>${esc(syn.q)}</b></p>
+        ${r.show ? `<div class="ans" style="line-height:1.6">${esc(syn.a)}</div><button class="btn primary" data-act="st-syn">Weiter</button>`
+          : '<span class="small muted">Erst laut antworten, am besten auf Englisch.</span><button class="btn primary" data-act="st-show">Antwort zeigen</button>'}`);
+      return card(`<span class="eyebrow">Letzter Schritt</span><p style="margin:0;font-size:18px"><b>Sag diesen Satz laut auf Englisch:</b></p>
+        <div class="ans" style="line-height:1.6">${esc(u.en)}</div>
+        <div class="row" style="gap:8px"><button class="btn sm" data-act="st-say" aria-label="Vorlesen">🔊</button><button class="btn primary grow" data-act="st-fin">Baustein fertig</button></div>`);
+    }
+    const q = L[r.i];
+    return card(`<span class="eyebrow">${q.hart ? 'Transfer · Klausurniveau' : 'Abfrage'}</span><span class="small muted">Frage ${r.i + 1}/${tot}</span>
+      <p style="margin:6px 0;font-size:18px"><b>${esc(q.q)}</b></p>
+      ${r.show ? `<div class="ans" style="line-height:1.6">${esc(q.a)}</div>${wdKn('st-prok', r.i, q.k, alsNote(r.ok[r.i]))}`
+        : '<span class="small muted">Erst selbst antworten, dann aufdecken.</span><button class="btn primary" data-act="st-show">Antwort zeigen</button>'}`);
+  }
   if (r.ph === 'read') return card(`${punkte}<span class="small muted">Schritt ${r.i + 1} von ${n}</span><b style="font-size:17px">${esc(s[0])}</b>
     <p style="margin:0;font-size:18px;line-height:1.6">${esc(s[1])}</p><button class="btn primary" data-act="st-zu">Zuklappen und selbst sagen</button>`);
   if (r.ph === 'write') return card(`${punkte}<span class="small muted">Schritt ${r.i + 1} von ${n} · ${esc(s[0])}</span><p style="margin:0;font-size:18px"><b>${esc(s[2])}</b></p>
     ${feld(r.tx[r.i], 'In eigenen Worten, ein Satz. Oder laut sagen.')}
     <div class="row" style="gap:8px"><button class="btn sm" data-act="st-auf">Häppchen ansehen</button><button class="btn primary grow" data-act="st-next">Weiter</button></div>`);
-  if (r.ph === 'all') return card(`${punkte}<p style="margin:0;font-size:18px"><b>Jetzt alles zusammen: Was ist der rote Faden?</b></p><span class="small muted">Zwei, drei Sätze aus dem Kopf: ${u.st.map(x => esc(x[0])).join(' · ')}</span>
+  if (r.ph === 'all') return card(`${punkte}<p style="margin:0;font-size:18px"><b>Jetzt alles zusammen: Was ist der rote Faden?</b></p><span class="small muted">Zwei, drei Sätze aus dem Kopf: ${ST.map(x => esc(x[0])).join(' · ')}</span>
     ${feld(r.all, 'Als würdest du es jemandem im Team erklären')}<button class="btn primary" data-act="st-end">Auflösen</button>`);
   if (r.ph === 'end') return card(`${punkte}<span class="small muted">Vergleiche den Inhalt, nicht den Wortlaut. Lücken kommen morgen wieder, Gewusstes mit mehr Abstand.</span>
-    ${u.st.map((x, i) => `<div class="stv"><b class="small">${esc(x[2])}</b><span class="small muted">${r.tx[i].trim() ? 'Du: ' + esc(r.tx[i].trim()) : 'Du: laut gesagt'}</span><span>${esc(KARTE.a(x[2], x[3]))}</span>${KARTE.btn({ q: x[2], a: x[3], ctx: 'Biochemie · ' + u.t, shown: true, nurA: 1 })}${wdKn('st-ok', i, r.id + ':' + i, alsNote(r.ok[i]))}</div>`).join('')}
+    ${ST.map((x, i) => `<div class="stv"><b class="small">${esc(x[2])}</b><span class="small muted">${r.tx[i].trim() ? 'Du: ' + esc(r.tx[i].trim()) : 'Du: laut gesagt'}</span><span>${esc(KARTE.a(x[2], x[3]))}</span>${KARTE.btn({ q: x[2], a: x[3], ctx: 'Biochemie · ' + u.t, shown: true, nurA: 1 })}${wdKn('st-ok', i, r.id + ':' + i, alsNote(r.ok[i]))}</div>`).join('')}
     <div class="stv" style="border-color:var(--calm)"><b class="small">Der rote Faden</b>${r.all.trim() ? `<span class="small muted">Du: ${esc(r.all.trim())}</span>` : ''}<span style="line-height:1.55">${esc(u.sum)}</span></div>
     <div class="row" style="gap:8px;align-items:flex-start"><button class="btn sm" data-act="st-say" aria-label="Vorlesen">🔊</button><span class="small"><b>Auf Englisch:</b> ${esc(u.en)}</span></div>
     ${u.pj ? `<span class="small muted">🧫 Fürs Projekt: ${esc(u.pj)}</span>` : ''}
@@ -261,19 +316,25 @@ function bodyStep() {
 /* Übersicht aller Bausteine, jeder ist frei wählbar */
 function leiter() {
   const g = [...new Set(PFAD.map(u => u.b))], n = PFAD.filter(u => B.st[u.id]).length, w = Object.keys(B.wd).length;
-  return `<details class="card"><summary><b>Alle Bausteine</b> <span class="small muted">· ${n} von ${PFAD.length} geschafft${w ? ' · ' + w + ' Karten in Wiederholung' : ''}</span></summary><div class="stack" style="gap:14px;margin-top:12px">
-    ${g.map(b => { const l = PFAD.filter(u => u.b === b); return `<div class="stack" style="gap:6px"><span class="small"><b>${esc(b)}</b> <span class="muted">${l.filter(u => B.st[u.id]).length}/${l.length}</span></span><div class="chips">${l.map(u => `<button class="chip${B.run && B.run.id === u.id ? ' on' : ''}" data-act="st-pick" data-id="${u.id}">${u.em} ${esc(u.t)}${B.st[u.id] ? ' ✓' : ''}</button>`).join('')}</div></div>`; }).join('')}</div></details>`;
+  const tief = PFAD.filter(u => maxLv(u.id) >= 2).length, pr = PFAD.filter(u => maxLv(u.id) >= 3).length;
+  return `<details class="card"><summary><b>Alle Bausteine</b> <span class="small muted">· ${n} von ${PFAD.length} geschafft${tief ? ' · 🔬 ' + tief : ''}${pr ? ' · 🎯 ' + pr : ''}${w ? ' · ' + w + ' Karten in Wiederholung' : ''}</span></summary>
+    <span class="small muted" style="margin-top:8px;display:block">Jeder Baustein hat drei Stufen: 📖 Überblick, 🔬 Vertiefung, 🎯 Prüfung. Die Punkte zeigen, wie weit du bist.</span><div class="stack" style="gap:14px;margin-top:12px">
+    ${g.map(b => { const l = PFAD.filter(u => u.b === b); return `<div class="stack" style="gap:6px"><span class="small"><b>${esc(b)}</b> <span class="muted">${l.filter(u => B.st[u.id]).length}/${l.length}</span></span><div class="chips">${l.map(u => `<button class="chip${B.run && B.run.id === u.id ? ' on' : ''}" data-act="st-pick" data-id="${u.id}" title="${esc(u.t)}${maxLv(u.id) ? ' · ' + LV[maxLv(u.id)].n : ''}">${u.em} ${esc(u.t)}${maxLv(u.id) ? ' <span class="lvd">' + '•'.repeat(maxLv(u.id)) + '</span>' : ''}</button>`).join('')}</div></div>`; }).join('')}</div></details>`;
 }
 function stepAct(a, b) {
   const r = runNow(), el = document.getElementById('bc-st'), g = +b.dataset.v;
   if (el) { if (r.ph === 'write') r.tx[r.i] = el.value; if (r.ph === 'all') r.all = el.value; }
-  if (a === 'st-pick') { startUnit(b.dataset.id); FIN = false; }
+  if (a === 'st-pick') { startUnit(b.dataset.id, b.dataset.lv); FIN = false; }
+  else if (a === 'st-lv') { startUnit(r.id, b.dataset.v); }
+  else if (a === 'st-pr') { r.ph = 'pr'; r.i = 0; r.show = false; r.ok = {}; }
+  else if (a === 'st-prok') { const L = pruefList(unit(r.id)); wdSet(L[r.i].k, g > 1, false, g); r.i++; r.show = false; }
+  else if (a === 'st-syn') { r.synDone = 1; r.show = false; }
   else if (a === 'st-show') r.show = true;
   else if (a === 'st-wd') { wdSet(r.w[r.wi], g > 1, false, g); r.wi++; r.show = false; }
   else if (a === 'st-go' || a === 'st-test') { r.test = a === 'st-test'; r.ph = r.test ? 'write' : 'read'; if (!RUN && LEFT > 0) startClock(); }
   else if (a === 'st-zu') r.ph = 'write';
   else if (a === 'st-auf') r.ph = 'read';
-  else if (a === 'st-next') { if (r.i + 1 < unit(r.id).st.length) { r.i++; r.ph = r.test ? 'write' : 'read'; } else r.ph = 'all'; }
+  else if (a === 'st-next') { if (r.i + 1 < stepsOf(unit(r.id), r.lv || 1).length) { r.i++; r.ph = r.test ? 'write' : 'read'; } else r.ph = 'all'; }
   else if (a === 'st-end') r.ph = 'end';
   else if (a === 'st-ok') r.ok[b.dataset.i] = g;
   else if (a === 'st-xok') r.ok.x = g;
@@ -283,8 +344,9 @@ function stepAct(a, b) {
   else if (a === 'st-fin') {
     const u = unit(r.id);
     for (const [i, w0] of Object.entries(r.ok)) { const g = alsNote(w0), ok = g > 1; if (!g) continue; wdSet(r.id + ':' + i, ok, true, g); if (!ok && window.EULE) { const w = wdAsk(r.id + ':' + i); EULE.push({ src: 'bcc', ctx: 'Biochemie · ' + u.t, q: w.q, a: w.a, ref: r.id + ':' + i }); } }
-    B.st[r.id] = { d: today(), n: ((B.st[r.id] || {}).n || 0) + 1 }; B.run = null; tick('step'); FIN = true;
-    toast('✓ Baustein geschafft');
+    LAST = r.id;
+    B.st[r.id] = { d: today(), n: ((B.st[r.id] || {}).n || 0) + 1, lv: Math.max(maxLv(r.id), r.lv || 1) }; B.run = null; tick('step'); FIN = true;
+    toast(r.lv === 3 ? '✓ Prüfungsstufe geschafft' : '✓ Baustein geschafft');
   }
   save(); render(); if (!['st-ok', 'st-xok', 'st-show'].includes(a)) scrollTo(0, 0);
   const f = document.getElementById('bc-st'); if (f && (a === 'st-zu' || a === 'st-next') && matchMedia('(pointer:fine)').matches) f.focus();
