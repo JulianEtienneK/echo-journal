@@ -39,6 +39,14 @@ function planBar(ist, soll, col, h = 10) {
     ${soll != null ? `<i title="Soll heute" style="position:absolute;top:-4px;bottom:-4px;left:calc(${Math.min(100, soll * 100)}% - 1px);width:2px;background:var(--ink,#fff);border-radius:2px"></i>` : ''}</div>`;
 }
 const diffTxt = (done, sollN) => { if (sollN == null) return 'Klausurtermin fehlt, nur Ist'; const x = done - sollN; return Math.abs(x) < 0.5 ? 'genau im Plan' : x > 0 ? `${Math.round(x)} Lektion${Math.round(x) === 1 ? '' : 'en'} voraus` : `${Math.round(-x)} Lektion${Math.round(-x) === 1 ? '' : 'en'} im Rückstand`; };
+/* „Heute dran" (28.12.2026): Modul mit dem größten Rückstand; was heute schon 20 Minuten hatte, rückt nach hinten */
+function heuteDran(rows) {
+  const L = rows.filter(r => r.p.soll != null && r.p.done < r.p.total && r.m.exam >= today()).map(r => ({ ...r, gap: r.p.sollN - r.p.done, min: Math.round(WIWI.secMod(r.m.nr, today()) / 60) }));
+  if (!L.length) return '';
+  L.sort((a, b) => (a.min >= 20) - (b.min >= 20) || b.gap - a.gap || (a.m.exam < b.m.exam ? -1 : 1));
+  const { m, p, min } = L[0];
+  return `<a class="btn" href="${m.page}" style="text-decoration:none;color:inherit;justify-content:flex-start;text-align:left;border-left:4px solid ${m.col};padding:12px 14px"><span class="grow"><b>${min >= 20 ? 'Alle dran gewesen. Weiter mit' : 'Heute dran:'} ${m.nr}</b><br><span class="small muted" style="font-weight:500">${esc(m.t)} · ${diffTxt(p.done, p.sollN)}${min ? ` · heute ${min} min` : ''}</span></span><span aria-hidden="true">→</span></a>`;
+}
 function planCard() {
   const rows = WIWI.MODS.map(m => ({ m, p: planOf(m) }));
   const withExam = rows.filter(r => r.p.soll != null), T = withExam.reduce((a, r) => a + r.p.total, 0), D = withExam.reduce((a, r) => a + r.p.done, 0), SN = withExam.reduce((a, r) => a + r.p.sollN, 0);
@@ -47,6 +55,7 @@ function planCard() {
     <div class="stack" style="gap:6px"><div class="row spread"><b>Alle Module mit Termin</b><span class="mono small">${D}/${T} · Ist ${Math.round(D / Math.max(1, T) * 100)} % · Soll ${Math.round(SN / Math.max(1, T) * 100)} %</span></div>
       ${planBar(D / Math.max(1, T), SN / Math.max(1, T), 'var(--calm)', 12)}
       <span class="small ${D >= SN - 0.5 ? '' : 'muted'}">${D - SN >= -0.5 ? '✓ ' : ''}${diffTxt(D, SN)} · nötig ab jetzt: ${pw.toFixed(1).replace('.', ',')} Lektionen pro Woche</span></div>
+    ${heuteDran(rows)}
     ${rows.map(({ m, p }) => `<div class="stack" style="gap:4px;margin-top:6px"><div class="row spread"><span class="small"><i class="dot" style="background:${m.col}"></i> ${m.nr}</span><span class="mono small muted">${p.done}/${p.total}${p.soll != null ? ` · Soll ${Math.round(p.sollN)}` : ''}</span></div>
       ${planBar(p.ist, p.soll, m.col, 8)}<span class="small muted">${diffTxt(p.done, p.sollN)}${p.perWeek != null && p.done < p.total ? ` · ${p.perWeek.toFixed(1).replace('.', ',')}/Woche nötig` : ''}</span></div>`).join('')}
     <span class="small muted">Farbiger Balken = gelernte Lektionen, weißer Strich = wo du heute laut Plan wärst (linear vom ${PLAN_START.split('-').reverse().join('.')} bis zum Klausurtag). Probeklausuren und Wiederholung kommen obendrauf; wer früher fertig ist, hat mehr Zeit dafür.</span></section>`;
