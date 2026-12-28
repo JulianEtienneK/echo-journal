@@ -6,7 +6,7 @@ const app = document.getElementById('app');
 const F = Object.assign({ days: {}, run: null }, LS.get('echo-wiwi-free', {}));
 const saveF = () => { F.updated = Date.now(); LS.set('echo-wiwi-free', F); };
 const mmss = s => { const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
-const hm = min => min >= 60 ? Math.floor(min / 60) + ' h ' + (min % 60) + ' min' : min + ' min';
+const hm = min => min >= 60 ? Math.floor(min / 60) + ' h' + (min % 60 ? ' ' + (min % 60) + ' min' : '') : min + ' min';
 const MAX_RUN = 4 * 3600; // a forgotten timer stops counting after 4 hours
 let sel = (F.run && F.run.nr) || LS.get('echo-wiwi-last', '31021');
 
@@ -51,14 +51,50 @@ function planCard() {
       ${planBar(p.ist, p.soll, m.col, 8)}<span class="small muted">${diffTxt(p.done, p.sollN)}${p.perWeek != null && p.done < p.total ? ` · ${p.perWeek.toFixed(1).replace('.', ',')}/Woche nötig` : ''}</span></div>`).join('')}
     <span class="small muted">Farbiger Balken = gelernte Lektionen, weißer Strich = wo du heute laut Plan wärst (linear vom ${PLAN_START.split('-').reverse().join('.')} bis zum Klausurtag). Probeklausuren und Wiederholung kommen obendrauf; wer früher fertig ist, hat mehr Zeit dafür.</span></section>`;
 }
+/* ---------- Wochen (28.12.2026): zurückblättern, vergleichen, Tage öffnen und korrigieren ---------- */
+let back = 0, tagSel = null, UNDO = null;
+const SRCS = () => [...WIWI.MODS.map(m => ({ nr: m.nr, col: m.col, label: m.nr })), { nr: 'sonst', col: '#8a948f', label: 'Sonstiges' }];
+const kurz = d => new Date(d + 'T12:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'short' });
+const spanne = ds => kurz(ds[0]) + ' – ' + kurz(ds[6]);
+// Index 0 = diese Woche, dann rückwärts bis zur ersten Woche mit Lernzeit
+function wochen() {
+  const all = [F.days, ...WIWI.MODS.map(m => (LS.get('echo-wiwi-' + m.nr, null) || {}).days || {})].flatMap(o => Object.keys(o).filter(d => /^\d{4}-\d\d-\d\d$/.test(d) && (o[d].sec || 0) >= 30)).sort(), first = all[0] || today(), out = [];
+  for (let i = 0; i < 104; i++) { const ref = new Date(); ref.setHours(12, 0, 0, 0); ref.setDate(ref.getDate() - 7 * i); const days = WIWI.weekDays(ref); if (i && days[6] < first) break; out.push({ days, min: WIWI.weekMin(ref) }); }
+  return out;
+}
+function vergleich(wo, i, goal) {
+  const W = wo[i], alt = wo[i + 1], best = Math.max(0, ...wo.filter((x, j) => j !== i).map(x => x.min)), t = [];
+  if (i === 0) {
+    const rest = 7 - (new Date().getDay() + 6) % 7, fehlt = goal - W.min;
+    if (fehlt > 0) t.push(`noch ${hm(fehlt)}${rest > 1 ? `, das sind ${Math.ceil(fehlt / rest)} min pro Tag` : ' heute'}`);
+    if (alt) { const n = 8 - rest, bis = Math.round(alt.days.slice(0, n).reduce((a, d) => a + WIWI.secOn(d), 0) / 60); t.push(`letzte Woche zum gleichen Tag: ${hm(bis)}`); }
+  } else if (alt) { const x = W.min - alt.min; t.push(x === 0 ? 'gleich viel wie in der Woche davor' : `${hm(Math.abs(x))} ${x > 0 ? 'mehr' : 'weniger'} als in der Woche davor`); }
+  if (best >= 10) t.push(W.min > best ? '🏆 Bestwoche' : `Bestwoche: ${hm(best)}`);
+  return t.length ? `<span class="small muted">${t.join(' · ')}</span>` : '';
+}
+function verlauf(wo, i, goal) {
+  if (wo.length < 2) return '';
+  const von = Math.max(0, Math.min(i - 4, wo.length - 10)), L = wo.slice(von, von + 10), mx = Math.max(goal, ...L.map(x => x.min)), H = 48;
+  const voll = wo.slice(1), sch = Math.round(voll.reduce((a, x) => a + x.min, 0) / voll.length), ok = voll.filter(x => x.min >= goal).length;
+  return `<div class="stack" style="gap:6px"><div class="row spread small"><b>Verlauf</b><span class="muted">Schnitt ${hm(sch)} · Ziel in ${ok} von ${voll.length} ${voll.length === 1 ? 'Woche' : 'Wochen'}</span></div>
+    <div class="wks" style="grid-template-columns:repeat(${L.length},minmax(0,1fr))"><i class="zl" style="bottom:${18 + goal / mx * H}px"></i>${L.map((x, j) => { const k = von + j; return `<button data-act="week" data-v="${k}" aria-pressed="${k === i}" aria-label="Woche ${spanne(x.days)}: ${hm(x.min)}"><i style="height:${Math.max(3, x.min / mx * H)}px;background:${x.min >= goal ? 'var(--gold)' : 'var(--calm)'}"></i><span>${new Date(x.days[0] + 'T12:00').getDate()}.${+x.days[0].slice(5, 7)}.</span></button>`; }).reverse().join('')}</div></div>`;
+}
+function tagCard(days, SRC) {
+  if (!tagSel || !days.includes(tagSel)) return '';
+  const rows = SRC.map(x => { const frei = (((F.days[tagSel] || {}).by) || {})[x.nr] || 0; return { x, frei, pfad: Math.max(0, WIWI.secMod(x.nr, tagSel) - frei) }; }).filter(r => r.frei || r.pfad), m = s => (s < 60 ? '< 1 min' : hm(Math.round(s / 60)));
+  return `<div class="tmr"><div class="row spread"><b>${new Date(tagSel + 'T12:00').toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}</b><button class="link" data-act="day" data-v="${tagSel}" aria-label="Schließen">✕</button></div>
+    ${rows.map(({ x, frei, pfad }) => `<div class="small row spread"><span class="grow"><i class="dot" style="background:${x.col}"></i>${x.label}: ${[pfad ? `${m(pfad)} im Pfad` : '', frei ? `${m(frei)} Uhr oder Nachtrag` : ''].filter(Boolean).join(', ')}</span>${frei ? `<button class="link" data-act="frei-weg" data-v="${x.nr}" aria-label="Uhr und Nachtrag bei ${x.label} löschen">löschen</button>` : ''}</div>`).join('') || '<span class="small muted">Nichts gelernt. Etwas vergessen? Unten bei „Zeit nachtragen“ eintragen.</span>'}
+    ${UNDO && UNDO.day === tagSel ? `<button class="btn" data-act="undo">↩ Löschen rückgängig (${m(UNDO.sec)})</button>` : ''}</div>`;
+}
 function view() {
-  const wk = WIWI.weekMin(), goal = WIWI.WEEK_GOAL_MIN, days = WIWI.weekDays(), dn = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
-  const SRC = [...WIWI.MODS.map(m => ({ nr: m.nr, col: m.col, label: m.nr })), { nr: 'sonst', col: '#8a948f', label: 'Sonstiges' }];
+  const goal = WIWI.WEEK_GOAL_MIN, dn = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'], wo = wochen(), akt = Math.min(back, wo.length - 1), W = wo[akt], wk = W.min, days = W.days, jetzt = akt === 0;
+  const SRC = SRCS();
   const per = days.map(d => SRC.map(x => Math.round(WIWI.secMod(x.nr, d) / 60))), tot = per.map(r => r.reduce((a, b) => a + b, 0)), mx = Math.max(30, ...tot);
   const wkBy = SRC.map((x, j) => per.reduce((a, r) => a + r[j], 0));
+  const wkNow = WIWI.weekDays();
   const run = F.run, el = run ? Math.min(MAX_RUN, Math.round((Date.now() - run.start) / 1000)) : 0, rs = run && SRC.find(x => x.nr === run.nr);
   const modCard = m => {
-    const P = LS.get('echo-wiwi-' + m.nr, null), meta = P && P.meta, dt = WIWI.daysTo(m.exam), wkm = Math.round(days.reduce((a, d) => a + WIWI.secMod(m.nr, d), 0) / 60);
+    const P = LS.get('echo-wiwi-' + m.nr, null), meta = P && P.meta, dt = WIWI.daysTo(m.exam), wkm = Math.round(wkNow.reduce((a, d) => a + WIWI.secMod(m.nr, d), 0) / 60);
     return `<a class="card" href="${m.page}" style="text-decoration:none;color:inherit;border-left:4px solid ${m.col}"><div class="row"><span class="big">${m.em}</span><div class="stack grow" style="gap:0;min-width:0"><h3>${m.nr} ${esc(m.t)}</h3>
       <span class="small muted">${m.kind}${dt != null ? ` · Klausur in ${dt} Tagen` : ''}${wkm ? ` · ${wkm} min diese Woche` : ''}</span>
       <span class="small muted">${m.viaStb ? 'Vorerst über den ' + esc(m.viaStb) : meta ? `Lektion ${meta.done}/${meta.total} gelernt${meta.mp != null ? ' · Mastery ' + meta.mp + ' %' : ''}${meta.streak ? ' · 🔥 ' + meta.streak : ''}` : 'Pfad starten'}</span></div></div></a>`;
@@ -66,19 +102,23 @@ function view() {
   return `<div class="topbar"><a class="link" href="index.html#games">← Spiele</a></div>
   <header class="stack" style="gap:4px"><span class="eyebrow">FernUni Hagen · WS 2026/27</span><h1>🎓 WiWi</h1></header>
   <section class="card" style="border:2px solid ${wk >= goal ? 'var(--gold)' : 'var(--calm)'}">
-    <div class="row spread"><h3>Diese Woche</h3><span class="mono">${hm(wk)} / ${hm(goal)}${wk >= goal ? ' ✓' : ''}</span></div>
-    ${(() => { const mon = d => { const x = new Date(d + 'T12:00'); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x.toISOString().slice(0, 10); }, wkTot = {};
-      for (let i = 7; i < 26 * 7; i++) { const x = new Date(); x.setDate(x.getDate() - i); const d = x.toISOString().slice(0, 10); const m = mon(d); if (m === mon(today())) continue; wkTot[m] = (wkTot[m] || 0) + SRC.reduce((a, s) => a + WIWI.secMod(s.nr, d), 0) / 60; }
-      const best = Math.max(0, ...Object.values(wkTot)); return best >= 10 ? `<span class="small muted">${wk > best ? '🏆 Neue Bestwoche!' : 'Deine Bestwoche: ' + hm(Math.round(best)) + (wk ? ' · noch ' + hm(Math.max(0, Math.round(best - wk) + 1)) + ' bis zum Rekord' : '')}</span>` : ''; })()}
+    <div class="row spread"><button class="wnav" data-act="week" data-v="${akt + 1}" ${akt >= wo.length - 1 ? 'disabled' : ''} aria-label="Eine Woche zurück">‹</button>
+      <div style="text-align:center"><h3>${jetzt ? 'Diese Woche' : akt === 1 ? 'Letzte Woche' : 'Vor ' + akt + ' Wochen'}</h3><span class="small muted">${spanne(days)}</span></div>
+      <button class="wnav" data-act="week" data-v="${akt - 1}" ${jetzt ? 'disabled' : ''} aria-label="Eine Woche vor">›</button></div>
+    <span class="mono" style="font-size:20px;font-weight:700">${hm(wk)} / ${hm(goal)}${wk >= goal ? ' ✓' : ''}</span>
+    ${vergleich(wo, akt, goal)}
     <div class="bar"><i style="width:${Math.min(100, wk / goal * 100)}%"></i></div>
-    <div class="days">${per.map((r, i) => `<div><div class="stackbar" style="height:${Math.max(3, tot[i] / mx * 76)}px;opacity:${days[i] === today() ? 1 : .75}">${r.map((v, j) => v ? `<i style="flex:${v};background:${SRC[j].col}" title="${SRC[j].label}: ${v} min"></i>` : '').join('') || '<i style="flex:1;background:var(--line)"></i>'}</div><span>${dn[i]}${tot[i] ? ' ' + tot[i] : ''}</span></div>`).join('')}</div>
+    <div class="days">${per.map((r, i) => `<button data-act="day" data-v="${days[i]}" ${days[i] > today() ? 'disabled' : ''} aria-pressed="${tagSel === days[i]}" aria-label="${dn[i]}: ${tot[i]} Minuten"><div class="stackbar" style="height:${Math.max(3, tot[i] / mx * 76)}px">${r.map((v, j) => v ? `<i style="flex:${v};background:${SRC[j].col}" title="${SRC[j].label}: ${v} min"></i>` : '').join('') || '<i style="flex:1;background:var(--line)"></i>'}</div><span class="${days[i] === today() ? 'heute' : ''}">${dn[i]}${tot[i] ? ' ' + tot[i] : ''}</span></button>`).join('')}</div>
     <div class="legend">${SRC.map((x, j) => wkBy[j] || x.nr !== 'sonst' ? `<span><i style="background:${x.col}"></i>${x.label} ${wkBy[j] ? hm(wkBy[j]) : '–'}</span>` : '').join('')}</div>
+    ${tagCard(days, SRC)}
+    ${verlauf(wo, akt, goal)}
     <div class="tmr ${run ? 'on' : ''}">
       ${run ? `<div class="row spread"><span><i class="dot" style="background:${rs ? rs.col : '#888'}"></i> <b>${esc(rs ? rs.label : run.nr)}</b> läuft</span><span class="timer" id="tm">${mmss(el)}</span></div>
         <button class="btn primary" data-act="stop">Stopp und speichern</button>`
       : `<span class="small muted">⏱ Außerhalb von Echo gelernt? Modul antippen.</span>
         <div class="chips">${SRC.map(x => `<button class="chip" data-act="start" data-v="${x.nr}"><i class="dot" style="background:${x.col}"></i>${x.label}</button>`).join('')}</div>`}
-      <details><summary class="small muted">Zeit nachtragen</summary><div class="row" style="gap:8px;margin-top:8px"><select id="nr">${SRC.map(x => `<option value="${x.nr}" ${x.nr === sel ? 'selected' : ''}>${x.label}</option>`).join('')}</select><input type="number" id="addmin" min="1" max="600" placeholder="Min." style="max-width:90px"><button class="btn" data-act="add">Eintragen</button></div></details>
+      <details><summary class="small muted">Zeit nachtragen</summary><div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><input type="date" id="addday" value="${tagSel || today()}" max="${today()}" aria-label="Tag" style="flex:1 1 140px;width:auto"><select id="nr" aria-label="Modul" style="flex:1 1 110px;width:auto">${SRC.map(x => `<option value="${x.nr}" ${x.nr === sel ? 'selected' : ''}>${x.label}</option>`).join('')}</select><input type="number" id="addmin" min="1" max="600" placeholder="Min." style="max-width:90px"><button class="btn" data-act="add">Eintragen</button></div></details>
+      <details><summary class="small muted">Wochenziel: ${hm(goal)}</summary><div class="chips" style="margin-top:8px">${[60, 120, 180, 240, 360, 480].map(m => `<button class="chip" data-act="ziel" data-v="${m}" aria-pressed="${goal === m}">${m / 60} h</button>`).join('')}</div></details>
     </div>
     <span class="small muted">Zählt Pfade und Timer zusammen. Der StB-Pfad zählt nicht dazu.</span></section>
   ${window.ZEIT ? ZEIT.podFeld(WIWI.MODS.map(m => ['wiwi-' + m.nr, m.nr + ' ' + m.t]), ZEIT.podLetztes()) : ''}
@@ -90,13 +130,20 @@ function view() {
     <span>Das Tempo richtet sich nach dem Klausurtermin: Bleibt bis zur Klausur zu wenig Zeit, kommen neue Lektionen täglich statt jeden zweiten Tag.</span>
     <span>Alle Lektionen geben doppelte XP.</span></div></details>`;
 }
-function render() { app.innerHTML = view(); }
+function render() { const auf = [...app.querySelectorAll('details')].map(d => d.open); app.innerHTML = view(); const n = app.querySelectorAll('details'); if (n.length === auf.length) n.forEach((d, i) => { d.open = auf[i]; }); }
 addEventListener('podcast', render);
 app.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act;
   if (a === 'start') { if (F.run) stopRun(); sel = b.dataset.v; LS.set('echo-wiwi-last', sel); F.run = { start: Date.now(), nr: sel }; saveF(); render(); }
   if (a === 'stop') { const s = stopRun(); toast(`${hm(Math.round(s / 60))} gespeichert`); render(); }
-  if (a === 'add') { const m = Math.max(0, Math.min(600, parseInt(document.getElementById('addmin').value, 10) || 0)); if (!m) return; sel = document.getElementById('nr').value; addTime(m * 60, sel); saveF(); gainXP('wiwi-zeit', m * 2); toast(`${hm(m)} eingetragen`); render(); }
+  if (a === 'week') { back = Math.max(0, +b.dataset.v); tagSel = null; UNDO = null; render(); }
+  if (a === 'day') { tagSel = tagSel === b.dataset.v ? null : b.dataset.v; render(); }
+  if (a === 'ziel') { F.ziel = +b.dataset.v; saveF(); toast('Wochenziel: ' + hm(F.ziel)); render(); }
+  if (a === 'frei-weg') { const d = F.days[tagSel], nr = b.dataset.v, sec = d.by[nr]; UNDO = { day: tagSel, nr, sec }; delete d.by[nr]; d.sec = Math.max(0, (d.sec || 0) - sec); saveF(); render(); }
+  if (a === 'undo' && UNDO) { addTime(UNDO.sec, UNDO.nr, UNDO.day); UNDO = null; saveF(); render(); }
+  if (a === 'add') { const m = Math.max(0, Math.min(600, parseInt(document.getElementById('addmin').value, 10) || 0)); if (!m) return; sel = document.getElementById('nr').value; const day = document.getElementById('addday').value || today(); if (day > today()) { toast('Der Tag liegt in der Zukunft'); return; } addTime(m * 60, sel, day); saveF(); gainXP('wiwi-zeit', m * 2); toast(`${hm(m)} eingetragen${day === today() ? '' : ' am ' + kurz(day)}`); render(); }
 });
+// Zweites Fenster offen: Stand von dort übernehmen, statt ihn beim nächsten Speichern zu überschreiben
+addEventListener('storage', e => { if (e.key !== 'echo-wiwi-free') return; for (const k of Object.keys(F)) delete F[k]; Object.assign(F, { days: {}, run: null }, LS.get('echo-wiwi-free', {})); render(); });
 setInterval(() => { if (!F.run) return; const el = document.getElementById('tm'); if (el) el.textContent = mmss(Math.min(MAX_RUN, Math.round((Date.now() - F.run.start) / 1000))); }, 1000);
 render();
