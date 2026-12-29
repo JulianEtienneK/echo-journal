@@ -308,8 +308,8 @@ function buildRound(scope = {}) {
   const inScope = it => {
     if (it.kind === 'fall') return false; // Fälle werden unten eingestreut (krank.js)
     // 14.12.2026: area rounds for the Eule (Medizin or Psychologie), each with its Grundlagen
-    if (scope.area === 'med' && ['_psy', '_gp', '_prak'].includes(it.organ)) return false;
-    if (scope.area === 'psy' && !['_psy', '_gp'].includes(it.organ)) return false;
+    if (scope.area === 'med' && ['_psy', '_gp', '_prak', '_ap'].includes(it.organ)) return false;
+    if (scope.area === 'psy' && !['_psy', '_gp', '_ap'].includes(it.organ)) return false;
     if (scope.kind && it.kind !== scope.kind) return false;
     if (scope.leech) return isLeech(M.c[it.id]);
     if (scope.organ) return it.organ === scope.organ;
@@ -330,8 +330,14 @@ function buildRound(scope = {}) {
   const nd = M.nd && M.nd.day === today() ? M.nd.n : 0, backlog = dueList(pool).length;
   const nNew = scope.leech ? 0 : Math.max(0, Math.min(NEW_CAP() - nd, backlog >= 40 ? 1 : backlog >= 20 ? 2 : backlog >= 10 ? 3 : 5));
   // basics first: new Grundlagen cards always come before organs, diseases and circuits
-  const pr = it => it.kind === 'grund' ? [it.stage - 10, 0] : [it.stage, it.organ === '_sys' ? -1 : it.organ === '_path' ? 99 : ORG_ORDER.indexOf(it.organ)];
+  // 29.12.2026: Grundlagen bleiben der Boden und kommen zuerst, direkt danach die Alltagsfragen, dann der Rest
+  const pr = it => it.kind === 'grund' ? [it.stage - 10, 0] : it.kind === 'alltag' ? [it.stage - 5, 0] : [it.stage, it.organ === '_sys' ? -1 : it.organ === '_path' ? 99 : ORG_ORDER.indexOf(it.organ)];
   const fresh = pool.filter(i => !seen(i.id)).sort((a, b) => { const x = pr(a), y = pr(b); return x[0] - y[0] || x[1] - y[1]; });
+  // 29.12.2026: Alltagsfragen sollen nicht erst nach allen Grundlagen drankommen — ab zwei neuen Karten ist eine davon eine Alltagsfrage
+  if (nNew >= 2 && !fresh.slice(0, nNew).some(i => i.kind === 'alltag')) {
+    const j = fresh.findIndex(i => i.kind === 'alltag');
+    if (j > 0) fresh.splice(Math.min(1, nNew - 1), 0, fresh.splice(j, 1)[0]);
+  }
   const rev = due.slice(0, LEN - Math.min(nNew, fresh.length));
   let seq = [...rev, ...fresh.slice(0, Math.min(nNew, LEN - rev.length))];
   // nothing due: pull forward only what is already slipping (recall < 93 %), never the cards that sit firmly
@@ -573,6 +579,7 @@ function viewHome() {
     <button class="btn primary big" data-act="round">${due ? `Lernrunde · ${due} fällig` : 'Lernrunde starten'}</button>
     ${td.med ? '<span class="small muted" style="text-align:center">✓ Heute schon eine Runde geschafft</span>' : ''}
     ${window.grundStats ? (g => `<span class="small muted" style="text-align:center">🧱 Grundlagen Medizin: ${g.known}/${g.n} gelernt${g.known < g.n ? ' · kommen in jeder Runde zuerst' : ' ✓'}</span>`)(window.grundStats('med')) : ''}
+    ${window.alltagStats ? (g => `<span class="small muted" style="text-align:center">💬 Alltagsfragen: ${g.known}/${g.n} gelernt · kommen gleich nach den Grundlagen</span>`)(window.alltagStats('med')) : ''}
     ${memStrip(ms)}
   </section>
   <div class="modes">
@@ -580,6 +587,7 @@ function viewHome() {
     ${EXT.views.psy ? '<button class="mode" data-act="psy-open"><span>🧠</span><b>Gehirn & Psyche</b><small>Regionen, Botenstoffe, Störungen, Psilocybin</small></button>' : ''}
     ${EXT.views.nut ? `<button class="mode" data-act="nut-open"><span>🥗</span><b>Mikronährstoffe</b><small>${(BY_ORGAN._nut || []).filter(i => i.kind === 'nut').length} Vitamine & Mineralstoffe</small></button>` : ''}
     ${window.KRANK ? (z => `<button class="mode" data-act="round-fall" data-v="med"><span>🧬</span><b>Krankheitsfälle</b><small>${z.known}/${z.n} · Diagnose, Defekt, Hintergrund</small></button>`)(EXT.fallZahl('med')) : ''}
+    ${window.ALLTAG ? `<button class="mode" data-act="alltag-open" data-v="med"><span>💬</span><b>Alltagsfragen</b><small>${(window.ALLTAG.med || []).length} Fragen, die wirklich gestellt werden</small></button>` : ''}
     <button class="mode" data-act="det"><span>🔍</span><b>Fall-Detektiv</b><small>Hinweise → Diagnose</small></button>
     <button class="mode" data-act="paths"><span>🧪</span><b>Stoffwechselwege</b><small>${PATH.length} Wege als Diagramm</small></button>
     <button class="mode" data-act="index"><span>📋</span><b>Krankheiten</b><small>${DIS.length} nach Organ & Stufe</small></button>
