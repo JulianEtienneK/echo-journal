@@ -21,6 +21,11 @@ const LV = [null,
   { n: 'Vertiefung', em: '🔬', s: 'Zwei Schritte mehr: Mechanismus, Zahlen, Grenzfälle' },
   { n: 'Prüfung', em: '🎯', s: 'Kein Text: alle Fragen am Stück, dazu eine Transferfrage' }];
 const hatTief = id => !!(TIEF[id] && TIEF[id].st);
+/* 29.12.2026, Julian: der Wettbewerb läuft auf Englisch, also soll der Stoff auch so im Kopf liegen.
+   EN[id] ersetzt Titel, Schritte und Zusammenfassung; fehlt die Übersetzung, bleibt der deutsche Text. */
+const EN = window.BCCEN || {};
+const enAn = () => !!B.en && Object.keys(EN).length > 0;
+function unitTxt(u) { const e = enAn() && EN[u.id]; return e ? Object.assign({}, u, { t: e.t || u.t, st: e.st || u.st, sum: e.sum || u.sum, x: e.x || u.x }) : u; }
 const stepsOf = (u, lv) => lv >= 2 && hatTief(u.id) ? u.st.concat(TIEF[u.id].st) : u.st;
 const maxLv = id => (B.st[id] || {}).lv || 0;
 
@@ -213,7 +218,7 @@ function bodyBio() {
    B.st[id] = { d, n } erledigt · B.wd['id:schritt'] = { due, iv } Einzelschritte, die an späteren Tagen vorweg abgefragt werden
    B.run = laufender Baustein, überlebt ein Neuladen. */
 B.st = B.st || {}; B.wd = B.wd || {};
-const unit = id => PFAD.find(u => u.id === id);
+const unit = id => { const u = PFAD.find(x => x.id === id); return u ? unitTxt(u) : u; };
 const addD = n => { const d = new Date(today() + 'T12:00:00'); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 /* 28.12.2026: Schlüssel sind ':0..n' die Schritte (inkl. Vertiefung), ':x' und ':x2' die Aufgaben, ':p' die Transferfrage */
 const wdAsk = k => {
@@ -224,7 +229,7 @@ const wdAsk = k => {
   const st = stepsOf(u, 2)[+i]; return st ? { u, q: st[2], a: st[3] } : null;
 };
 const wdDue = () => Object.keys(B.wd).filter(k => B.wd[k].due <= today() && wdAsk(k)).sort((a, b) => B.wd[a].due < B.wd[b].due ? -1 : 1);
-function nextUnit() { return PFAD.find(u => !B.st[u.id]) || PFAD.slice().sort((a, b) => B.st[a.id].d < B.st[b.id].d ? -1 : 1)[0]; }
+function nextUnit() { return unitTxt(PFAD.find(u => !B.st[u.id]) || PFAD.slice().sort((a, b) => B.st[a.id].d < B.st[b.id].d ? -1 : 1)[0]); }
 function startUnit(id, lv) {
   const u = unit(id); lv = +lv || Math.min(3, Math.max(1, maxLv(id) + 1)); if (lv === 2 && !hatTief(id)) lv = 3;
   B.run = { id, lv, ph: 'start', i: 0, tx: stepsOf(u, lv).map(() => ''), all: '', ok: {}, w: wdDue().slice(0, 4), wi: 0, show: false }; save();
@@ -264,7 +269,7 @@ const feld = (v, ph) => `<textarea class="input" id="bc-st" rows="3" placeholder
 function bodyStep() {
   if (!PFAD.length) return '';
   const r = runNow(), u = unit(r.id), ST = stepsOf(u, r.lv || 1), s = ST[r.i], n = ST.length;
-  const kopf = `<div class="row spread"><span class="eyebrow">${u.em} ${esc(u.b)}</span><span class="small muted">Baustein ${PFAD.indexOf(u) + 1}/${PFAD.length}</span></div><h3 style="margin:0;font-size:20px">${esc(u.t)}</h3>`;
+  const kopf = `<div class="row spread"><span class="eyebrow">${u.em} ${esc(u.b)}</span><span class="small muted">Baustein ${PFAD.findIndex(x => x.id === u.id) + 1}/${PFAD.length}</span></div><h3 style="margin:0;font-size:20px">${esc(u.t)}</h3>`;
   const punkte = `<div class="stp">${ST.map((_, i) => `<i class="${i < r.i || !['read', 'write'].includes(r.ph) ? 'on' : i === r.i ? 'now' : ''}"></i>`).join('')}<i class="${['end', 'x'].includes(r.ph) ? 'on' : r.ph === 'all' ? 'now' : ''}"></i></div>`;
   const card = x => `<section class="card">${kopf}${x}</section>`;
   if (r.ph === 'start' && r.w.length > r.wi) {
@@ -321,10 +326,12 @@ function bodyStep() {
 /* Übersicht aller Bausteine, jeder ist frei wählbar */
 function leiter() {
   const g = [...new Set(PFAD.map(u => u.b))], n = PFAD.filter(u => B.st[u.id]).length, w = Object.keys(B.wd).length;
+  const enN = PFAD.filter(u => EN[u.id]).length;
   const tief = PFAD.filter(u => maxLv(u.id) >= 2).length, pr = PFAD.filter(u => maxLv(u.id) >= 3).length;
   return `<details class="card"><summary><b>Alle Bausteine</b> <span class="small muted">· ${n} von ${PFAD.length} geschafft${tief ? ' · 🔬 ' + tief : ''}${pr ? ' · 🎯 ' + pr : ''}${w ? ' · ' + w + ' Karten in Wiederholung' : ''}</span></summary>
+    ${Object.keys(EN).length ? `<div class="row spread" style="margin-top:10px"><span class="small"><b>🇬🇧 Auf Englisch lernen</b><br><span class="muted">${enN} von ${PFAD.length} Bausteinen übersetzt, der Rest bleibt deutsch</span></span><button class="chip${enAn() ? ' on' : ''}" data-act="st-en" aria-pressed="${enAn()}">${enAn() ? 'An' : 'Aus'}</button></div>` : ''}
     <span class="small muted" style="margin-top:8px;display:block">Jeder Baustein hat drei Stufen: 📖 Überblick, 🔬 Vertiefung, 🎯 Prüfung. Die Punkte zeigen, wie weit du bist.</span><div class="stack" style="gap:14px;margin-top:12px">
-    ${g.map(b => { const l = PFAD.filter(u => u.b === b); return `<div class="stack" style="gap:6px"><span class="small"><b>${esc(b)}</b> <span class="muted">${l.filter(u => B.st[u.id]).length}/${l.length}</span></span><div class="chips">${l.map(u => `<button class="chip${B.run && B.run.id === u.id ? ' on' : ''}" data-act="st-pick" data-id="${u.id}" title="${esc(u.t)}${maxLv(u.id) ? ' · ' + LV[maxLv(u.id)].n : ''}">${u.em} ${esc(u.t)}${maxLv(u.id) ? ' <span class="lvd">' + '•'.repeat(maxLv(u.id)) + '</span>' : ''}</button>`).join('')}</div></div>`; }).join('')}</div></details>`;
+    ${g.map(b => { const l = PFAD.filter(u => u.b === b); return `<div class="stack" style="gap:6px"><span class="small"><b>${esc(b)}</b> <span class="muted">${l.filter(u => B.st[u.id]).length}/${l.length}</span></span><div class="chips">${l.map(v => { const u = unitTxt(v); return `<button class="chip${B.run && B.run.id === u.id ? ' on' : ''}" data-act="st-pick" data-id="${u.id}" title="${esc(u.t)}${maxLv(u.id) ? ' · ' + LV[maxLv(u.id)].n : ''}">${u.em} ${esc(u.t)}${maxLv(u.id) ? ' <span class="lvd">' + '•'.repeat(maxLv(u.id)) + '</span>' : ''}</button>`; }).join('')}</div></div>`; }).join('')}</div></details>`;
 }
 function stepAct(a, b) {
   const r = runNow(), el = document.getElementById('bc-st'), g = +b.dataset.v;
@@ -334,6 +341,7 @@ function stepAct(a, b) {
   else if (a === 'st-pr') { r.ph = 'pr'; r.i = 0; r.show = false; r.ok = {}; }
   else if (a === 'st-prok') { const L = pruefList(unit(r.id)); wdSet(L[r.i].k, g > 1, false, g); r.i++; r.show = false; }
   else if (a === 'st-syn') { r.synDone = 1; r.show = false; }
+  else if (a === 'st-en') { B.en = !B.en; if (B.run) B.run.tx = stepsOf(unit(B.run.id), B.run.lv || 1).map((_, i) => B.run.tx[i] || ''); toast(B.en ? '🇬🇧 Englisch an' : 'Deutsch an'); }
   else if (a === 'st-show') r.show = true;
   else if (a === 'st-wd') { wdSet(r.w[r.wi], g > 1, false, g); r.wi++; r.show = false; }
   else if (a === 'st-go' || a === 'st-test') { r.test = a === 'st-test'; r.ph = r.test ? 'write' : 'read'; if (!RUN && LEFT > 0) startClock(); }
@@ -363,7 +371,9 @@ const BODY = { step: bodyStep, bio: bodyBio, say: bodySay, phrase: bodyPhrase, p
 
 function render() {
   if (!D.G.length) { app.innerHTML = head() + '<section class="card">Keine Inhalte geladen.</section>'; return; }
+  const auf = [...app.querySelectorAll('details')].map(d => d.open);   // 29.12.2026: offene Klapplisten bleiben offen
   app.innerHTML = head() + (FIN ? bodyFin() : BODY[MODE] ? BODY[MODE]() : '') + footer();
+  const n = app.querySelectorAll('details'); if (n.length === auf.length) n.forEach((d, i) => { d.open = auf[i]; });
 }
 
 function caseBox() {

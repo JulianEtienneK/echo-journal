@@ -268,7 +268,7 @@
         if (open) continue;                       // Sitzung bleibt offen, bis wirklich alles dran war
         s.done = true; s.res = { ok: (s.res ? s.res.ok : 0) + M.ok, n: (s.res ? s.res.n : 0) + M.q.filter(x => !x.again).length };
       }
-      E2.snooze = 0; put(E2); xp(10 + M.ok * 2);
+      E2.snooze = 0; E2.mornDay = dk(new Date()); put(E2); xp(10 + M.ok * 2);  // 29.12.2026: die Runde oeffnet sich nur einmal taeglich von selbst, der Rest wartet auf der Startseite
       const runde = !M.rest && window.RUNDE && RUNDE.offen(); if (window.RUNDE) RUNDE.haken(true);
       box.innerHTML = `<h2>🦉 ${M.ok} von ${M.q.filter(x => !x.again).length} gewusst</h2>
         <span>${missed.length ? `${missed.length} ${missed.length === 1 ? 'Sache kommt' : 'Sachen kommen'} in ${[...new Set(missed.map(x => label(x.src)))].join(', ')} bald wieder dran.` : 'Alles saß. Die normalen Abstände übernehmen ab hier.'}</span>
@@ -320,7 +320,7 @@
     badge();
     if (SEITE !== 'index.html') return;
     // 04.12.2026: no delay any more, the morning round opens right away; 26.12.2026: ab 3 Uhr, danach bzw. sonst die Tagesrunde
-    const E = get(), rd = ready().length && new Date().getHours() >= 3 && !(E.snooze > Date.now());
+    const E = get(), rd = ready().length && new Date().getHours() >= 3 && !(E.snooze > Date.now()) && E.mornDay !== dk(new Date());
     if (rd) morning(false);
     if (!rd && !(E.snooze > Date.now() && ready().length) && window.RUNDE) RUNDE.auto();
   };
