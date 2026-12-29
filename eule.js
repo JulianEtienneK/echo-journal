@@ -173,7 +173,7 @@
     if (!tgt) { const now = Date.now(); tgt = openSession(E, now); if (tgt) { tgt.end = now; tgt.after = afterOf(now); } else { tgt = { id: 's' + now, start: now, end: now, after: afterOf(now), items: [], done: false }; E.sessions.push(tgt); } }
     const key = it.src + '|' + (it.ref || it.q);
     if (tgt.items.some(x => x.src + '|' + (x.ref || x.q) === key)) return false;
-    tgt.items.push({ src: it.src, q: String(it.q).slice(0, 400), a: String(it.a).slice(0, 900), ref: it.ref || null, ctx: it.ctx ? String(it.ctx).slice(0, 160) : null, opts: Array.isArray(it.opts) && it.opts.length > 1 ? it.opts.slice(0, 6).map(x => String(x).slice(0, 300)) : null, t: Date.now() }); put(E);
+    tgt.items.push({ src: it.src, q: String(it.q).slice(0, 1200), a: String(it.a).slice(0, 900), ref: it.ref || null, ctx: it.ctx ? String(it.ctx).slice(0, 160) : null, opts: Array.isArray(it.opts) && it.opts.length > 1 ? it.opts.slice(0, 6).map(x => String(x).slice(0, 300)) : null, t: Date.now() }); put(E);
     const n = document.getElementById('eu-n'); if (n) n.textContent = tgt.items.length;
     return true;
   }
@@ -242,7 +242,7 @@
       if (M.i >= M.q.length) return finish();
       const c = M.q[M.i], it = c.it, KT = window.KARTE, qt = KT ? KT.q(it.q, it.a) : it.q;
       box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><span class="eu-muted">🌅 Guten Morgen · ${Math.min(M.i + 1, M.q.length)}/${M.q.length}${c.again ? ' · noch einmal' : ''}</span><button class="eu-btn" style="padding:6px 10px" data-eu="later">Später</button></div>
-        <span class="eu-muted">${label(it.src)}${it.ctx ? ` · <b style="font-weight:600">${e(it.ctx)}</b>` : ''}</span><h2 style="font-size:19px;line-height:1.35">${fm(qt)}</h2>
+        <span class="eu-muted">${label(it.src)}${it.ctx ? ` · <b style="font-weight:600">${e(it.ctx)}</b>` : ''}</span>${KT ? KT.kopf(qt, fm) : `<h2>${fm(qt)}</h2>`}
         ${it.opts ? (c.pick == null
             ? `<div style="display:grid;gap:8px">${(c.order = c.order || it.opts.slice().sort(() => Math.random() - 0.5)).map((x, j) => `<button class="eu-btn" style="text-align:left" data-eu-pick="${j}">${fm(x)}</button>`).join('')}</div>`
             : `<div class="eu-a">${c.pick === it.a ? '✓ Richtig: ' : '✗ Du hattest: ' + fm(c.pick) + '<br>Richtig: '}${fm(it.a)}</div>${c.pick === it.a && plan(c) ? kn(c, 'Geraten') : `<button class="eu-btn p" data-eu="${c.pick === it.a ? 'yes' : 'no'}">Weiter</button>`}`)

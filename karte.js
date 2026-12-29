@@ -22,6 +22,13 @@
     s.f[key(from, a)] = to; s.updated = Date.now();
     try { localStorage.setItem(K, JSON.stringify(s)); return true; } catch { return false; }
   }
+  // 29.12.2026: q1 = eindeutigere Fassung aus den Daten; eine eigene Umformulierung (am Original oder an q1) geht immer vor
+  const frage = (q0, q1, a) => { const x = q(q0, a); return x !== q0 || !q1 ? x : q(q1, a); };
+  /* „Fall: Sachverhalt\n→ Frage": oben steht nur die Frage, der Sachverhalt klein darunter zum Aufklappen. fmt = Formel-Darstellung der Seite */
+  const kopf = (text, fmt = e, tag = '<h2 style="font-size:19px;line-height:1.35">') => {
+    const m = String(text).match(/^Fall: ([\s\S]*)\n→ ([\s\S]*)$/); if (!m) return tag + fmt(text) + '</h2>';
+    return tag + fmt(m[2]) + '</h2><details open style="font-size:14px;line-height:1.5;opacity:.85"><summary style="cursor:pointer;font-weight:600">Sachverhalt</summary>' + fmt(m[1]) + '</details>';
+  };
   const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   const a = (q0, a0) => { const m = map().a, k = key(q0, a0); return own(m, k) ? m[k] : a0; };
   const notiz = id => map().n[id] || '';
@@ -184,5 +191,5 @@
     /* auf den Modulseiten: löschen, dann sagt die Seite selbst, wie es weitergeht (RUNDEN.weiter) */
     const d = ev.target.closest && ev.target.closest('[data-kdel]'), A = window.RUNDEN;
     if (d && A && weg({ m: A.key, id: d.dataset.kdel, q: d.dataset.kq })) A.weiter(d.dataset.kdel); });
-  window.KARTE = { teil: TEIL, q, a, btn, open, notizBox, weg, papierkorb, geloescht: () => map().x.length };
+  window.KARTE = { frage, kopf, teil: TEIL, q, a, btn, open, notizBox, weg, papierkorb, geloescht: () => map().x.length };
 })();

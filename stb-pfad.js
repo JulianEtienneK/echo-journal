@@ -54,11 +54,18 @@ const podCard = () => PODMOD && window.ZEIT ? ZEIT.podFeld([[PODMOD, CFG.short]]
 /* ---------- cards ---------- */
 // context line for Eule cards (07.12.2026: "Was hemmt den Ablauf?" alone was ambiguous): path, lesson title, norms
 function ctxOf(lid) { const l = LBY[lid]; return [l ? l.t : '', l && l.norms && l.norms.length ? l.norms.slice(0, 2).join(', ') : ''].filter(Boolean).join(' · '); }
+// Eindeutige Fassung (stb-fragen.js); Fallkarten bekommen den vollen Sachverhalt, gespeichert ist er abgeschnitten
+const FRAGEN = window.STB_FRAGEN || {};
+function fallQ(c) {
+  const m = c && c.step && String(c.q).match(/^Fall: [\s\S]*\n→ ([\s\S]*)$/); if (!m) return null;
+  const k = c.step.slice(0, c.step.lastIndexOf(':')), sv = k.startsWith('boss-') ? ((D.BOSS || {})[k.slice(5)] || {}).sv : ((LBY[k] || {}).case || {}).sv;
+  return sv ? 'Fall: ' + sv + '\n→ ' + m[1] : null;
+}
 function cardDef(id) {
   const [lid, k] = id.split(':'), l = LBY[lid]; if (!l) return null;
   const i = +k.slice(1);
-  if (k[0] === 'q') { const c = (P.qcards || {})[id]; return c && { id, lid, type: 'recall', q0: c.q, q: KARTE.q(c.q, c.a), a: c.a, z: KARTE.a(c.q, c.a), own: true, papa: !!c.papa }; }
-  if (k[0] === 'c') { const c = l.cards[i]; return c && { id, lid, type: 'recall', q0: c[0], q: KARTE.q(c[0], c[1]), a: c[1], z: KARTE.a(c[0], c[1]) }; }
+  if (k[0] === 'q') { const c = (P.qcards || {})[id]; return c && { id, lid, type: 'recall', q0: c.q, q: KARTE.frage(c.q, fallQ(c), c.a), a: c.a, z: KARTE.a(c.q, c.a), own: true, papa: !!c.papa }; }
+  if (k[0] === 'c') { const c = l.cards[i]; return c && { id, lid, type: 'recall', q0: c[0], q: KARTE.frage(c[0], FRAGEN[id], c[1]), a: c[1], z: KARTE.a(c[0], c[1]) }; }
   if (!CFG.navReview) return null; // Fundstellen werden nachgeschlagen, nicht auswendig gelernt (in der StB-Prüfung liegt das Gesetz offen)
   const n = (l.nav || [])[i]; return n && { id, lid, type: 'nav', q0: n[0], q: KARTE.q(n[0], n[1]), a: n[1], z: KARTE.a(n[0], n[1]) };
 }
@@ -338,7 +345,7 @@ function viewReview() {
   const head = `<div class="topbar"><a class="link" href="#" data-act="home">← ${esc(CFG.short)}</a><span class="row" style="gap:12px"><button class="link" data-act="ask" style="background:none;border:0;cursor:pointer;font:inherit;color:var(--calm)">❓ Frage</button><a class="link" href="#papa" style="color:var(--gold)">📓 Für Papa${(P.papa || []).filter(x => !x.a).length ? ' ' + (P.papa || []).filter(x => !x.a).length : ''}</a></span><span class="small muted mono">${Math.min(SS.i + 1, SS.queue.length)} / ${SS.queue.length}</span></div>
   <span class="eyebrow">Wiederholung${it.retry ? ' · noch einmal, bis es sitzt' : ''} · ${esc(l.t)}${c.papa ? ' · 👔 von Papa' : c.own ? ' · ❓ deine Frage' : ''}</span>`;
   if (!SS.shown) {
-    return `${head}<section class="card"><h2 style="line-height:1.35">${mf(c.q)}</h2>
+    return `${head}<section class="card">${KARTE.kopf(c.q, mf, `<h2 lang="de" style="line-height:1.35;hyphens:auto${c.q.length > 55 ? ';font-size:18px' : ''}">`)}
       <input type="text" id="typed" placeholder="${c.type === 'nav' ? 'z. B. § 9 Abs. 1 EStG' : 'Deine Antwort (Tippen hilft beim Erinnern)'}" value="${esc(SS.typed)}" autocomplete="off">
       ${c.type === 'nav' ? `<button class="btn primary" data-act="check">Prüfen</button>` : `<span class="small muted">Wie sicher bist du?</span><div class="conf"><button class="btn" data-act="conf" data-v="unsure">Unsicher</button><button class="btn" data-act="conf" data-v="sure">Sicher</button></div>`}${cardBtn(c)}</section>`;
   }
@@ -430,7 +437,7 @@ function viewLesson() {
   const l = SS.L, k = SS.k, fading = doneL().length >= 3;
   const head = `<div class="topbar"><a class="link" href="#" data-act="home">← ${esc(CFG.short)}</a><span class="row" style="gap:12px"><button class="link" data-act="ask" style="background:none;border:0;cursor:pointer;font:inherit;color:var(--calm)">❓ Frage</button><a class="link" href="#papa" style="color:var(--gold)">📓 Für Papa${(P.papa || []).filter(x => !x.a).length ? ' ' + (P.papa || []).filter(x => !x.a).length : ''}</a></span><span class="small muted">Lektion ${LESSONS.indexOf(l) + 1}</span></div>
   <header class="stack" style="gap:6px"><h1 style="font-size:26px">${esc(k === 0 ? 'Lektion ' + (LESSONS.indexOf(l) + 1) : l.t)}</h1>${k === 0 ? '' : `<div class="row" style="flex-wrap:wrap;gap:6px">${norms(l)}</div>`}${phase(6, k)}</header>`;
-  if (k === 0) return `${head}<section class="card"><span class="eyebrow">Vorab-Frage</span><h2 style="line-height:1.35">${mf(l.cards[0][0])}</h2>
+  if (k === 0) return `${head}<section class="card"><span class="eyebrow">Vorab-Frage</span><h2 style="line-height:1.35">${mf(FRAGEN[l.id + ':c0'] || l.cards[0][0])}</h2>
     <span class="small muted">Zehn Sekunden überlegen reicht. Keine Ahnung ist eine gültige Antwort: Schon die offene Frage im Kopf lenkt beim Lesen die Aufmerksamkeit auf die Stelle.</span>
     <textarea id="pre" rows="2" placeholder="Vermutung (optional)">${esc(SS.pre)}</textarea>
     <div class="row" style="gap:8px"><button class="btn grow" data-act="next">Keine Ahnung, weiter</button><button class="btn primary grow" data-act="next">Zur Lektion</button></div>
@@ -438,7 +445,7 @@ function viewLesson() {
   if (k === 1) return `${head}<section class="card"><span class="eyebrow">Roter Faden</span><div class="why">${esc(l.why)}</div></section>
     <section class="card core">${l.core.map(p => `<p>${mf(p)}</p>`).join('')}</section>
     <section class="card"><span class="eyebrow">Prüfschema</span><ol class="schema">${l.schema.map(s => `<li>${mf(s)}</li>`).join('')}</ol></section>
-    <section class="card"><span class="eyebrow">${P.noPre ? 'Kernfrage' : 'Deine Vorab-Frage'}</span><span class="small muted">${esc(l.cards[0][0])}</span>${SS.pre ? `<span class="small">Du: ${esc(SS.pre)}</span>` : ''}<div class="ans">${mf(l.cards[0][1])}</div>
+    <section class="card"><span class="eyebrow">${P.noPre ? 'Kernfrage' : 'Deine Vorab-Frage'}</span><span class="small muted">${esc(FRAGEN[l.id + ':c0'] || l.cards[0][0])}</span>${SS.pre ? `<span class="small">Du: ${esc(SS.pre)}</span>` : ''}<div class="ans">${mf(l.cards[0][1])}</div>
     <button class="btn primary" data-act="next">Zum Fall</button>${askBtn()}${P.noPre ? '<button class="link small" data-act="nopre" style="justify-self:start;background:none;border:0;cursor:pointer;font:inherit;color:var(--muted)">Vorab-Fragen wieder einschalten</button>' : ''}</section>`;
   if (k === 2) {
     const c = l.case, s = SS.step, done = s >= c.steps.length;
@@ -955,7 +962,7 @@ app.addEventListener('click', e => {
     const l = SS.L, st = l.case.steps[SS.step], key = l.id + ':s' + SS.step, r = +v;
     track(key, r, { t: st[0], lid: l.id, k: 'step' });
     stepCard(key, l.id, 'Fall: ' + l.case.sv.slice(0, 260) + (l.case.sv.length > 260 ? ' …' : '') + '\n→ ' + st[0], st[1], r);
-    if (r < 2) window.EULE && EULE.push({ src: CFG.src, ctx: ctxOf(l.id), q: 'Fall: ' + l.case.sv.slice(0, 220) + '\n→ ' + st[0], a: st[1] });
+    if (r < 2) window.EULE && EULE.push({ src: CFG.src, ctx: ctxOf(l.id), q: 'Fall: ' + l.case.sv + '\n→ ' + st[0], a: st[1] });
     scored(r, [1, 3, 6]); act(); save(); SS.open = false; SS.step++; render(); return;
   }
   if (a === 'calc') { const out = document.getElementById('calcout'), g = val('guess'); if (out) out.innerHTML = calcHTML(g) || '<div class="calcout small muted">Keine Rechnung erkannt. Beispiel: 100.000 · ANF(5 %; 10)</div>'; return; }
@@ -980,7 +987,7 @@ app.addEventListener('click', e => {
     track(key, r, { t: st[0], lid, k: 'step' });
     stepCard(key, lid, 'Fall: ' + C.sv.slice(0, 260) + (C.sv.length > 260 ? ' …' : '') + '\n→ ' + st[0], st[1], r);
     if (r === 0) { C.miss++; refresh(lid); }
-    if (r < 2) { C.part = (C.part || 0) + (r === 1); window.EULE && EULE.push({ src: CFG.src, q: 'Fall: ' + C.sv.slice(0, 220) + (C.sv.length > 220 ? ' …' : '') + '\n→ ' + st[0], a: st[1] }); }
+    if (r < 2) { C.part = (C.part || 0) + (r === 1); window.EULE && EULE.push({ src: CFG.src, q: 'Fall: ' + C.sv + '\n→ ' + st[0], a: st[1] }); }
     scored(r, [1, 3, 6]); act(); save(); C.s++; C.shown = false; C.guess = ''; render(); return;
   }
   if (a === 'casedone') {
@@ -1017,7 +1024,7 @@ if (EXVON && P.exVon !== EXVON) { P.exVon = EXVON; LS.set(CFG.key, P); }
 window.RUNDEN = {
   key: CFG.key, karte: id => P.cards[id], save: () => save(),
   weiter(id) { if (!SS || SS.stage !== 'review') return render(); SS.queue = SS.queue.filter((x, i) => i < SS.i || x.id !== id); SS.shown = false; SS.typed = ''; SS.conf = null; SS.navRes = null; if (SS.i >= SS.queue.length) afterReviews(); else render(); },
-  due: () => dueIds().map(id => { const c = P.cards[id], d = cardDef(id), x = ABSTAND.alt(c); return { id, q: d.q0, a: d.a, ctx: ctxOf(d.lid), S: c.S || x.alt, L: c.L || (x.alt ? x.faellig - x.alt * 864e5 : 0), ex: exFaellig(id, c) }; }),
+  due: () => dueIds().map(id => { const c = P.cards[id], d = cardDef(id), x = ABSTAND.alt(c); return { id, q: d.q0, q1: d.q === d.q0 ? null : d.q, a: d.a, ctx: ctxOf(d.lid), S: c.S || x.alt, L: c.L || (x.alt ? x.faellig - x.alt * 864e5 : 0), ex: exFaellig(id, c) }; }),
   note(id, g, sec) {
     const r = Math.min(2, g - 1), cd = cardDef(id), d = P.days[today()] || (P.days[today()] = { sec: 0, rev: 0 });
     rate(id, g - 1); track(id, r, { t: cd.q, lid: cd.lid, k: 'card' }); d.rev = (d.rev || 0) + 1; d.sec = (d.sec || 0) + Math.round(sec); act(); save(); gainXP(CFG.xp, [2, 4, 8][r]);

@@ -101,9 +101,9 @@
     }
     function warte() { box.innerHTML = kopf() + '<span>Karten werden geholt …</span>'; box.querySelector('[data-r=aus]').onclick = zu; }
     function malen() {
-      const k = L.cur, KT = window.KARTE, fm = x => EULE.fm(x).replace(/\n/g, '<br>'), q = KT ? KT.q(k.q, k.a) : k.q, a = KT ? KT.a(k.q, k.a) : k.a, auf = L.zeig || L.wahl != null;
+      const k = L.cur, KT = window.KARTE, fm = x => EULE.fm(x).replace(/\n/g, '<br>'), q = KT ? KT.frage(k.q, k.q1, k.a) : k.q, a = KT ? KT.a(k.q, k.a) : k.a, auf = L.zeig || L.wahl != null;
       box.innerHTML = `${kopf()}<span class="eu-muted">${e(k.m.name)}${k.ctx ? ` · <b style="font-weight:600">${e(k.ctx)}</b>` : ''}${k.ex ? ' · 📅 vor der Klausur' : ''}${k.nochmal ? ' · noch einmal' : ''}</span>
-        <h2 style="font-size:19px;line-height:1.35">${fm(q)}</h2>
+        ${KT ? KT.kopf(q, fm) : `<h2>${fm(q)}</h2>`}
         ${k.ord ? (L.wahl == null ? `<div style="display:grid;gap:8px">${k.ord.map((x, j) => `<button class="eu-btn" style="text-align:left" data-w="${j}">${fm(x)}</button>`).join('')}</div>`
           : `<div class="eu-a">${L.wahl === k.a ? '✓ Richtig: ' : '✗ Du hattest: ' + fm(L.wahl) + '<br>Richtig: '}${fm(a)}</div>${L.wahl === k.a ? kn(k, 'Geraten') : '<button class="eu-btn p" data-g="1">Weiter</button>'}`)
         : L.zeig ? `<div class="eu-a">${fm(a)}</div>${kn(k)}`
