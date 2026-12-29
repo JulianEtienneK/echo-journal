@@ -286,9 +286,14 @@ function bodyStep() {
         <p style="margin:6px 0;font-size:18px"><b>${esc(syn.q)}</b></p>
         ${r.show ? `<div class="ans" style="line-height:1.6">${esc(syn.a)}</div><button class="btn primary" data-act="st-syn">Weiter</button>`
           : '<span class="small muted">Erst laut antworten, am besten auf Englisch.</span><button class="btn primary" data-act="st-show">Antwort zeigen</button>'}`);
-      return card(`<span class="eyebrow">Letzter Schritt</span><p style="margin:0;font-size:18px"><b>Sag diesen Satz laut auf Englisch:</b></p>
-        <div class="ans" style="line-height:1.6">${esc(u.en)}</div>
-        <div class="row" style="gap:8px"><button class="btn sm" data-act="st-say" aria-label="Vorlesen">🔊</button><button class="btn primary grow" data-act="st-fin">Baustein fertig</button></div>`);
+      return card(`<span class="eyebrow">Letzter Schritt</span><p style="margin:0;font-size:18px"><b>Erklär ${esc(u.t)} in 30 Sekunden auf Englisch.</b></p>
+        <span class="small muted">So, wie du es am Tisch sagen würdest. Erst reden, dann vergleichen.</span>
+        <div style="text-align:center;font-size:34px" class="mono" id="bc-mini">0:30</div>
+        <button class="btn" data-act="mini" data-s="30">▶ 30 Sekunden</button>
+        ${r.show ? `<div class="ans" style="line-height:1.6">${esc(u.en)}</div>
+          <span class="small muted">Ein Satz, der am Tisch sitzt. Hattest du den Kern drin?</span>
+          <div class="row" style="gap:8px"><button class="btn sm" data-act="st-say" aria-label="Vorlesen">🔊</button><button class="btn primary grow" data-act="st-fin">Baustein fertig</button></div>`
+          : '<button class="btn primary" data-act="st-show">Vergleichssatz zeigen</button>'}`);
     }
     const q = L[r.i];
     return card(`<span class="eyebrow">${q.hart ? 'Transfer · Klausurniveau' : 'Abfrage'}</span><span class="small muted">Frage ${r.i + 1}/${tot}</span>
