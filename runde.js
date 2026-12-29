@@ -36,14 +36,15 @@
   const mm = s => Math.floor(s / 60) + ':' + p2(Math.floor(s % 60));
 
   let LAUF = null;
-  function auto() { // morgens von allein: ab 3 Uhr, einmal am Tag, „Später" verschiebt um zwei Stunden
-    const h = new Date().getHours(), R = get(); if (h < 3 || h >= 12 || R.snooze > Date.now() || !offen()) return;
+  function auto() { // morgens von allein: ab 3 Uhr, höchstens einmal am Tag (merkt sich eule.js, autoDay), danach nur noch über die Karte
+    const h = new Date().getHours(), R = get(); if (h < 3 || h >= 12 || R.snooze > Date.now() || !offen()) return false;
     const l = faellig(), n = summe(l), o = EULE.ov(`<span class="eu-muted">🌅 Guten Morgen</span><h2>☀️ Tagesrunde · 7 Minuten</h2>
       <span>${n} ${n === 1 ? 'Karte ist' : 'Karten sind'} fällig. Du bekommst gemischt die, die gerade am meisten verblassen.</span>
       <span class="eu-muted">${l.sort((a, b) => b.n - a.n).map(m => e(m.name) + ' ' + m.n).join(' · ')}</span>
       <div class="eu-row"><button class="eu-btn" data-r="spaeter">Später</button><button class="eu-btn p" data-r="los">Los</button></div>`, true);
     o.querySelector('[data-r=los]').onclick = () => start();
     o.querySelector('[data-r=spaeter]').onclick = () => { const R2 = get(); R2.snooze = Date.now() + 120 * MIN; put(R2); o.remove(); };
+    return true;
   }
   function karte() {
     if (!offen()) return ''; const t = get().d[dk()], n = summe(faellig());

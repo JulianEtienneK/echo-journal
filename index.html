@@ -1440,6 +1440,11 @@ function lastDaysStrip() {
       <a class="link small" href="#" data-act="tab" data-v="tracking">${de ? 'Monat' : 'month'}</a></div>
     <div class="row" style="gap:5px;align-items:flex-end;justify-content:flex-start;flex-wrap:nowrap">${cells.join('')}</div></section>`;
 }
+/* 29.12.2026: Die Morgenabfrage öffnet sich nur einmal am Tag von selbst; was offen ist, wartet hier auf der Startseite */
+function morgenKarte() {
+  const n = window.EULE ? EULE.ready() : 0, de = S.set.lang === 'de'; if (!n) return window.RUNDE ? RUNDE.karte() : '';
+  return `<button class="card" onclick="EULE.morning(true)" style="text-align:left;padding:14px 16px"><div class="row spread"><span><b>🌅 ${de ? 'Von gestern Abend' : 'From last night'}</b> <span class="small muted">· ${n} ${de ? (n === 1 ? 'Karte offen' : 'Karten offen') : 'open'}</span></span><span class="small muted">→</span></div></button>`;
+}
 function viewGoals() {
   const cur = weekStart(), ws = S.goalWeek || cur, wp = weekProgress(S.goals[ws]);
   return `
@@ -1541,6 +1546,7 @@ function viewToday() {
   ${explainCard()}
   ${statStrip(st)}
   ${vplanCard(false)}
+  ${morgenKarte()}
   ${window.LEUTE ? LEUTE.mini() : ''}
   ${kommCard()}
   ${pruefCard()}

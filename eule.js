@@ -196,12 +196,15 @@
   }
 
   /* ---------- morning recall ---------- */
-  const ready = () => { const E = get(), now = Date.now(); return E.sessions.filter(s => !s.done && s.after <= now && s.after > now - 3 * 24 * 60 * MIN); };
+  const ikey = it => it.src + '|' + (it.ref || it.q);
+  // was in dieser Sitzung noch abgefragt werden kann (15.12.2026: alte „NICHT"-Fragen ohne Auswahl fallen weg; Comedy und Wege ohne Abfrage)
+  const offenIn = s => { const a = new Set(s.asked || []); return (s.items || []).filter(it => it.src !== 'comedy' && it.src !== 'wege' && !a.has(ikey(it)) && !(it.src === 'med' && !it.opts && /\bNICHT\b|\bKEINE?\b/.test(it.q))); };
+  const ready = () => { const E = get(), now = Date.now(); return E.sessions.filter(s => !s.done && s.after <= now && s.after > now - 3 * 24 * 60 * MIN && offenIn(s).length); };
   function morning(force) {
     const E = get(), rs = ready(); if (!rs.length) return;
     if (!force && E.snooze && E.snooze > Date.now()) return;
     // interleave sources so two items of the same topic rarely follow each other, newest night first
-    const items = []; for (const s of rs) { const seen = new Set(s.asked || []); for (const it of s.items) if (it.src !== 'comedy' && it.src !== 'wege' && !seen.has(it.src + '|' + (it.ref || it.q)) && !(it.src === 'med' && !it.opts && /\bNICHT\b|\bKEINE?\b/.test(it.q))) items.push(Object.assign({ sid: s.id }, it)); } /* 15.12.2026: "which is NOT ..." only works with the options, older cards without them are skipped */ // comedy: no repetition cards (04.12.2026)
+    const items = []; for (const s of rs) for (const it of offenIn(s)) items.push(Object.assign({ sid: s.id }, it));
     if (!items.length) { const E3 = get(); for (const s of E3.sessions) if (rs.some(r => r.id === s.id)) s.done = true; put(E3); return; }
     const by = {}; for (const it of items.sort(() => Math.random() - 0.5)) (by[it.src] = by[it.src] || []).push(it);
     const lists = Object.values(by), q = []; while (lists.some(l => l.length)) for (const l of lists) if (l.length) q.push(l.shift());
@@ -230,6 +233,8 @@
     }
     /* 26.12.2026: Karten mit Platz in einem Modul werden hier richtig benotet wie bei StB und sind damit für heute erledigt
        (vorher kamen sie in der Tagesrunde gleich noch einmal). Ohne Platz (eigene Notiz, einzelner Fallschritt) bleibt es bei zwei Knöpfen. */
+    // jede Antwort sofort abhaken, auch wenn die Runde danach mit „Später" oder durch Schließen der Seite endet
+    const haken = it => { const E2 = get(), k = ikey(it); for (const s of E2.sessions) if (rs.some(r => r.id === s.id)) s.asked = [...new Set((s.asked || []).concat(k))]; put(E2); };
     const plan = c => c.again ? null : c.plan === undefined ? (c.plan = lerne(c.it)) : c.plan;
     const kn = (c, erst) => ABSTAND.knoepfe({ attr: g => `data-eu-g="${g}"`, wann: g => ABSTAND.text(plan(c).wann(g)), cls: 'eu-btn', pc: 'p', erst });
     function draw() {
@@ -244,31 +249,29 @@
           : M.shown ? `<div class="eu-a">${fm(it.a)}</div>${plan(c) ? kn(c) : '<div class="eu-row"><button class="eu-btn" data-eu="no">Nicht gewusst</button><button class="eu-btn p" data-eu="yes">Gewusst</button></div>'}`
           : `<span class="eu-muted">Erst aus dem Kopf beantworten, am besten halblaut, dann aufdecken.</span><button class="eu-btn p" data-eu="show">Aufdecken</button>`}
         ${KT ? KT.btn({ q: qt, a: it.a, ctx: it.ctx || label(it.src), opts: it.opts ? it.opts.join(' | ') : '', shown: M.shown || c.pick != null }) : ''}<button data-eu="del" style="align-self:flex-start;background:none;border:0;color:var(--muted,#888);font:inherit;font-size:13px;cursor:pointer;padding:4px 0">🗑 Karte löschen</button>`;
-      box.querySelector('[data-eu=later]').onclick = () => { const E2 = get(); E2.snooze = Date.now() + 2 * 60 * MIN; put(E2); o.remove(); };
+      box.querySelector('[data-eu=later]').onclick = () => { const E2 = get(); E2.snooze = Date.now() + 2 * 60 * MIN; put(E2); o.remove(); try { render(); } catch { /* nur auf der Startseite */ } };
       const sh = box.querySelector('[data-eu=show]'); if (sh) sh.onclick = () => { M.shown = true; draw(); };
       box.querySelectorAll('[data-eu-pick]').forEach(bt => bt.onclick = () => { c.pick = c.order[+bt.dataset.euPick]; draw(); });
       // delete: drop the card from this round (and its repeat) without counting it; 26.12.2026: und aus dem Modul selbst (mit Rückgängig)
       box.querySelector('[data-eu=del]').onclick = () => { M.q = M.q.filter((x, j) => j < M.i || x.it !== it); M.miss.delete(it); M.shown = false; if (KT && it.ref && SPEICHER(it.src)) KT.weg({ m: SPEICHER(it.src), id: it.ref, q: qt }); const E2 = get(); for (const s of E2.sessions) s.items = (s.items || []).filter(x => !(x.q === it.q && x.a === it.a)); put(E2); draw(); };
       box.querySelectorAll('[data-eu-g]').forEach(bt => bt.onclick = () => {
-        const g = +bt.dataset.euG; plan(c).note(g); const E2 = get(), key = it.src + '|' + (it.ref || it.q); // sofort abgehakt, auch wenn danach „Später" kommt
-        for (const s of E2.sessions) if (rs.some(r => r.id === s.id)) s.asked = [...new Set((s.asked || []).concat(key))]; put(E2);
+        const g = +bt.dataset.euG; plan(c).note(g); haken(it);
         if (g > 1) M.ok++; else { M.weg = (M.weg || []).concat(it); M.q.push({ it, again: true }); } M.i++; M.shown = false; draw(); });
       const y = box.querySelector('[data-eu=yes]'), n = box.querySelector('[data-eu=no]');
-      if (y) y.onclick = () => { if (!c.again) M.ok++; M.i++; M.shown = false; draw(); };
-      if (n) n.onclick = () => { if (!c.again) { M.miss.add(it); M.q.push({ it, again: true }); } M.i++; M.shown = false; draw(); }; // the repeat gets its own c (no pick, new order)
+      if (y) y.onclick = () => { if (!c.again) { M.ok++; haken(it); } M.i++; M.shown = false; draw(); };
+      if (n) n.onclick = () => { if (!c.again) { M.miss.add(it); haken(it); feedBack(it); M.q.push({ it, again: true }); } M.i++; M.shown = false; draw(); }; // the repeat gets its own c (no pick, new order)
     }
     function finish() {
       const missed = [...M.miss];
-      for (const it of missed) feedBack(it);
       missed.push(...(M.weg || []));
       const E2 = get(), askedKeys = M.q.filter(x => !x.again).map(x => x.it.src + '|' + (x.it.ref || x.it.q));
       for (const s of E2.sessions) if (rs.some(r => r.id === s.id)) {
         s.asked = [...new Set((s.asked || []).concat(askedKeys))];
-        const open = s.items.filter(it => it.src !== 'comedy' && it.src !== 'wege' && !s.asked.includes(it.src + '|' + (it.ref || it.q))).length;
+        const open = offenIn(s).length;
         if (open) continue;                       // Sitzung bleibt offen, bis wirklich alles dran war
         s.done = true; s.res = { ok: (s.res ? s.res.ok : 0) + M.ok, n: (s.res ? s.res.n : 0) + M.q.filter(x => !x.again).length };
       }
-      E2.snooze = 0; E2.mornDay = dk(new Date()); put(E2); xp(10 + M.ok * 2);  // 29.12.2026: die Runde oeffnet sich nur einmal taeglich von selbst, der Rest wartet auf der Startseite
+      E2.snooze = 0; put(E2); xp(10 + M.ok * 2);
       const runde = !M.rest && window.RUNDE && RUNDE.offen(); if (window.RUNDE) RUNDE.haken(true);
       box.innerHTML = `<h2>🦉 ${M.ok} von ${M.q.filter(x => !x.again).length} gewusst</h2>
         <span>${missed.length ? `${missed.length} ${missed.length === 1 ? 'Sache kommt' : 'Sachen kommen'} in ${[...new Set(missed.map(x => label(x.src)))].join(', ')} bald wieder dran.` : 'Alles saß. Die normalen Abstände übernehmen ab hier.'}</span>
@@ -315,14 +318,16 @@
     } catch { /* the morning review still counts */ }
   }
 
-  window.EULE = { start, extend, stop, push, active, choose, free, morning, ready: () => ready().reduce((a, s) => a + s.items.length, 0), _afterOf: afterOf, ov, fm };
+  window.EULE = { start, extend, stop, push, active, choose, free, morning, ready: () => ready().reduce((a, s) => a + offenIn(s).length, 0), _afterOf: afterOf, ov, fm };
   const boot = () => {
     badge();
     if (SEITE !== 'index.html') return;
     // 04.12.2026: no delay any more, the morning round opens right away; 26.12.2026: ab 3 Uhr, danach bzw. sonst die Tagesrunde
-    const E = get(), rd = ready().length && new Date().getHours() >= 3 && !(E.snooze > Date.now()) && E.mornDay !== dk(new Date());
-    if (rd) morning(false);
-    if (!rd && !(E.snooze > Date.now() && ready().length) && window.RUNDE) RUNDE.auto();
+    /* 29.12.2026, Julian: „einmal täglich". Es zählt das Öffnen, nicht das Beenden: Nach „Später" oder einem Neuladen
+       kommt am selben Tag kein Fenster mehr von selbst, auch nicht ersatzweise die Tagesrunde. Beides wartet als Karte auf der Startseite. */
+    const E = get(), td = dk(new Date()); if (new Date().getHours() < 3 || E.autoDay === td) return;
+    if (ready().length) { E.autoDay = td; E.snooze = 0; put(E); morning(true); }
+    else if (window.RUNDE && RUNDE.auto()) { const E2 = get(); E2.autoDay = td; put(E2); }
   };
   if (window.IN_RUNDE) return;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
