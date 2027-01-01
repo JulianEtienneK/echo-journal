@@ -4,6 +4,407 @@
 window.WS_DATA = {
  "monate": [
   {
+   "monat": "2027-01",
+   "titel": "Januar 2027",
+   "intro": "Fünf Zulassungen aus November und Dezember 2026. Sie führen durch Appetit- und Sättigungshormone, die Blutdruckregulation über Aldosteron, Zelltherapie gegen Blutkrebs, B-Zell-Überleben bei Autoimmunität und eine Speicherkrankheit, bei der das Gehirn lange unerreichbar war.",
+   "wirkstoffe": [
+    {
+     "id": "cagrisema",
+     "name": "CagriSema",
+     "marke": "Glemway",
+     "firma": "Novo Nordisk",
+     "zulassung": "FDA 17.12.2026",
+     "thema": "Sättigungshormone · Adipositas",
+     "farbe": "Kardiometabolisch",
+     "warum": "Erste zugelassene Kombination aus GLP-1 und Amylin. Amylin ist das zweite große Sättigungssignal nach GLP-1 und die Basis vieler Nachfolger (z. B. Amycretin).",
+     "abschnitte": [
+      [
+       "Was es ist",
+       "Eine Fertigspritze einmal pro Woche mit zwei Peptiden: Semaglutid (GLP-1-Rezeptoragonist, bekannt als Wegovy) und Cagrilintid (lang wirksames Amylin-Analogon). Zugelassen zur Gewichtsreduktion bei Adipositas oder Übergewicht mit mindestens einer Begleiterkrankung."
+      ],
+      [
+       "Hintergrund: Amylin",
+       "Amylin wird zusammen mit Insulin von den Betazellen der Bauchspeicheldrüse ausgeschüttet. Es bremst die Magenentleerung, hemmt die Glukagonfreisetzung nach dem Essen und meldet dem Hirnstamm (Area postrema) Sättigung. Das erste Amylin-Analogon, Pramlintid, kam 2005 für Diabetes, musste aber zu jeder Mahlzeit gespritzt werden."
+      ],
+      [
+       "Hintergrund: GLP-1",
+       "GLP-1 ist ein Darmhormon (Inkretin) aus den L-Zellen. Es steigert die Insulinausschüttung nur bei erhöhtem Blutzucker, senkt Glukagon, verlangsamt die Magenentleerung und dämpft den Appetit über den Hypothalamus. Amylin wirkt über andere Rezeptoren und Hirnregionen, deshalb addieren sich die Effekte."
+      ],
+      [
+       "Die Daten",
+       "REDEFINE 1 (68 Wochen): −22,7 % Körpergewicht vs. −2,3 % unter Placebo (Efficacy-Estimand; −20,4 % nach Treatment-Estimand); 23,1 % verloren mindestens 30 %. In REDEFINE 4 verfehlte CagriSema die Nicht-Unterlegenheit gegenüber Tirzepatid. Nebenwirkungen vor allem Übelkeit, Erbrechen, Durchfall wie bei der GLP-1-Klasse."
+      ],
+      [
+       "Bedeutung",
+       "Selbstzahler zahlen in den USA 149 $ für die erste Füllung, danach 299 $ pro Monat. Der Markt wird über Preis und Verträglichkeit entschieden; Nachfolger wie Amycretin (ein Molekül für beide Rezeptoren) und Retatrutid (dreifacher Agonist) sind in Phase 3."
+      ]
+     ],
+     "karten": [
+      [
+       "CagriSema (Glemway): Wirkprinzip und Indikation?",
+       "Fixkombination aus Semaglutid (GLP-1-Agonist) und Cagrilintid (Amylin-Analogon), 1× wöchentlich s.c. Adipositas bzw. Übergewicht mit Komorbidität (FDA 17.12.2026)."
+      ],
+      [
+       "Wo wird Amylin gebildet, und was bewirkt es?",
+       "In den Betazellen des Pankreas, zusammen mit Insulin. Es verlangsamt die Magenentleerung, hemmt postprandiales Glukagon und vermittelt Sättigung über den Hirnstamm."
+      ],
+      [
+       "Was macht GLP-1?",
+       "Darmhormon (Inkretin) aus den L-Zellen: glukoseabhängige Insulinfreisetzung, weniger Glukagon, langsamere Magenentleerung, weniger Appetit."
+      ],
+      [
+       "Welches war das erste Amylin-Analogon?",
+       "Pramlintid (Symlin), 2005 für Diabetes zugelassen; musste zu jeder Mahlzeit gespritzt werden."
+      ],
+      [
+       "Kerndaten REDEFINE 1?",
+       "−22,7 % Gewicht vs. −2,3 % unter Placebo nach 68 Wochen; 23,1 % erreichten ≥30 % Gewichtsverlust."
+      ],
+      [
+       "Wie schnitt CagriSema gegen Tirzepatid ab?",
+       "In REDEFINE 4 wurde die Nicht-Unterlegenheit gegenüber Tirzepatid verfehlt."
+      ],
+      [
+       "Warum ergänzen sich GLP-1 und Amylin?",
+       "Sie wirken über unterschiedliche Rezeptoren und Hirnregionen (Hypothalamus bzw. Area postrema), die Sättigungseffekte addieren sich."
+      ],
+      [
+       "Häufigste Nebenwirkungen?",
+       "Gastrointestinal: Übelkeit, Erbrechen, Durchfall, Verstopfung, wie bei der GLP-1-Klasse."
+      ]
+     ],
+     "kern": [
+      0,
+      1,
+      4,
+      6
+     ],
+     "quellen": [
+      "https://www.fiercepharma.com/pharma/cagrisema-becomes-glemway-novo-fda-nod-brings-amylin-combo-approach-obesity",
+      "https://statnews.com/2026/12/17/fda-approves-cagrisema-weight-loss-treatment-glemway"
+     ]
+    },
+    {
+     "id": "lorundrostat",
+     "name": "Lorundrostat",
+     "marke": "Lohypto",
+     "firma": "Mineralys Therapeutics",
+     "zulassung": "FDA 18.12.2026",
+     "thema": "Blutdruck · Aldosteron",
+     "farbe": "Kardiometabolisch",
+     "warum": "Zweiter Vertreter einer neuen Blutdruckklasse, die Aldosteron an der Quelle abschaltet. Am Beispiel lässt sich das Renin-Angiotensin-Aldosteron-System und das Problem der Selektivität zwischen zwei fast gleichen Enzymen lernen.",
+     "abschnitte": [
+      [
+       "Was es ist",
+       "Eine Tablette 50 mg einmal täglich, die das Enzym Aldosteronsynthase (CYP11B2) hemmt. Zugelassen für Erwachsene, deren Blutdruck mit anderen Mitteln nicht ausreichend kontrolliert ist, auch bei eingeschränkter Nierenfunktion bis eGFR 30."
+      ],
+      [
+       "Hintergrund: Aldosteron",
+       "Aldosteron entsteht in der Zona glomerulosa der Nebennierenrinde, angestoßen von Angiotensin II und hohem Kalium. Es wirkt am Mineralokortikoid-Rezeptor im distalen Nephron: mehr Natrium- und Wasserrückresorption (über ENaC), mehr Kaliumausscheidung. Zu viel Aldosteron treibt den Blutdruck und schädigt Herz, Gefäße und Niere."
+      ],
+      [
+       "Hintergrund: Therapieresistente Hypertonie",
+       "Als resistent gilt ein Blutdruck über dem Ziel trotz drei Medikamenten inklusive Diuretikum. Ein Teil dieser Patienten hat einen unerkannten primären Hyperaldosteronismus. Bisher war Spironolacton (Mineralokortikoid-Rezeptor-Blocker) das Mittel der vierten Wahl; es blockiert den Rezeptor, lässt den Aldosteronspiegel aber sogar steigen und verursacht hormonelle Nebenwirkungen wie Gynäkomastie."
+      ],
+      [
+       "Hintergrund: Selektivität",
+       "CYP11B2 ist zu etwa 93 % identisch mit CYP11B1, das den letzten Schritt der Cortisolbildung macht. Frühere Hemmer wie Osilodrostat senken beides und werden deshalb gegen Cushing eingesetzt. Lorundrostat und Baxdrostat sind selektiv genug, um Cortisol zu schonen."
+      ],
+      [
+       "Die Daten",
+       "Launch-HTN (Phase 3): systolischer Praxisblutdruck placebobereinigt −9,1 mmHg nach 6 und −11,6 mmHg nach 12 Wochen, gehalten bis 48 Wochen (Transform-HTN). Warnhinweise: Hyperkaliämie und Hyponatriämie; häufig auch Nierenfunktionsverschlechterung und Hypotonie."
+      ],
+      [
+       "Bedeutung",
+       "Nach Baxdrostat (AstraZeneca, Baxfendy, Mai 2026) der zweite Aldosteronsynthase-Hemmer. ICER (Nov 2026) sieht den Nutzen ähnlich dem von Generika und Baxdrostat zum aktuellen Preis als „low value“; Preis und Erstattung entscheiden über die Verbreitung. US-Start Anfang 2027."
+      ]
+     ],
+     "karten": [
+      [
+       "Lorundrostat (Lohypto): Wirkprinzip und Indikation?",
+       "Selektiver Aldosteronsynthase-(CYP11B2-)Hemmer, 50 mg 1× täglich. Unkontrollierte Hypertonie trotz anderer Antihypertensiva (FDA 18.12.2026)."
+      ],
+      [
+       "Wo wird Aldosteron gebildet, und wie wirkt es?",
+       "Zona glomerulosa der Nebennierenrinde. Am Mineralokortikoid-Rezeptor im distalen Nephron: Natrium- und Wasserretention, Kaliumausscheidung."
+      ],
+      [
+       "Was stimuliert die Aldosteronfreisetzung?",
+       "Vor allem Angiotensin II (Renin-Angiotensin-System) und eine hohe Kaliumkonzentration im Blut."
+      ],
+      [
+       "Definition therapieresistente Hypertonie?",
+       "Blutdruck über dem Zielwert trotz drei Antihypertensiva in ausreichender Dosis, darunter ein Diuretikum."
+      ],
+      [
+       "Warum ist die Selektivität für CYP11B2 schwierig und wichtig?",
+       "CYP11B2 ist zu ~93 % identisch mit CYP11B1 (Cortisolsynthese). Ein unselektiver Hemmer würde Cortisol senken (Nebenniereninsuffizienz)."
+      ],
+      [
+       "Kerndaten Launch-HTN?",
+       "Systolischer Blutdruck placebobereinigt −9,1 mmHg nach 6 und −11,6 mmHg nach 12 Wochen."
+      ],
+      [
+       "Wichtigste Nebenwirkung der Klasse, und warum?",
+       "Hyperkaliämie: Ohne Aldosteron scheidet die Niere weniger Kalium aus. Dazu Hyponatriämie."
+      ],
+      [
+       "Unterschied zu Spironolacton?",
+       "Spironolacton blockiert den Rezeptor (Aldosteron steigt, hormonelle Nebenwirkungen wie Gynäkomastie). Aldosteronsynthase-Hemmer senken das Hormon selbst."
+      ],
+      [
+       "Welcher Aldosteronsynthase-Hemmer kam zuerst?",
+       "Baxdrostat (AstraZeneca, Baxfendy), FDA-Zulassung im Mai 2026."
+      ]
+     ],
+     "kern": [
+      0,
+      1,
+      5,
+      6
+     ],
+     "quellen": [
+      "https://www.tctmd.com/news/lorundrostat-gains-fda-approval-hypertension-treatment",
+      "https://www.drugs.com/history/lohypto.html",
+      "https://icer.org/assessment/hypertension-2026/"
+     ]
+    },
+    {
+     "id": "anito-cel",
+     "name": "Anitocabtagen-Autoleucel (anito-cel)",
+     "marke": "Zenddmya",
+     "firma": "Gilead/Kite (mit Arcellx)",
+     "zulassung": "FDA 22.12.2026 (beschleunigt)",
+     "thema": "Zelltherapie · Multiples Myelom",
+     "farbe": "Selten & Hämatologie",
+     "warum": "Dritte BCMA-gerichtete CAR-T beim Myelom, mit einem neuartigen Bindemodul statt eines Antikörperfragments und ohne die Parkinson-ähnliche Spättoxizität des Vorgängers. Gutes Beispiel, um CAR-T von der Herstellung bis zu den Nebenwirkungen zu verstehen.",
+     "abschnitte": [
+      [
+       "Was es ist",
+       "Eine einmalige Infusion körpereigener T-Zellen, die im Labor mit einem chimären Antigenrezeptor gegen BCMA ausgestattet wurden. Beschleunigt zugelassen für Erwachsene mit rezidiviertem/refraktärem multiplem Myelom nach mindestens drei Vortherapien (Proteasom-Hemmer, IMiD, Anti-CD38)."
+      ],
+      [
+       "Hintergrund: Multiples Myelom",
+       "Bösartige Vermehrung von Plasmazellen im Knochenmark, die oft ein monoklonales Immunglobulin (M-Protein) bilden. Typische Organschäden fasst das Kürzel CRAB zusammen: Hyperkalzämie, Niereninsuffizienz, Anämie, Knochenläsionen. Die Krankheit ist meist nicht heilbar und kehrt nach jeder Therapielinie zurück."
+      ],
+      [
+       "Hintergrund: CAR-T",
+       "T-Zellen werden per Leukapherese gesammelt, genetisch mit dem CAR versehen (meist per Lentivirus), vermehrt und nach einer Chemotherapie zur Lymphodepletion zurückgegeben. Der CAR verbindet ein Erkennungsmodul mit T-Zell-Signaldomänen (CD3ζ plus kostimulierende Domäne). Typische Nebenwirkungen: Zytokinfreisetzungssyndrom (CRS, Behandlung u. a. mit dem IL-6-Rezeptor-Antikörper Tocilizumab) und Neurotoxizität (ICANS)."
+      ],
+      [
+       "Hintergrund: BCMA und der D-Domain-Binder",
+       "BCMA (B-Zell-Reifungsantigen) sitzt fast nur auf Plasmazellen und ist deshalb ein gutes Myelom-Ziel. Vorgänger sind Ide-cel (Abecma) und Cilta-cel (Carvykti); bei Cilta-cel traten verzögerte Parkinson-ähnliche Neurotoxizitäten auf. Anito-cel erkennt BCMA über eine kleine synthetische „D-Domain“ statt eines Antikörperfragments (scFv)."
+      ],
+      [
+       "Die Daten",
+       "iMMagine-1 (n=117): Ansprechen 96 %, komplette oder stringent komplette Remission 76 %, mediane Nachbeobachtung 23,5 Monate. CRS 85 % (ein tödlicher Fall), ICANS 8 %, keine Parkinson-Symptomatik, keine Hirnnervenlähmungen. Boxed Warning: CRS, ICANS, HLH-ähnliches Syndrom, anhaltende Zytopenien, sekundäre hämatologische Malignome."
+      ],
+      [
+       "Bedeutung",
+       "Herausforderer von Carvykti; Gilead hat dafür Arcellx übernommen. Zum Start ca. 200 Behandlungszentren. Die Konkurrenz durch bispezifische Antikörper (ohne individuelle Herstellung) bleibt groß; Preis nicht veröffentlicht."
+      ]
+     ],
+     "karten": [
+      [
+       "Anito-cel (Zenddmya): Wirkprinzip und Indikation?",
+       "Autologe BCMA-gerichtete CAR-T-Zelltherapie, einmalige Infusion. R/R multiples Myelom nach ≥3 Vortherapien inkl. PI, IMiD, Anti-CD38 (FDA 22.12.2026, beschleunigt)."
+      ],
+      [
+       "Was bedeutet CRAB beim Myelom?",
+       "Hyperkalzämie (Calcium), Niereninsuffizienz (Renal), Anämie, Knochenläsionen (Bone): typische Endorganschäden."
+      ],
+      [
+       "Wie entsteht eine CAR-T-Therapie?",
+       "Leukapherese, genetische Ausstattung der T-Zellen mit dem CAR (meist Lentivirus), Vermehrung, Lymphodepletion mit Chemotherapie, Rückinfusion."
+      ],
+      [
+       "Warum ist BCMA ein gutes Ziel beim Myelom?",
+       "Es wird fast ausschließlich auf (malignen) Plasmazellen exprimiert und kaum auf anderen Geweben."
+      ],
+      [
+       "Kerndaten iMMagine-1?",
+       "Ansprechen 96 %, komplette Remission 76 % (n=117); ICANS nur 8 %, keine Parkinson-Symptomatik."
+      ],
+      [
+       "Was ist das CRS, und wie wird es behandelt?",
+       "Zytokinfreisetzungssyndrom durch massive T-Zell-Aktivierung (Fieber, Blutdruckabfall). Behandlung u. a. mit Tocilizumab (IL-6-Rezeptor-Antikörper) und Steroiden."
+      ],
+      [
+       "Was unterscheidet das Bindemodul von anito-cel?",
+       "Eine kleine synthetische D-Domain statt eines scFv-Antikörperfragments."
+      ],
+      [
+       "Welche Spättoxizität trat bei Cilta-cel auf?",
+       "Verzögerte Parkinson-ähnliche Bewegungsstörungen (Parkinsonismus) und Hirnnervenlähmungen."
+      ]
+     ],
+     "kern": [
+      0,
+      2,
+      4,
+      5
+     ],
+     "quellen": [
+      "https://www.ajmc.com/view/fda-grants-accelerated-approval-to-anito-cel-for-r-r-multiple-myeloma",
+      "https://www.fiercepharma.com/pharma/gilead-myeloma-car-t-zenddmya-anito-cel-wins-fda-nod-rival-jj-legends-carvykti"
+     ]
+    },
+    {
+     "id": "ianalumab",
+     "name": "Ianalumab",
+     "marke": "Khondaya",
+     "firma": "Novartis",
+     "zulassung": "FDA 14.12.2026 · Japan 24.12.2026",
+     "thema": "B-Zellen · Sjögren-Erkrankung",
+     "farbe": "Immunologie",
+     "warum": "Erste gezielte Therapie bei Sjögren, einer häufigen, oft unterschätzten Autoimmunerkrankung. Zeigt, wie das B-Zell-Überlebenssignal BAFF funktioniert, und warum eine Zulassung auf einen Teil der Studienpatienten eingeschränkt werden kann.",
+     "abschnitte": [
+      [
+       "Was es ist",
+       "Ein vollhumaner Antikörper gegen den BAFF-Rezeptor, 300 mg unter die Haut alle 4 Wochen. Die FDA hat ihn nur für die schwere Sjögren-Erkrankung zugelassen, Japan für das Sjögren-Syndrom."
+      ],
+      [
+       "Hintergrund: Sjögren-Erkrankung",
+       "Autoimmunerkrankung, bei der Lymphozyten Speichel- und Tränendrüsen infiltrieren: Mund- und Augentrockenheit (Sicca), Müdigkeit, Gelenkschmerzen. Viele haben Antikörper gegen Ro/SSA und La/SSB. Ein Teil entwickelt systemische Beteiligung (Lunge, Niere, Nerven, Blutgefäße); das Lymphomrisiko ist deutlich erhöht. Frauen sind etwa neunmal häufiger betroffen. Bisher gab es nur symptomatische Mittel."
+      ],
+      [
+       "Hintergrund: BAFF und B-Zellen",
+       "BAFF (auch BLyS) ist ein Überlebenssignal für reife B-Zellen; bei Sjögren und Lupus ist es erhöht und hält autoreaktive B-Zellen am Leben. Belimumab fängt BAFF ab und ist bei Lupus zugelassen. Ianalumab setzt am Rezeptor an: Es blockiert das Signal und markiert die B-Zellen zugleich für die Zerstörung durch Immunzellen (ADCC); dafür ist der Antikörper nach Herstellerangaben zuckertechnisch verändert (defukosyliert)."
+      ],
+      [
+       "Die Daten",
+       "NEPTUNUS-1 und -2 (ESSDAI ≥5) erreichten ihren Endpunkt nach 48 Wochen, aber nur mit 1,3 bzw. 1,0 Punkten Vorteil auf der Krankheitsaktivitätsskala ESSDAI. Bei Patienten mit ESSDAI >13 betrug der Vorteil gepoolt 2,8 Punkte; deshalb beschränkte die FDA das Label auf schwere Erkrankung. Vorab: Hepatitis-B-Screening, Lebendimpfungen mindestens 4 Wochen vorher, Steroid-Prämedikation bei der ersten Spritze."
+      ],
+      [
+       "Bedeutung",
+       "Novartis hält an Milliarden-Spitzenumsatz fest, Analysten sehen den Markt durch das enge Label kleiner. Konkurrenten wie Dazodalibep, Nipocalimab und Telitacicept folgen. Die Phase 3 bei Erstlinien-ITP (VAYHIT1) scheiterte im Dezember 2026; die EU-Entscheidung steht noch aus."
+      ]
+     ],
+     "karten": [
+      [
+       "Ianalumab (Khondaya): Wirkprinzip und Indikation?",
+       "Antikörper gegen den BAFF-Rezeptor: blockiert das B-Zell-Überlebenssignal und depletiert B-Zellen (ADCC). Schwere Sjögren-Erkrankung (FDA 14.12.2026), Japan 24.12.2026."
+      ],
+      [
+       "Was passiert bei der Sjögren-Erkrankung?",
+       "Lymphozytäre Infiltration von Speichel- und Tränendrüsen mit Mund- und Augentrockenheit; teils systemische Beteiligung und erhöhtes Lymphomrisiko."
+      ],
+      [
+       "Typische Autoantikörper bei Sjögren?",
+       "Anti-Ro/SSA und Anti-La/SSB."
+      ],
+      [
+       "Was ist BAFF?",
+       "B-Zell-aktivierender Faktor (BLyS), Überlebenssignal für reife B-Zellen; bei Sjögren und Lupus erhöht."
+      ],
+      [
+       "Kerndaten NEPTUNUS-1/-2?",
+       "ESSDAI-Vorteil nur 1,3 bzw. 1,0 Punkte vs. Placebo nach 48 Wochen; bei ESSDAI >13 gepoolt 2,8 Punkte."
+      ],
+      [
+       "Warum gilt die FDA-Zulassung nur für schwere Sjögren-Erkrankung?",
+       "Der klinisch relevante Effekt zeigte sich vor allem bei hoher Krankheitsaktivität (ESSDAI >13); in der breiten Studienpopulation war er klein."
+      ],
+      [
+       "Welcher BAFF-Hemmer ist bei Lupus zugelassen?",
+       "Belimumab; er fängt lösliches BAFF ab, statt den Rezeptor zu blockieren."
+      ],
+      [
+       "Was misst der ESSDAI?",
+       "Die systemische Krankheitsaktivität der Sjögren-Erkrankung über 12 Organbereiche (ärztliche Skala); ESSPRI erfasst die Beschwerden aus Patientensicht."
+      ]
+     ],
+     "kern": [
+      0,
+      1,
+      4,
+      5
+     ],
+     "quellen": [
+      "https://www.fiercepharma.com/pharma/novartis-wins-first-fda-approval-sjogrens-khondaya-catch",
+      "https://www.novartis.com/jp-ja/news/media-releases/prkk20261224",
+      "https://www.fda.gov/drugs/novel-drug-approvals-fda/novel-drug-approvals-2026"
+     ]
+    },
+    {
+     "id": "venglustat",
+     "name": "Venglustat",
+     "marke": "Infilbray",
+     "firma": "Sanofi",
+     "zulassung": "FDA 18.11.2026",
+     "thema": "Lysosomale Speicherkrankheit · Gehirn",
+     "farbe": "Selten & Hämatologie",
+     "warum": "Erste Therapie für die neurologischen Symptome bei Morbus Gaucher Typ 3. Lehrbeispiel für Substratreduktion und die Blut-Hirn-Schranke als Grenze großer Enzymtherapien; das gleiche Gen (GBA1) ist zudem der wichtigste genetische Risikofaktor für Parkinson.",
+     "abschnitte": [
+      [
+       "Was es ist",
+       "Eine Tablette täglich, die das Enzym Glucosylceramid-Synthase hemmt und ins Gehirn gelangt. Zugelassen für die neurologischen Manifestationen des Morbus Gaucher Typ 3 bei Erwachsenen und Kindern ab 15 kg."
+      ],
+      [
+       "Hintergrund: Morbus Gaucher",
+       "Autosomal-rezessive Mutationen im GBA1-Gen führen zu einem Mangel an Glucocerebrosidase. Dadurch sammelt sich Glucosylceramid in Lysosomen von Makrophagen an („Gaucher-Zellen“): große Milz und Leber, Anämie, Blutungsneigung, Knochenschäden. Typ 1 verschont das Nervensystem, Typ 2 verläuft im Säuglingsalter tödlich, Typ 3 ist chronisch-neuronopathisch (u. a. Blicklähmung, Ataxie, Krampfanfälle, kognitive Störungen)."
+      ],
+      [
+       "Hintergrund: Enzymersatz vs. Substratreduktion",
+       "Die Enzymersatztherapie (z. B. Imiglucerase/Cerezyme) ersetzt das fehlende Enzym per Infusion alle zwei Wochen und wirkt gut im Körper, überwindet aber die Blut-Hirn-Schranke nicht. Substratreduktion drosselt stattdessen die Bildung von Glucosylceramid; die bisherigen Tabletten Miglustat und Eliglustat gelangen nicht ausreichend ins Gehirn. Venglustat ist hirngängig."
+      ],
+      [
+       "Die Daten",
+       "LEAP2MONO (Phase 3, ab 12 Jahren): Venglustat als Tablette versus Enzymersatztherapie. Nach einem Jahr signifikant besser bei Gang, Gleichgewicht und Sprache (modifizierte SARA) und bei der Denkleistung (RBANS). Studiengröße und Preis sind nicht veröffentlicht."
+      ],
+      [
+       "Bedeutung",
+       "Sehr kleine Patientengruppe (in den USA wenige Hundert), finanziell klein für Sanofi. EU und Japan prüfen (Orphan). Bei GBA-assoziiertem Parkinson und bei Morbus Fabry (PERIDOT) ist Venglustat gescheitert."
+      ]
+     ],
+     "karten": [
+      [
+       "Venglustat (Infilbray): Wirkprinzip und Indikation?",
+       "Hirngängiger oraler Glucosylceramid-Synthase-Hemmer (Substratreduktion). Neurologische Manifestationen des Morbus Gaucher Typ 3 (FDA 18.11.2026)."
+      ],
+      [
+       "Welcher Enzymdefekt liegt Morbus Gaucher zugrunde?",
+       "Mangel an Glucocerebrosidase durch Mutationen im GBA1-Gen (autosomal-rezessiv); Glucosylceramid sammelt sich in Makrophagen-Lysosomen."
+      ],
+      [
+       "Gaucher Typ 1, 2 und 3: Unterschied?",
+       "Typ 1 ohne Nervensystem-Beteiligung (häufigster), Typ 2 akut neuronopathisch im Säuglingsalter, Typ 3 chronisch neuronopathisch."
+      ],
+      [
+       "Warum hilft die Enzymersatztherapie nicht gegen die Hirnsymptome?",
+       "Das große Enzym überwindet die Blut-Hirn-Schranke nicht."
+      ],
+      [
+       "Was ist Substratreduktionstherapie?",
+       "Man bremst die Bildung des Speicherstoffs (hier Glucosylceramid) statt das abbauende Enzym zu ersetzen."
+      ],
+      [
+       "Kerndaten LEAP2MONO?",
+       "Nach einem Jahr besser als Enzymersatztherapie bei Gang, Gleichgewicht und Sprache (mSARA) und Kognition (RBANS)."
+      ],
+      [
+       "Was sind Gaucher-Zellen?",
+       "Mit Glucosylceramid überladene Makrophagen, typisch in Milz, Leber und Knochenmark."
+      ],
+      [
+       "Welche Verbindung hat GBA1 zu Parkinson?",
+       "GBA1-Mutationen sind der häufigste genetische Risikofaktor für Parkinson; Venglustat scheiterte aber in einer Studie bei GBA-Parkinson."
+      ]
+     ],
+     "kern": [
+      0,
+      1,
+      3,
+      5
+     ],
+     "quellen": [
+      "https://www.fiercepharma.com/pharma/sanofi-snags-fda-nod-become-first-neurologic-treatment-rare-gd3",
+      "https://www.ajmc.com/view/fda-approves-venglustat-for-neurological-symptoms-of-type-3-gaucher"
+     ]
+    }
+   ]
+  },
+  {
    "monat": "2026-12",
    "titel": "Dezember 2026",
    "intro": "Fünf Zulassungen aus August bis November 2026, ausgewählt nach neuem Wirkprinzip, Reichweite und Lernwert. Jede steht für ein Stück Medizin, das sich dahinter lohnt: Gerinnung, Krebs-Signalwege, Hormontherapie, Schlaf-Wach-Regulation und ADHS-Pharmakologie.",

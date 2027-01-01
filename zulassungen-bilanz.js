@@ -5,9 +5,9 @@
 // Stand der Ausgang bei der Prognose schon fest (z. B. Studie bereits gescheitert), prognose.bekannt = true setzen; der Fall zählt dann nicht.
 // Vorhandene "merkmale" nie nachträglich ändern (Stand vor der Entscheidung).
 window.ZL_BILANZ = {
- "stand": "2026-12-02",
- "prognose_stand": "2026-11-03",
- "hinweis": "Prognosen aus dem ersten Radar-Stand (03.11.2026). Kurse: Schlusskurs am Handelstag vor der Entscheidung und letzter Schlusskurs, Vergleich mit dem Biotech-ETF XBI im selben Zeitraum.",
+ "stand": "2027-01-01",
+ "prognose_stand": "2026-12-01",
+ "hinweis": "Prognosen aus dem jeweils vorherigen Radar-Stand (03.11.2026 bzw. 01.12.2026). Kurse: Schlusskurs am Handelstag vor der Entscheidung und letzter Schlusskurs, Vergleich mit dem Biotech-ETF XBI im selben Zeitraum.",
  "anleitung_update": "Nach dem Bearbeiten python3 zulassungen-kurse.py ausführen (füllt merkmale, kurs und zulassungen-kurse.js); Felder merkmale und merkmal_id erhalten.",
  "eintraege": [
   {
@@ -28,22 +28,23 @@ window.ZL_BILANZ = {
     "quelle": "Radar 03.11.2026"
    },
    "basis": 90.6,
-   "patient": "Erster zugelassener Faktor-XIa-Hemmer. In OCEANIC-STROKE (>12.000 Pat.) 26 % weniger ischämische Schlaganfälle, schwere Blutungen 1,9 % vs. 1,7 % unter Placebo. Eine Tablette täglich, Listenpreis 748,50 $ für 30 Tage. China hat Ende Oktober als erstes Land zugelassen; EU-Entscheidung Q3 2027 erwartet.",
-   "firma": "Bayer nennt keinen Launch-Termin, ist aber nach eigener Aussage für einen breiten Start bereit. Zuerst sollen Schlaganfall-Neurologen verordnen, später Hausärzte. Zugang und Erstattung gelten als begrenzender Faktor. Sunharbo soll den wegbrechenden Xarelto-Umsatz teilweise ersetzen (H1 2026: ca. 738 Mio. €, −43 % durch Generika). Noch keine Verkaufszahlen.",
+   "patient": "Erster zugelassener Faktor-XIa-Hemmer; seit 22.11.2026 in den USA erhältlich, Listenpreis 748,50 $ pro 30 Tage, mit Zuzahlungshilfe und Programm für Bedürftige. OCEANIC-STROKE: 26 % weniger ischämische Schlaganfälle; Magen-Darm-Blutungen etwas häufiger als unter Placebo (2,7 vs. 2,1 pro 100 Patientenjahre). Keine neuen Sicherheitssignale.",
+   "firma": "US-Start zwei Wochen nach der Zulassung; China hatte am 26.10.2026 als erstes Land zugelassen. Erste Umsatzzahlen kommen mit dem Jahresbericht (Anfang März 2027). EU-Entscheidung Q3 2027, Japan ca. Q2 2027 erwartet.",
    "kurs": {
     "ticker": "BAYN.DE",
     "waehrung": "EUR",
     "vorher_datum": "2026-11-06",
     "vorher": 55.58,
-    "jetzt_datum": "2026-12-23",
-    "jetzt": 55.84,
-    "seit": 0.5,
+    "jetzt_datum": "2026-12-30",
+    "jetzt": 55.74,
+    "seit": 0.3,
     "tag1_pct": 1.9,
-    "xbi_seit": 3.2
+    "xbi_seit": 0.3
    },
    "quellen": [
     "https://www.fiercepharma.com/pharma/bayer-brings-factor-xia-us-stroke-prevention-fda-nod-1st-class-asundexian",
-    "https://www.biopharmadive.com/news/bayer-sunharbo-asundexian-fda-approve-stroke-factor-xi/872837/"
+    "https://www.biopharmadive.com/news/bayer-sunharbo-asundexian-fda-approve-stroke-factor-xi/872837/",
+    "https://biospace.com/press-releases/bayers-sunharbo-asundexian-now-available-in-the-united-states"
    ],
    "merkmale": {
     "modalitaet": "Small Molecule (oral)",
@@ -76,23 +77,24 @@ window.ZL_BILANZ = {
     "quelle": "Radar 03.11.2026"
    },
    "basis": 90.6,
-   "patient": "Vierte orale SERD-Tablette, aber die erste für die Zeit nach der Operation (adjuvant). evERA: Fortschreiten oder Tod um 62 % seltener, mittleres PFS 10 vs. 5,5 Monate. lidERA: weniger Rückfälle (iDFS HR 0,70), weniger Therapieabbrüche wegen Nebenwirkungen als Standard-Hormontherapie.",
-   "firma": "Roche erwartet über 3 Mrd. CHF Spitzenumsatz; Jefferies risikoadjustiert 4,8 Mrd. CHF bis 2034, Konsens 6,6 Mrd. CHF. Rund 70 % des Potenzials liegen in der adjuvanten Indikation. Erste Zulassung kam einen Monat früher als geplant. Preis und Verkaufszahlen noch nicht veröffentlicht.",
+   "patient": "Einzige orale SERD auch nach der Operation (adjuvant); keine Herzüberwachung nötig. US-Listenpreis 22.500 $ pro Monat, in der Größenordnung anderer Brustkrebs-Tabletten. evERA: PFS 10 vs. 5,5 Monate; lidERA: iDFS HR 0,70.",
+   "firma": "Roche sieht Wilserdly als möglichen künftigen Top-Umsatzbringer; RBC schätzt bis zu 14 Mrd. $ Spitzenumsatz, Jefferies ist vorsichtiger. Noch keine Verkaufszahlen (Jahreszahlen Ende Januar 2027).",
    "kurs": {
     "ticker": "ROG",
     "waehrung": "CHF",
     "vorher_datum": "2026-11-13",
     "vorher": 412.0,
-    "jetzt_datum": "2026-12-23",
-    "jetzt": 418.6,
-    "seit": 1.6,
+    "jetzt_datum": "2026-12-30",
+    "jetzt": 417.0,
+    "seit": 1.2,
     "tag1_pct": 0.5,
-    "xbi_seit": 4.4,
+    "xbi_seit": 1.4,
     "notiz": "Roche-Aktie (SIX). Ein einzelnes Medikament bewegt einen Konzern dieser Größe kaum."
    },
    "quellen": [
     "https://www.fiercepharma.com/pharma/roche-next-big-breast-cancer-drug-wilserdly-secures-fda-approval-4th-oral-serd",
-    "https://www.drugs.com/history/wilserdly.html"
+    "https://www.drugs.com/history/wilserdly.html",
+    "https://www.biopharmadive.com/news/roche-fda-approve-wilserdly-giredestrant-breast-cancer/874884/"
    ],
    "merkmale": {
     "modalitaet": "small molecule",
@@ -125,23 +127,24 @@ window.ZL_BILANZ = {
     "quelle": "Radar 03.11.2026"
    },
    "basis": 90.6,
-   "patient": "ALKOVE-1: Ansprechrate 49 % nach Alectinib (n=67) und 32 % nach mehreren ALK-TKI (n=155); bei rund der Hälfte der Ansprechenden hielt die Wirkung ≥12 Monate. Warnhinweise: Leber, Niere, Augen, CK-Anstieg.",
-   "firma": "GSK hatte Nuvalent im Juni 2026 für 10,6 Mrd. $ übernommen; Nelkarmi ist das erste Produkt daraus. Die Zulassung kam zehn Tage vor dem PDUFA-Termin. Noch keine Verkaufszahlen.",
+   "patient": "ALKOVE-1: Ansprechrate 49 % nach Alectinib und 32 % nach mehreren ALK-TKI. Die Erstlinienstudie ALKAZAR gegen Alectinib läuft. Ein Preis ist nicht veröffentlicht.",
+   "firma": "Zweites Produkt aus dem 10,6-Mrd.-$-Kauf von Nuvalent, nach Jideytro (ROS1-Lungenkrebs, Juli 2026). Analysten erwarten rund 3,5 Mrd. $ Umsatz bis 2035. Noch keine Verkaufszahlen.",
    "kurs": {
     "ticker": "GSK",
     "waehrung": "USD",
     "vorher_datum": "2026-11-16",
     "vorher": 50.41,
-    "jetzt_datum": "2026-12-24",
-    "jetzt": 49.4,
-    "seit": -2.0,
+    "jetzt_datum": "2026-12-31",
+    "jetzt": 48.48,
+    "seit": -3.8,
     "tag1_pct": -2.3,
-    "xbi_seit": 7.7,
+    "xbi_seit": 4.2,
     "notiz": "GSK-ADR. Der Kaufpreis war schon im Juni eingepreist."
    },
    "quellen": [
     "https://www.ascopost.com/articles/2026/11-november/fda-grants-accelerated-approval-to-neladalkib-for-alk-positive-nsclc/",
-    "https://www.biopharmadive.com/news/gsk-nuvalent-11B-dollar-acquisition-alk-ros1/822340/"
+    "https://www.biopharmadive.com/news/gsk-nuvalent-11B-dollar-acquisition-alk-ros1/822340/",
+    "https://www.fiercepharma.com/pharma/gsk-scores-fda-approval-nelkarmi-2nd-lung-cancer-drug-nuvalent-deal"
    ],
    "merkmale": {
     "modalitaet": "small molecule",
@@ -174,22 +177,23 @@ window.ZL_BILANZ = {
     "quelle": "Radar 03.11.2026"
    },
    "basis": 90.6,
-   "patient": "Erste Therapie, die ins Gehirn gelangt: Die bisherige Enzymersatztherapie wirkt im Körper, aber nicht im Nervensystem. Sehr kleine Gruppe (in den USA wenige Hundert). Studiendetails in der Recherche nicht verifiziert.",
-   "firma": "Für Sanofi finanziell klein (Schätzung <0,3 Mrd. $ Spitzenumsatz). EU-Antrag in Prüfung, Entscheidung Q3 2027 erwartet.",
+   "patient": "Tablette statt Infusion alle zwei Wochen, erste Therapie, die ins Gehirn gelangt. LEAP2MONO (ab 12 Jahren): nach einem Jahr besser bei Gang, Gleichgewicht, Sprache (mSARA) und Denkleistung (RBANS) als unter Enzymersatztherapie. Preis nicht veröffentlicht.",
+   "firma": "Für Sanofi finanziell klein (Cerezyme setzte 2025 rund 695 Mio. € um). EU und Japan prüfen (Orphan); bei Morbus Fabry ist Venglustat in Phase 3 (PERIDOT) gescheitert.",
    "kurs": {
     "ticker": "SNY",
     "waehrung": "USD",
     "vorher_datum": "2026-11-17",
     "vorher": 47.53,
-    "jetzt_datum": "2026-12-24",
-    "jetzt": 54.19,
-    "seit": 14.0,
+    "jetzt_datum": "2026-12-31",
+    "jetzt": 53.22,
+    "seit": 12.0,
     "tag1_pct": -0.9,
-    "xbi_seit": 8.2,
+    "xbi_seit": 4.6,
     "notiz": "Der Anstieg hat mit Infilbray wenig zu tun: Das Medikament ist für Sanofi zu klein."
    },
    "quellen": [
-    "https://pharmaphorum.com/news/fda-clears-sanofis-type-3-gaucher-therapy-infilbray"
+    "https://pharmaphorum.com/news/fda-clears-sanofis-type-3-gaucher-therapy-infilbray",
+    "https://www.fiercepharma.com/pharma/sanofi-snags-fda-nod-become-first-neurologic-treatment-rare-gd3"
    ],
    "merkmale": {
     "modalitaet": "small molecule",
@@ -222,22 +226,24 @@ window.ZL_BILANZ = {
     "quelle": "Radar 03.11.2026"
    },
    "basis": 90.6,
-   "patient": "Selektiver KIT-Hemmer. PEAK (Phase 3): längeres progressionsfreies Überleben mit der Kombination als mit Sunitinib allein (genaue Werte hier nicht verifiziert).",
-   "firma": "Erstes eigenes Produkt von Cogent. Zwei weitere Entscheidungen offen: nicht-fortgeschrittene systemische Mastozytose (30.12.2026) und fortgeschrittene (29.06.2027). Die Mastozytose gilt als der größere Markt.",
+   "patient": "PEAK: medianes PFS 16,5 vs. 9,2 Monate (HR 0,50), Ansprechen 46 vs. 26 %; dafür deutlich mehr Leberwert-Anstiege (Grad ≥3: 10,8 vs. 1,4 %) und schwere Nebenwirkungen. WAC gut 49.000 $ pro Monat; Boxed Warning Lebertoxizität.",
+   "firma": "Rückschlag im größeren Markt: Für die nicht-fortgeschrittene Mastozytose verlangt die FDA ein REMS mit ETASU und hat die Entscheidung auf den 30.03.2027 verschoben. Fortgeschrittene Mastozytose weiter 29.06.2027.",
    "kurs": {
     "ticker": "COGT",
     "waehrung": "USD",
     "vorher_datum": "2026-11-23",
     "vorher": 28.11,
-    "jetzt_datum": "2026-12-24",
-    "jetzt": 26.74,
-    "seit": -4.9,
+    "jetzt_datum": "2026-12-31",
+    "jetzt": 25.47,
+    "seit": -9.4,
     "tag1_pct": 17.4,
-    "xbi_seit": 6.8,
+    "xbi_seit": 3.3,
     "notiz": "Kleines Unternehmen: Hier bewegt die Zulassung den Kurs direkt."
    },
    "quellen": [
-    "https://www.pharmaceutical-technology.com/news/cogent-biosciences-fda-ekitna-combo-gist/"
+    "https://www.pharmaceutical-technology.com/news/cogent-biosciences-fda-ekitna-combo-gist/",
+    "https://www.onclive.com/view/fda-approves-bezuclastinib-plus-sunitinib-for-previously-treated-gist",
+    "https://www.sec.gov/Archives/edgar/data/1622229/000119312526514026/d159866d8k.htm"
    ],
    "merkmale": {
     "modalitaet": "small molecule",
@@ -270,21 +276,23 @@ window.ZL_BILANZ = {
     "quelle": "Radar 03.11.2026"
    },
    "basis": 99,
-   "patient": "Siehe US-Zulassung: Überleben 13,2 statt 6,7 Monate. In der EU folgt jetzt Land für Land die Erstattung; in Deutschland bewertet der G-BA den Zusatznutzen.",
-   "firma": "Die EU-Kommission entschied einen Monat früher als erwartet.",
+   "patient": "Seit 04.12.2026 in Deutschland und Österreich verfügbar, Italien zahlt über ein Frühzugangsprogramm; ein RAS-Test ist laut EU-Label nicht nötig. In Großbritannien kein Zugang (kein MHRA-Antrag).",
+   "firma": "Start in Deutschland und Österreich am 04.12.2026. G-BA-Nutzenbewertung seit 01.12.2026, Beschluss Mitte Mai 2027; danach wird der Erstattungsbetrag verhandelt.",
    "kurs": {
     "ticker": "RVMD",
     "waehrung": "USD",
     "vorher_datum": "2026-11-13",
     "vorher": 172.29,
-    "jetzt_datum": "2026-12-24",
-    "jetzt": 184.72,
-    "seit": 7.2,
+    "jetzt_datum": "2026-12-31",
+    "jetzt": 172.34,
+    "seit": 0.0,
     "tag1_pct": -3.1,
-    "xbi_seit": 4.4
+    "xbi_seit": 1.0
    },
    "quellen": [
-    "https://www.fiercepharma.com/pharma/revmed-wows-analysts-eye-popping-rasonque-debut-even-management-tempers-expectations"
+    "https://www.fiercepharma.com/pharma/revmed-wows-analysts-eye-popping-rasonque-debut-even-management-tempers-expectations",
+    "https://oncodaily.com/technology/daraxonrasib-648455",
+    "https://www.g-ba.de/bewertungsverfahren/nutzenbewertung/1431/"
    ],
    "merkmale": {
     "modalitaet": "Small Molecule (oral)",
@@ -312,23 +320,24 @@ window.ZL_BILANZ = {
    "indikation": "Metastasiertes Pankreaskarzinom nach mindestens einer Vortherapie",
    "prognose": null,
    "basis": 90.6,
-   "patient": "Erster RAS(ON)-Hemmer, eine Tablette. RASolute 302: medianes Überleben 13,2 statt 6,7 Monate (HR 0,40). In den ersten fünf Wochen über 5.000 Patienten in den USA behandelt. Häufig Hautausschlag und Mundschleimhautentzündung. Listenpreis 39.800 $ pro 30 Tage.",
-   "firma": "Umsatz im ersten Quartal (5 Wochen): 197,6 Mio. $, erwartet waren 80–100 Mio. Leerink nennt es den besten Onkologie-Launch bisher; Analysten erwarten für Q4 440–530 Mio. $ und rund 2,8 Mrd. $ für 2027. Das Management bremst die Erwartungen.",
+   "patient": "Erster RAS(ON)-Hemmer. RASolute 302: medianes Überleben 13,2 statt 6,7 Monate (HR 0,40). Über 5.000 Patienten bis 30.09. behandelt, Listenpreis 39.800 $ pro 30 Tage. Breakthrough-Status für die Erstlinie mit Chemo (RASolute 303 läuft).",
+   "firma": "Q3-Umsatz 197,6 Mio. $ in fünf Wochen, mit Einmaleffekten (Lageraufbau, Expanded-Access-Patienten); das Management warnt vor Hochrechnung. Q4-Zahlen (erstes volles Quartal) Anfang 2027. RevMed verzichtete auf optionale 250 Mio. $ von Royalty Pharma.",
    "kurs": {
     "ticker": "RVMD",
     "waehrung": "USD",
     "vorher_datum": "2026-08-25",
     "vorher": 211.38,
-    "jetzt_datum": "2026-12-24",
-    "jetzt": 184.72,
-    "seit": -12.6,
+    "jetzt_datum": "2026-12-31",
+    "jetzt": 172.34,
+    "seit": -18.5,
     "tag1_pct": 1.9,
-    "xbi_seit": -7.1,
+    "xbi_seit": -10.1,
     "notiz": "Trotz Rekord-Launch unter dem Kurs vor der Zulassung: Die Zulassung war erwartet, der Markt diskutierte Preis und Nachhaltigkeit des Starts."
    },
    "quellen": [
     "https://www.fiercepharma.com/pharma/revmed-wows-analysts-eye-popping-rasonque-debut-even-management-tempers-expectations",
-    "https://www.insidermonkey.com/blog/revolution-med-rvmd-priced-rasonque-at-39800-per-30-day-supply-can-access-match-the-clinical-breakthrough-1825700/"
+    "https://www.insidermonkey.com/blog/revolution-med-rvmd-priced-rasonque-at-39800-per-30-day-supply-can-access-match-the-clinical-breakthrough-1825700/",
+    "https://ir.revmed.com/news-releases/news-release-details/revolution-medicines-reports-third-quarter-2026-financial"
    ],
    "merkmal_id": "daraxonrasib-nsclc-erstlinie-pdac",
    "merkmale": {
@@ -357,18 +366,18 @@ window.ZL_BILANZ = {
    "indikation": "Narkolepsie Typ 1 (Erwachsene)",
    "prognose": null,
    "basis": 90.6,
-   "patient": "Erster Orexin-2-Rezeptor-Agonist: ersetzt das Signal, das bei Narkolepsie Typ 1 fehlt, statt nur Symptome zu dämpfen. Zwei Phase-3-Studien: weniger Tagesschläfrigkeit und Kataplexie. Häufig Schlaflosigkeit und Harndrang. Seit November in den USA erhältlich (DEA: Schedule IV), nur über die Spezialapotheke Accredo; Listenpreis 16.500 $ pro 60 Tabletten.",
-   "firma": "Takeda erwartet 2–3 Mrd. $ Spitzenumsatz. In den USA leben etwa 120.000 Menschen mit Narkolepsie Typ 1, nur die Hälfte ist diagnostiziert. Japan-Zulassung am 24.08.2026. Noch keine Verkaufszahlen.",
+   "patient": "Seit Mitte November 2026 in den USA über Accredo erhältlich (WAC 16.500 $ pro 60 Tabletten); Medicaid zahlt in allen Bundesstaaten, ein Startprogramm überbrückt die Zeit bis zur Kostenzusage. In Japan und China seit 15.10.2026 auf dem Markt.",
+   "firma": "Zugelassen in USA, Japan und China; Takeda erwartet 2–3 Mrd. $ Spitzenumsatz. Noch keine Orzeyful-Umsatzzahlen (nächste Quartalszahlen Ende Januar 2027); ein EU-Antrag ist nicht bekannt.",
    "kurs": {
     "ticker": "TAK",
     "waehrung": "USD",
     "vorher_datum": "2026-08-04",
     "vorher": 16.56,
-    "jetzt_datum": "2026-12-24",
-    "jetzt": 21.67,
-    "seit": 30.9,
+    "jetzt_datum": "2026-12-31",
+    "jetzt": 21.56,
+    "seit": 30.2,
     "tag1_pct": 1.0,
-    "xbi_seit": 3.5,
+    "xbi_seit": 0.1,
     "notiz": "Takeda-ADR. Der Anstieg hat mehrere Gründe, Orzeyful ist einer davon."
    },
    "quellen": [
@@ -407,24 +416,26 @@ window.ZL_BILANZ = {
     "quelle": "Radar 03.11.2026"
    },
    "basis": 90.6,
-   "patient": "Erster Noradrenalin-, Dopamin- und Serotonin-Wiederaufnahmehemmer für ADHS, eine Kapsel täglich. Vier positive Phase-3-Studien (zwei bei Kindern, zwei bei Erwachsenen). Häufig weniger Appetit, Übelkeit, Kopfschmerzen. Start erst nach DEA-Einstufung.",
-   "firma": "Otsuka will über 100 Mrd. Yen (ca. 610 Mio. $) Spitzenumsatz. Ob es eine Schedule-II-Einstufung wie die Stimulanzien bekommt, entscheidet über den Erfolg.",
+   "patient": "Erster Noradrenalin-, Dopamin- und Serotonin-Wiederaufnahmehemmer für ADHS. Die DEA stufte ihn in Schedule III ein (30.10.2026), also lockerer als Stimulanzien; seit 07.12.2026 in den USA erhältlich, mit Sparprogramm.",
+   "firma": "Otsuka peilt über 100 Mrd. Yen Spitzenumsatz an. Die Schedule-III-Einstufung erleichtert Verordnung und Nachfüllrezepte gegenüber Stimulanzien (Schedule II).",
    "fehler": "Das Radar führte Centanafadin am 03.11. noch als offen (50 %, 2027), obwohl es schon am 24.07. zugelassen war.",
    "kurs": {
     "ticker": "4578.T",
     "waehrung": "JPY",
     "vorher_datum": "2026-07-23",
     "vorher": 10915.0,
-    "jetzt_datum": "2026-12-25",
-    "jetzt": 12280.0,
-    "seit": 12.5,
+    "jetzt_datum": "2026-12-30",
+    "jetzt": 12185.0,
+    "seit": 11.6,
     "tag1_pct": 2.2,
-    "xbi_seit": 3.2,
+    "xbi_seit": 0.3,
     "notiz": "Otsuka (Tokio)."
    },
    "quellen": [
     "https://www.fiercepharma.com/pharma/fda-approves-otsuka-adhd-drug-simtriyo-teeing-its-next-major-cns-launch",
-    "https://www.drugs.com/history/simtriyo.html"
+    "https://www.drugs.com/history/simtriyo.html",
+    "https://www.federalregister.gov/documents/2026/10/30/2026-22208/schedules-of-controlled-substances-placement-of-centanafadine-in-schedule-iii",
+    "https://www.otsuka-us.com/news/otsukas-first-class-simtriyor-centanafadine-now-available-united-states-treatment-attention"
    ],
    "merkmale": {
     "modalitaet": "Small Molecule, oral (Retard)",
@@ -457,7 +468,7 @@ window.ZL_BILANZ = {
     "quelle": "Radar 03.11.2026"
    },
    "basis": 90.6,
-   "patient": "Ein Teil der Patienten kommt ohne Operation und Bestrahlung aus, weil der Tumor unter der Immuntherapie klinisch verschwindet.",
+   "patient": "AZUR-1 (n=154): Bei über 2 Jahren Nachbeobachtung brauchten fast drei Viertel keine Operation, Chemo oder Bestrahlung.",
    "firma": "Erweiterung eines bestehenden Produkts.",
    "fehler": "Im Radar am 03.11. noch als offen geführt (Februar 2027), zugelassen war es bereits am 19.10.",
    "kurs": {
@@ -465,13 +476,15 @@ window.ZL_BILANZ = {
     "waehrung": "USD",
     "vorher_datum": "2026-10-16",
     "vorher": 49.51,
-    "jetzt_datum": "2026-12-24",
-    "jetzt": 49.4,
-    "seit": -0.2,
+    "jetzt_datum": "2026-12-31",
+    "jetzt": 48.48,
+    "seit": -2.1,
     "tag1_pct": -0.1,
-    "xbi_seit": 8.9
+    "xbi_seit": 5.3
    },
-   "quellen": [],
+   "quellen": [
+    "https://www.cancernetwork.com/view/fda-approves-dostarlimab-in-previously-untreated-locally-advanced-rectal-cancer"
+   ],
    "merkmal_id": "dostarlimab-rektumkarzinom",
    "merkmale": {
     "modalitaet": "mAb",
@@ -504,19 +517,19 @@ window.ZL_BILANZ = {
     "quelle": "Radar 03.11.2026"
    },
    "basis": 90.6,
-   "patient": "",
-   "firma": "",
+   "patient": "Erstlinie bei TNBC, wenn keine PD-(L)1-Therapie infrage kommt. TROPION-Breast02: OS 23,7 vs. 18,7 Monate (HR 0,79).",
+   "firma": "Indikation inzwischen in USA (22.05.2026), EU (31.07.2026) und Japan zugelassen.",
    "fehler": "Am 03.11. noch offen geführt, in Japan bereits am 16.09. zugelassen.",
    "kurs": {
     "ticker": "4568.T",
     "waehrung": "JPY",
     "vorher_datum": "2026-09-15",
     "vorher": 2836.5,
-    "jetzt_datum": "2026-12-25",
-    "jetzt": 3025.0,
-    "seit": 6.6,
+    "jetzt_datum": "2026-12-30",
+    "jetzt": 3067.0,
+    "seit": 8.1,
     "tag1_pct": 0.1,
-    "xbi_seit": 2.0
+    "xbi_seit": -0.9
    },
    "quellen": [],
    "merkmal_id": "dato-dxd-japan-tnbc",
@@ -546,19 +559,19 @@ window.ZL_BILANZ = {
    "indikation": "Grippeimpfstoff auf mRNA-Basis",
    "prognose": null,
    "basis": 90.6,
-   "patient": "",
-   "firma": "",
+   "patient": "Zugelassen ab 50 Jahren (ab 65 beschleunigt), auch in Kanada; in der EU positive CHMP-Opinion im Dezember 2026.",
+   "firma": "Start in der Saison 2026/27 nur begrenzt, weil die Zulassung nach der Vertragsrunde kam; kein eigener Umsatz ausgewiesen.",
    "fehler": "Die US-Zulassung vom 06.08. fehlte im Radar; geführt war nur das EU-Verfahren.",
    "kurs": {
     "ticker": "MRNA",
     "waehrung": "USD",
     "vorher_datum": "2026-08-05",
     "vorher": 56.26,
-    "jetzt_datum": "2026-12-24",
-    "jetzt": 250.86,
-    "seit": 345.9,
+    "jetzt_datum": "2026-12-31",
+    "jetzt": 255.01,
+    "seit": 353.3,
     "tag1_pct": -4.3,
-    "xbi_seit": 2.7,
+    "xbi_seit": -0.7,
     "notiz": "Die Vervielfachung lässt sich nicht dieser Zulassung zuschreiben; am Tag danach fiel die Aktie."
    },
    "quellen": [],
@@ -594,8 +607,8 @@ window.ZL_BILANZ = {
     "quelle": "Radar 03.11.2026"
    },
    "basis": 90.6,
-   "patient": "",
-   "firma": "",
+   "patient": "Seit 15.10.2026 in Japan erhältlich (Start gleichzeitig mit China).",
+   "firma": "Keine separaten Umsatzzahlen für Japan.",
    "fehler": "Am 03.11. noch als offen geführt, in Japan schon am 24.08. zugelassen.",
    "kurs": {
     "ticker": "TAK",
@@ -603,10 +616,10 @@ window.ZL_BILANZ = {
     "notiz": "Takeda-ADR; kurz nach der US-Zulassung.",
     "vorher_datum": "2026-08-21",
     "vorher": 18.18,
-    "jetzt_datum": "2026-12-24",
-    "jetzt": 21.67,
-    "seit": 19.2,
-    "xbi_seit": -5.2,
+    "jetzt_datum": "2026-12-31",
+    "jetzt": 21.56,
+    "seit": 18.6,
+    "xbi_seit": -8.3,
     "tag1_pct": 0.3
    },
    "quellen": [],
@@ -643,8 +656,8 @@ window.ZL_BILANZ = {
     "quelle": "Radar 03.11.2026"
    },
    "basis": 99,
-   "patient": "",
-   "firma": "",
+   "patient": "Seit November 2026 in Deutschland erhältlich (Berlin-Chemie Menarini).",
+   "firma": "G-BA-Nutzenbewertung seit 15.11.2026, Beschluss Anfang Mai 2027. Das US-Schicksal hängt an PREVAIL (Interim Q1 2027).",
    "fehler": "EU-Zulassung im September; das Radar wartete am 03.11. noch auf die EC-Entscheidung.",
    "kurs": null,
    "quellen": [],
@@ -681,17 +694,17 @@ window.ZL_BILANZ = {
    },
    "basis": 90.6,
    "patient": "",
-   "firma": "",
+   "firma": "Auvelity-Umsatz Q3 2026: 207,6 Mio. $ (+53 %); bei über 65-Jährigen stiegen die Neuverordnungen um 211 %.",
    "fehler": "Schon am 30.04. zugelassen, am 03.11. noch mit 55 % als offen geführt.",
    "kurs": {
     "ticker": "AXSM",
     "waehrung": "USD",
     "vorher_datum": "2026-04-29",
     "vorher": 183.95,
-    "jetzt_datum": "2026-12-24",
-    "jetzt": 143.33,
-    "seit": -22.1,
-    "xbi_seit": 21.9,
+    "jetzt_datum": "2026-12-31",
+    "jetzt": 136.37,
+    "seit": -25.9,
+    "xbi_seit": 17.9,
     "tag1_pct": 12.9
    },
    "quellen": [],
@@ -728,21 +741,22 @@ window.ZL_BILANZ = {
    },
    "basis": 90.6,
    "patient": "Abgelehnt: Ein Vorteil beim progressionsfreien Überleben reicht der FDA ohne signifikanten Überlebensvorteil nicht.",
-   "firma": "Erst −17 % am Tag danach. Zwei Wochen später schlug Ivonescimab in HARMONi-3 Keytruda plus Chemo in der Erstlinie (PFS HR 0,70), die Aktie stieg um rund 70 %.",
+   "firma": "Nach der Ablehnung zunächst −17 %. Am 30.11. stieg die Aktie nach den HARMONi-3-Daten (Plattenepithel, PFS 10,4 vs. 6,4 Monate) um 92 %. Summit will mit der FDA über neue Anträge sprechen; entscheidend ist das OS (H1 2027).",
    "kurs": {
     "ticker": "SMMT",
     "waehrung": "USD",
     "vorher_datum": "2026-11-13",
     "vorher": 14.15,
-    "jetzt_datum": "2026-12-24",
-    "jetzt": 22.61,
-    "seit": 59.8,
+    "jetzt_datum": "2026-12-31",
+    "jetzt": 21.43,
+    "seit": 51.4,
     "tag1_pct": -16.5,
-    "xbi_seit": 4.4,
+    "xbi_seit": 1.0,
     "notiz": "Der Anstieg kommt von den HARMONi-3-Daten, nicht von dieser Entscheidung."
    },
    "quellen": [
-    "https://fiercepharma.com/pharma/fda-rejects-summit-therapeutics-pd-1-vegf-ivonescimab-nsclc"
+    "https://fiercepharma.com/pharma/fda-rejects-summit-therapeutics-pd-1-vegf-ivonescimab-nsclc",
+    "https://www.bioworld.com/articles/735730-summit-ascends-on-phase-iii-nsclc-data"
    ],
    "merkmale": {
     "modalitaet": "bispecific mAb",
@@ -775,18 +789,18 @@ window.ZL_BILANZ = {
     "quelle": "Radar 03.11.2026"
    },
    "basis": 90.6,
-   "patient": "Abgelehnt wegen Mängeln im Herstellungswerk, nicht wegen der Wirksamkeit. Neueinreichung geplant.",
-   "firma": "Zydus will das Werk nachbessern; neuer Termin frühestens H2 2027.",
+   "patient": "Abgelehnt wegen Befunden der Inspektion im Werk Moraiya (Okt 2026), nicht wegen Wirksamkeit oder Sicherheit.",
+   "firma": "Zydus arbeitet die Inspektionsbefunde ab; einen Zeitplan für die Neueinreichung nennt die Firma nicht.",
    "kurs": {
     "ticker": "ZYDUSLIFE.NS",
     "waehrung": "INR",
     "vorher_datum": "2026-11-25",
     "vorher": 1236.0,
-    "jetzt_datum": "2026-12-24",
-    "jetzt": 1310.2,
-    "seit": 6.0,
+    "jetzt_datum": "2027-01-01",
+    "jetzt": 1288.9,
+    "seit": 4.3,
     "tag1_pct": -3.4,
-    "xbi_seit": 0.3
+    "xbi_seit": -2.9
    },
    "quellen": [],
    "merkmale": {
@@ -829,10 +843,10 @@ window.ZL_BILANZ = {
     "notiz": "Ionis-Aktie; das Programm lag bei Novartis, für Ionis wiegt es schwerer.",
     "vorher_datum": "2026-11-06",
     "vorher": 39.42,
-    "jetzt_datum": "2026-12-24",
-    "jetzt": 26.97,
+    "jetzt_datum": "2026-12-31",
+    "jetzt": 26.95,
     "seit": -31.6,
-    "xbi_seit": 3.2,
+    "xbi_seit": -0.1,
     "tag1_pct": -21.4
    },
    "quellen": [],
@@ -867,18 +881,18 @@ window.ZL_BILANZ = {
     "quelle": "Radar 03.11.2026"
    },
    "basis": 90.6,
-   "patient": "",
-   "firma": "PDUFA vom 28.11.2026 auf den 28.02.2027 verschoben, weil Vertex umfangreiche Daten nachgereicht hat (Major Amendment).",
+   "patient": "Noch keine Entscheidung; die FDA will bis 28.02.2027 entscheiden.",
+   "firma": "PDUFA vom 30.11.2026 auf den 28.02.2027 verschoben (Major Amendment nach späten FDA-Fragen). Neuer Wettbewerbsdruck: Atacicept (Vera) beantragt die Vollzulassung, PDUFA 03.05.2027.",
    "kurs": {
     "ticker": "VRTX",
     "waehrung": "USD",
     "vorher_datum": "2026-11-24",
     "vorher": 563.92,
-    "jetzt_datum": "2026-12-24",
-    "jetzt": 525.41,
-    "seit": -6.8,
+    "jetzt_datum": "2026-12-31",
+    "jetzt": 512.51,
+    "seit": -9.1,
     "tag1_pct": 0.0,
-    "xbi_seit": 0.2
+    "xbi_seit": -3.1
    },
    "quellen": [],
    "merkmale": {
@@ -912,20 +926,22 @@ window.ZL_BILANZ = {
     "quelle": "Radar 03.11.2026"
    },
    "basis": 90.6,
-   "patient": "",
-   "firma": "Die FDA hat den Termin am 22.11. verstreichen lassen, ohne zu entscheiden; die Prüfung läuft weiter.",
+   "patient": "Weiterhin keine FDA-Entscheidung; für autoimmune PAP gibt es kein zugelassenes Medikament.",
+   "firma": "Bis 31.12.2026 weder Bescheid noch neues Datum. Die UK-Entscheidung ist auf Q1 2027 gerutscht (Label-Gespräche laufen).",
    "kurs": {
     "ticker": "SVRA",
     "waehrung": "USD",
     "vorher_datum": "2026-11-19",
     "vorher": 5.21,
-    "jetzt_datum": "2026-12-24",
-    "jetzt": 4.22,
-    "seit": -19.0,
+    "jetzt_datum": "2026-12-31",
+    "jetzt": 4.17,
+    "seit": -20.0,
     "tag1_pct": -18.2,
-    "xbi_seit": 9.0
+    "xbi_seit": 5.5
    },
-   "quellen": [],
+   "quellen": [
+    "https://www.businesswire.com/news/home/20261230615984/en/"
+   ],
    "merkmale": {
     "modalitaet": "recombinant protein (inhaled)",
     "first_in_class": true,
@@ -938,7 +954,537 @@ window.ZL_BILANZ = {
     "patienten": 10000.0,
     "psychedelikum": false
    }
+  },
+  {
+   "id": "cagrisema",
+   "radar_id": "cagrisema",
+   "wirkstoff": "CagriSema",
+   "marke": "Glemway",
+   "sponsor": "Novo Nordisk",
+   "gruppe": "Kardiometabolisch",
+   "behoerde": "FDA",
+   "datum": "2026-12-17",
+   "ergebnis": "zugelassen",
+   "indikation": "Chronisches Gewichtsmanagement bei Adipositas oder Übergewicht mit Komorbidität",
+   "prognose": {
+    "p": 85,
+    "termin": "Dez 2026",
+    "termin_bis": "2026-12-31",
+    "quelle": "Radar 01.12.2026"
+   },
+   "basis": 90.6,
+   "patient": "Erste Kombination aus GLP-1- und Amylin-Analogon, eine Spritze pro Woche. REDEFINE 1: −22,7 % Gewicht nach 68 Wochen (Efficacy-Estimand; −20,4 % Treatment-Estimand). Selbstzahler zahlen 149 $ für die erste Füllung, danach 299 $ pro Monat; breite Verfügbarkeit ab Anfang Januar 2027.",
+   "firma": "Zulassung im Zeitplan; US-Start über Telehealth Ende Dezember, Apotheken ab Januar. Kommerziell schwierige Position gegen Tirzepatid (REDEFINE 4 verfehlte die Nicht-Unterlegenheit). Ein EU-Antrag ist nicht bekannt.",
+   "kurs": {
+    "ticker": "NVO",
+    "waehrung": "USD",
+    "notiz": "Großkonzern: die Einzelzulassung bewegt den Kurs kaum.",
+    "vorher_datum": "2026-12-16",
+    "vorher": 39.61,
+    "jetzt_datum": "2026-12-31",
+    "jetzt": 39.7,
+    "seit": 0.2,
+    "xbi_seit": -2.9,
+    "tag1_pct": 1.5
+   },
+   "quellen": [
+    "https://www.fiercepharma.com/pharma/cagrisema-becomes-glemway-novo-fda-nod-brings-amylin-combo-approach-obesity",
+    "https://statnews.com/2026/12/17/fda-approves-cagrisema-weight-loss-treatment-glemway"
+   ],
+   "merkmale": {
+    "modalitaet": "peptide",
+    "first_in_class": true,
+    "designations": "",
+    "unmet_need": 3,
+    "effekt": 4,
+    "neuheit": 4,
+    "peak_sales_mrd": 7,
+    "marktkap_mrd": 181,
+    "patienten": 20000000,
+    "psychedelikum": false
+   }
+  },
+  {
+   "id": "lorundrostat",
+   "radar_id": "lorundrostat",
+   "wirkstoff": "Lorundrostat",
+   "marke": "Lohypto",
+   "sponsor": "Mineralys Therapeutics",
+   "gruppe": "Kardiometabolisch",
+   "behoerde": "FDA",
+   "datum": "2026-12-18",
+   "datum_text": "18.12.2026 (gemeldet 21.12.)",
+   "ergebnis": "zugelassen",
+   "indikation": "Hypertonie bei Erwachsenen, die mit anderen Blutdrucksenkern nicht ausreichend kontrolliert sind",
+   "prognose": {
+    "p": 85,
+    "termin": "22.12.2026",
+    "termin_bis": "2026-12-22",
+    "quelle": "Radar 01.12.2026"
+   },
+   "basis": 90.6,
+   "patient": "Zweiter Aldosteronsynthase-Hemmer nach Baxdrostat, einmal täglich 50 mg, auch bis eGFR 30. Launch-HTN: systolischer Blutdruck placebobereinigt −9,1 mmHg nach 6 und −11,6 mmHg nach 12 Wochen. Warnhinweise Hyperkaliämie und Hyponatriämie. Start in den USA Anfang Januar 2027, Preis noch nicht bekannt.",
+   "firma": "Zulassung vier Tage vor dem PDUFA-Termin. Mineralys startet ohne großen Partner gegen AstraZenecas Baxfendy; ICER hält den Nutzen der Klasse für ähnlich dem von Generika und Baxdrostat zum aktuellen Preis für „low value“.",
+   "kurs": {
+    "ticker": "MLYS",
+    "waehrung": "USD",
+    "vorher_datum": "2026-12-17",
+    "vorher": 13.43,
+    "jetzt_datum": "2026-12-31",
+    "jetzt": 12.48,
+    "seit": -7.0,
+    "xbi_seit": -5.3,
+    "tag1_pct": -5.9
+   },
+   "quellen": [
+    "https://www.tctmd.com/news/lorundrostat-gains-fda-approval-hypertension-treatment",
+    "https://www.drugs.com/history/lohypto.html",
+    "https://icer.org/assessment/hypertension-2026/"
+   ],
+   "merkmale": {
+    "modalitaet": "small molecule",
+    "first_in_class": false,
+    "designations": "",
+    "unmet_need": 4,
+    "effekt": 3,
+    "neuheit": 3,
+    "peak_sales_mrd": 2,
+    "marktkap_mrd": 2,
+    "patienten": 15000000,
+    "psychedelikum": false
+   }
+  },
+  {
+   "id": "anito-cel",
+   "radar_id": "anito-cel",
+   "wirkstoff": "Anitocabtagen-Autoleucel",
+   "marke": "Zenddmya",
+   "sponsor": "Gilead/Kite (mit Arcellx)",
+   "gruppe": "Selten & Hämatologie",
+   "behoerde": "FDA",
+   "datum": "2026-12-22",
+   "ergebnis": "zugelassen",
+   "indikation": "Rezidiviertes/refraktäres multiples Myelom nach ≥3 Vortherapien (beschleunigte Zulassung)",
+   "prognose": {
+    "p": 90,
+    "termin": "23.12.2026",
+    "termin_bis": "2026-12-23",
+    "quelle": "Radar 01.12.2026"
+   },
+   "basis": 90.6,
+   "patient": "BCMA-CAR-T, einmalige Infusion. iMMagine-1 (n=117): Ansprechen 96 %, komplette Remission 76 %. CRS 85 % (ein tödlicher Fall), ICANS 8 %; keine Parkinson-Symptomatik wie bei Carvykti. Boxed Warning. Zum Start ca. 200 Behandlungszentren; Preis nicht veröffentlicht.",
+   "firma": "Zulassung einen Tag vor dem PDUFA-Termin; Gilead hatte Arcellx übernommen. Herausforderer von Carvykti (J&J) in einem Markt, in dem auch bispezifische Antikörper wachsen.",
+   "kurs": {
+    "ticker": "GILD",
+    "waehrung": "USD",
+    "notiz": "Großkonzern: die Einzelzulassung bewegt den Kurs kaum.",
+    "vorher_datum": "2026-12-21",
+    "vorher": 155.66,
+    "jetzt_datum": "2026-12-31",
+    "jetzt": 163.84,
+    "seit": 5.3,
+    "xbi_seit": -3.9,
+    "tag1_pct": 3.8
+   },
+   "quellen": [
+    "https://www.ajmc.com/view/fda-grants-accelerated-approval-to-anito-cel-for-r-r-multiple-myeloma",
+    "https://www.fiercepharma.com/pharma/gilead-myeloma-car-t-zenddmya-anito-cel-wins-fda-nod-rival-jj-legends-carvykti"
+   ],
+   "merkmale": {
+    "modalitaet": "cell therapy",
+    "first_in_class": false,
+    "designations": "RMAT, Orphan Drug (laut früheren Angaben)",
+    "unmet_need": 3,
+    "effekt": 5,
+    "neuheit": 3,
+    "peak_sales_mrd": 3,
+    "marktkap_mrd": 145,
+    "patienten": 24000,
+    "psychedelikum": false
+   }
+  },
+  {
+   "id": "ianalumab",
+   "radar_id": "ianalumab",
+   "wirkstoff": "Ianalumab",
+   "marke": "Khondaya",
+   "sponsor": "Novartis",
+   "gruppe": "Immunologie",
+   "behoerde": "FDA",
+   "datum": "2026-12-14",
+   "ergebnis": "zugelassen",
+   "indikation": "Schwere Sjögren-Erkrankung bei Erwachsenen",
+   "prognose": {
+    "p": 82,
+    "termin": "Dez 2026 / Jan 2027",
+    "termin_bis": "2027-01-31",
+    "quelle": "Radar 01.12.2026"
+   },
+   "basis": 90.6,
+   "patient": "Erste gezielte Therapie bei Sjögren, 300 mg s.c. alle 4 Wochen. Das Label gilt nur für schwere Erkrankung: NEPTUNUS-1/-2 zeigten nur 1,0–1,3 ESSDAI-Punkte Vorteil, bei ESSDAI >13 aber 2,8 Punkte. Hepatitis-B-Screening und Prämedikation vor der ersten Spritze nötig.",
+   "firma": "Die Beschränkung auf schwere Fälle verkleinert den Markt (Jefferies skeptisch); Novartis hält an Milliarden-Spitzenumsatz fest. Japan folgte am 24.12.2026, EU offen. Rückschlag: Phase 3 bei Erstlinien-ITP (VAYHIT1) am 21.12. gescheitert.",
+   "kurs": {
+    "ticker": "NVS",
+    "waehrung": "USD",
+    "notiz": "Großkonzern: die Einzelzulassung bewegt den Kurs kaum.",
+    "vorher_datum": "2026-12-11",
+    "vorher": 151.71,
+    "jetzt_datum": "2026-12-31",
+    "jetzt": 149.72,
+    "seit": -1.3,
+    "xbi_seit": -2.8,
+    "tag1_pct": -1.4
+   },
+   "quellen": [
+    "https://www.fiercepharma.com/pharma/novartis-wins-first-fda-approval-sjogrens-khondaya-catch",
+    "https://www.fda.gov/drugs/novel-drug-approvals-fda/novel-drug-approvals-2026"
+   ],
+   "merkmale": {
+    "modalitaet": "Monoklonaler Antikörper (s.c.)",
+    "first_in_class": true,
+    "designations": "FDA Breakthrough Therapy",
+    "unmet_need": 5,
+    "effekt": 2,
+    "neuheit": 4,
+    "peak_sales_mrd": 2,
+    "marktkap_mrd": 250,
+    "patienten": 300000,
+    "psychedelikum": false
+   }
+  },
+  {
+   "id": "ianalumab-japan",
+   "radar_id": "ianalumab",
+   "merkmal_id": "ianalumab",
+   "wirkstoff": "Ianalumab (Japan)",
+   "marke": "Khondaya",
+   "sponsor": "Novartis",
+   "gruppe": "Immunologie",
+   "behoerde": "PMDA",
+   "datum": "2026-12-24",
+   "ergebnis": "zugelassen",
+   "indikation": "Sjögren-Syndrom (Japan)",
+   "prognose": {
+    "p": 82,
+    "termin": "Dez 2026",
+    "termin_bis": "2026-12-31",
+    "quelle": "Radar 01.12.2026"
+   },
+   "basis": 90.6,
+   "patient": "300 mg s.c. alle 4 Wochen; Ausschussberatung am 30.11.2026, Zulassung wie erwartet wenige Wochen später.",
+   "firma": "Keine separaten Angaben zu Preis oder Start.",
+   "kurs": {
+    "ticker": "NVS",
+    "waehrung": "USD",
+    "notiz": "Großkonzern: die Einzelzulassung bewegt den Kurs kaum.",
+    "vorher_datum": "2026-12-23",
+    "vorher": 151.26,
+    "jetzt_datum": "2026-12-31",
+    "jetzt": 149.72,
+    "seit": -1.0,
+    "xbi_seit": -3.3,
+    "tag1_pct": 0.9
+   },
+   "quellen": [
+    "https://www.novartis.com/jp-ja/news/media-releases/prkk20261224"
+   ],
+   "merkmale": {
+    "modalitaet": "Monoklonaler Antikörper (s.c.)",
+    "first_in_class": true,
+    "designations": "FDA Breakthrough Therapy",
+    "unmet_need": 5,
+    "effekt": 2,
+    "neuheit": 4,
+    "peak_sales_mrd": 2,
+    "marktkap_mrd": 250,
+    "patienten": 300000,
+    "psychedelikum": false
+   }
+  },
+  {
+   "id": "orforglipron-eu",
+   "radar_id": "orforglipron-eu-japan",
+   "merkmal_id": "orforglipron-eu-japan",
+   "wirkstoff": "Orforglipron (EU)",
+   "marke": "Foundayo",
+   "sponsor": "Eli Lilly",
+   "gruppe": "Kardiometabolisch",
+   "behoerde": "EMA",
+   "datum": "2026-12-16",
+   "datum_text": "Dez 2026 (Lilly-Meldung 16.12.)",
+   "ergebnis": "zugelassen",
+   "indikation": "Gewichtsmanagement und Typ-2-Diabetes bei Erwachsenen",
+   "prognose": {
+    "p": 98,
+    "termin": "Dez 2026",
+    "termin_bis": "2026-12-31",
+    "quelle": "Radar 01.12.2026"
+   },
+   "basis": 99,
+   "patient": "Erste GLP-1-Tablette ohne Nüchternregel in der EU. Verfügbarkeit je nach Preis- und Erstattungsverfahren der Länder; UK hatte schon vorher zugelassen.",
+   "firma": "Erste EU-Starts Ende 2026. In den USA kam am 11.12. zusätzlich die T2D-Zulassung.",
+   "kurs": {
+    "ticker": "LLY",
+    "waehrung": "USD",
+    "notiz": "Großkonzern: die Einzelzulassung bewegt den Kurs kaum.",
+    "vorher_datum": "2026-12-15",
+    "vorher": 1347.48,
+    "jetzt_datum": "2026-12-31",
+    "jetzt": 1326.73,
+    "seit": -1.5,
+    "xbi_seit": -1.9,
+    "tag1_pct": -1.2
+   },
+   "quellen": [
+    "https://www.pharmaceutical-technology.com/news/lilly-foundayo-ec-approval-weight-management-t2d/"
+   ],
+   "merkmale": {
+    "modalitaet": "Small Molecule (oral)",
+    "first_in_class": false,
+    "designations": "",
+    "unmet_need": 3,
+    "effekt": 3,
+    "neuheit": 3,
+    "peak_sales_mrd": 20,
+    "marktkap_mrd": 1241,
+    "patienten": 30000000,
+    "psychedelikum": false
+   }
+  },
+  {
+   "id": "orforglipron-japan",
+   "radar_id": "orforglipron-eu-japan",
+   "merkmal_id": "orforglipron-eu-japan",
+   "wirkstoff": "Orforglipron (Japan)",
+   "marke": "Foundayo",
+   "sponsor": "Eli Lilly / Chugai",
+   "gruppe": "Kardiometabolisch",
+   "behoerde": "PMDA",
+   "datum": "2026-12-24",
+   "ergebnis": "zugelassen",
+   "indikation": "Adipositas-Erkrankung bei Erwachsenen (Japan)",
+   "prognose": {
+    "p": 98,
+    "termin": "Dez 2026 / Jan 2027",
+    "termin_bis": "2027-01-31",
+    "quelle": "Radar 01.12.2026"
+   },
+   "basis": 90.6,
+   "patient": "Zulassung nur für Adipositas; NHI-Preisliste folgt typischerweise nach 60–90 Tagen.",
+   "firma": "Chugai (Originator) meldete die Zulassung am 24.12.2026.",
+   "kurs": {
+    "ticker": "LLY",
+    "waehrung": "USD",
+    "notiz": "Großkonzern: die Einzelzulassung bewegt den Kurs kaum.",
+    "vorher_datum": "2026-12-23",
+    "vorher": 1329.23,
+    "jetzt_datum": "2026-12-31",
+    "jetzt": 1326.73,
+    "seit": -0.2,
+    "xbi_seit": -3.3,
+    "tag1_pct": 1.5
+   },
+   "quellen": [
+    "https://chemxplore.com/news/foundayo-orforglipron-obesity-approval-japan"
+   ],
+   "merkmale": {
+    "modalitaet": "Small Molecule (oral)",
+    "first_in_class": false,
+    "designations": "",
+    "unmet_need": 3,
+    "effekt": 3,
+    "neuheit": 3,
+    "peak_sales_mrd": 20,
+    "marktkap_mrd": 1241,
+    "patienten": 30000000,
+    "psychedelikum": false
+   }
+  },
+  {
+   "id": "navepegritide-eu",
+   "radar_id": "navepegritide-eu",
+   "wirkstoff": "Navepegritide (EU)",
+   "marke": "Yuviwel",
+   "sponsor": "Ascendis Pharma",
+   "gruppe": "Selten & Hämatologie",
+   "behoerde": "EMA",
+   "datum": "2026-12-10",
+   "datum_text": "Dez 2026 (Meldung 10.12.)",
+   "ergebnis": "zugelassen",
+   "indikation": "Achondroplasie bei Kindern ab 2 Jahren mit offenen Epiphysen",
+   "prognose": {
+    "p": 98,
+    "termin": "Dez 2026",
+    "termin_bis": "2026-12-31",
+    "quelle": "Radar 01.12.2026"
+   },
+   "basis": 99,
+   "patient": "Einmal wöchentliche Spritze (Voxzogo ist täglich). Orphan-Status mit 10 Jahren Marktexklusivität.",
+   "firma": "Erster EU-Start in Deutschland in Q1 2027.",
+   "kurs": {
+    "ticker": "ASND",
+    "waehrung": "USD",
+    "vorher_datum": "2026-12-09",
+    "vorher": 273.82,
+    "jetzt_datum": "2026-12-31",
+    "jetzt": 256.65,
+    "seit": -6.3,
+    "xbi_seit": -5.3,
+    "tag1_pct": -2.8
+   },
+   "quellen": [
+    "https://finviz.com/news/432578/european-commission-approves-yuviwel-navepegritide-for-the-treatment-of-achondroplasia-in-children"
+   ],
+   "merkmale": {
+    "modalitaet": "Peptid-Prodrug (TransCon)",
+    "first_in_class": false,
+    "designations": "Orphan (EU)",
+    "unmet_need": 3,
+    "effekt": 3,
+    "neuheit": 2,
+    "peak_sales_mrd": 1.5,
+    "marktkap_mrd": 10,
+    "patienten": 10000,
+    "psychedelikum": false
+   }
+  },
+  {
+   "id": "bezuclastinib-nonadvsm",
+   "radar_id": "bezuclastinib",
+   "merkmal_id": "bezuclastinib",
+   "wirkstoff": "Bezuclastinib (NonAdvSM)",
+   "marke": "",
+   "sponsor": "Cogent Biosciences",
+   "gruppe": "Onkologie",
+   "behoerde": "FDA",
+   "datum": "2026-12-29",
+   "ergebnis": "verschoben",
+   "indikation": "Nicht-fortgeschrittene systemische Mastozytose",
+   "prognose": {
+    "p": 75,
+    "termin": "30.12.2026",
+    "termin_bis": "2026-12-30",
+    "quelle": "Radar 01.12.2026"
+   },
+   "basis": 90.6,
+   "patient": "Noch keine Entscheidung; die FDA will ein Sicherheitsprogramm (REMS) zur Leber vor der Zulassung.",
+   "firma": "FDA verlängerte am 29.12.2026 um 3 Monate auf 30.03.2027, um das REMS mit ETASU aufzusetzen; kein CRL.",
+   "kurs": {
+    "ticker": "COGT",
+    "waehrung": "USD",
+    "vorher_datum": "2026-12-28",
+    "vorher": 26.29,
+    "jetzt_datum": "2026-12-31",
+    "jetzt": 25.47,
+    "seit": -3.1,
+    "xbi_seit": -2.1,
+    "tag1_pct": -1.8
+   },
+   "quellen": [
+    "https://www.sec.gov/Archives/edgar/data/1622229/000119312526514026/d159866d8k.htm"
+   ],
+   "merkmale": {
+    "modalitaet": "small molecule",
+    "first_in_class": false,
+    "designations": "Priority Review (GIST), Breakthrough Therapy",
+    "unmet_need": 3,
+    "effekt": 3,
+    "neuheit": 2,
+    "peak_sales_mrd": 1.5,
+    "marktkap_mrd": 2,
+    "patienten": 60000,
+    "psychedelikum": false
+   }
+  },
+  {
+   "id": "dato-dxd-eu",
+   "radar_id": null,
+   "merkmal_id": "dato-dxd-japan-tnbc",
+   "wirkstoff": "Dato-DXd (EU, TNBC)",
+   "marke": "Datroway",
+   "sponsor": "Daiichi Sankyo / AstraZeneca",
+   "gruppe": "Onkologie",
+   "behoerde": "EMA",
+   "datum": "2026-07-31",
+   "ergebnis": "radarfehler",
+   "indikation": "Erstlinie inoperabler/metastasierter TNBC ohne Eignung für PD-(L)1-Therapie",
+   "prognose": {
+    "p": 90,
+    "termin": "Q3 2027",
+    "termin_bis": "2027-09-30",
+    "quelle": "Radar 01.12.2026"
+   },
+   "basis": 99,
+   "fehler": "Das Radar führte die EU-Entscheidung noch für Q3 2027; die EU-Kommission hatte schon am 31.07.2026 zugelassen (FDA am 22.05.2026).",
+   "patient": "TROPION-Breast02: OS 23,7 vs. 18,7 Monate (HR 0,79).",
+   "firma": "Indikation in USA, EU und Japan zugelassen.",
+   "kurs": null,
+   "quellen": [
+    "https://www.onclive.com/view/european-commission-approves-first-line-dato-dxd-for-immunotherapy-ineligible-metastatic-tnbc"
+   ],
+   "merkmale": {
+    "modalitaet": "ADC",
+    "first_in_class": false,
+    "designations": "",
+    "unmet_need": 4,
+    "effekt": 4,
+    "neuheit": 2,
+    "peak_sales_mrd": 0.3,
+    "marktkap_mrd": 45,
+    "patienten": 3000,
+    "psychedelikum": false
+   }
+  },
+  {
+   "id": "milvexian-stroke",
+   "radar_id": "milvexian",
+   "merkmal_id": "milvexian",
+   "wirkstoff": "Milvexian (Schlaganfall)",
+   "marke": "",
+   "sponsor": "Bristol Myers Squibb / Johnson & Johnson",
+   "gruppe": "Kardiometabolisch",
+   "behoerde": "Daten",
+   "datum": "2026-12-14",
+   "ergebnis": "gescheitert",
+   "indikation": "Sekundärprävention nach ischämischem Schlaganfall (LIBREXIA-STROKE)",
+   "prognose": {
+    "p": 35,
+    "termin": "H1 2028",
+    "termin_bis": "2028-06-30",
+    "quelle": "Radar 01.12.2026"
+   },
+   "basis": 57.8,
+   "patient": "Keine Überlegenheit gegenüber Placebo beim ischämischen Schlaganfall, nur numerische Reduktion; keine Zunahme schwerer Blutungen.",
+   "firma": "Nach LIBREXIA-ACS (Aug 2026) der zweite Fehlschlag; LIBREXIA-AF gegen Apixaban (Q1 2027) entscheidet über das Programm. Asundexian (Bayer) bleibt damit einziger FXIa-Hemmer für diese Indikation.",
+   "kurs": {
+    "ticker": "BMY",
+    "waehrung": "USD",
+    "notiz": "Am Tag nach der Meldung −8,4 %: das Scheitern belastete BMS trotz Konzerngröße spürbar.",
+    "vorher_datum": "2026-12-11",
+    "vorher": 59.9,
+    "jetzt_datum": "2026-12-31",
+    "jetzt": 55.3,
+    "seit": -7.7,
+    "xbi_seit": -2.8,
+    "tag1_pct": -8.4
+   },
+   "quellen": [
+    "https://www.jnj.com/media-center/press-releases/update-on-librexia-stroke-trial",
+    "https://www.hcplive.com/view/milvexian-fails-to-reduce-recurrent-stroke-phase-3-librexia-stroke-trial"
+   ],
+   "merkmale": {
+    "modalitaet": "Small Molecule, oral 2x täglich",
+    "first_in_class": false,
+    "designations": "FDA Fast Track (frühere Angabe, nicht neu verifiziert)",
+    "unmet_need": 4,
+    "effekt": 3,
+    "neuheit": 4,
+    "peak_sales_mrd": 5.5,
+    "marktkap_mrd": 127,
+    "patienten": 15000000,
+    "psychedelikum": false
+   }
   }
  ],
- "kurse_stand": "2026-12-25"
+ "kurse_stand": "2027-01-01"
 };
